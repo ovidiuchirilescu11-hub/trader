@@ -1,0 +1,7 @@
+name = "TRADER_PAGES_PROJECT"
+pages_build_output_dir = "web"
+compatibility_date = "2026-12-01"
+
+[[kv_namespaces]]
+binding = "TRADER_KV"
+id = "TRADER_KV_ID"

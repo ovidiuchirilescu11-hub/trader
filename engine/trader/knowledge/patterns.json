@@ -1,0 +1,490 @@
+{
+  "doji": {
+    "name_ro": "Doji",
+    "name_en": "Doji",
+    "look_ro": "Prețul de închidere e aproape egal cu cel de deschidere, așa că lumânarea are corpul doar o linie subțire. Fitilurile pot avea orice lungime.",
+    "means_ro": "Cumpărătorii și vânzătorii au fost la egalitate în acea zi. Arată nehotărâre, nu o direcție: singur, un doji spune puțin.",
+    "confirm_ro": "Contează locul și lumânarea următoare. La o rezistență, o închidere sub minimul lui arată slăbire; pe un suport, o închidere peste maximul lui arată revenire.",
+    "tip_ro": "Nu cumpăra și nu vinde doar pentru că a apărut un doji. Tratează-l ca pe un semn de pauză și uită-te la trend și la niveluri."
+  },
+  "doji_dragonfly": {
+    "name_ro": "Doji libelulă",
+    "name_en": "Dragonfly Doji",
+    "look_ro": "Un doji cu fitil lung jos și aproape fără fitil sus: deschiderea și închiderea sunt lângă maximul zilei. Apare după o scădere.",
+    "means_ro": "Vânzătorii au coborât mult prețul în timpul zilei, dar cumpărătorii l-au readus sus până la închidere. Poate anunța o întoarcere în sus.",
+    "confirm_ro": "Așteaptă o lumânare verde care se închide peste maximul libelulei. Semnalul e mai bun pe un suport și cu volum mai mare decât de obicei.",
+    "tip_ro": "Fitilul lung arată că jos există cumpărători, dar nu garantează creșterea. Dacă intri, pune stop-ul sub minimul libelulei."
+  },
+  "doji_gravestone": {
+    "name_ro": "Doji piatră funerară",
+    "name_en": "Gravestone Doji",
+    "look_ro": "Un doji cu fitil lung sus și aproape fără fitil jos: deschiderea și închiderea sunt lângă minimul zilei. Apare după o creștere.",
+    "means_ro": "Cumpărătorii au urcat prețul în timpul zilei, dar vânzătorii l-au împins înapoi până la închidere. Poate anunța o întoarcere în jos.",
+    "confirm_ro": "Confirmarea vine când lumânarea următoare se închide sub minimul dojiului. Semnalul e mai credibil la o rezistență sau lângă un maxim anterior.",
+    "tip_ro": "Nu reacționa înainte de închiderea zilei: până seara, forma se poate schimba complet. Dacă ai acțiunea și vine confirmarea, strânge stop-ul sau ieși; nu cumpăra acum."
+  },
+  "doji_long_legged": {
+    "name_ro": "Doji cu picioare lungi",
+    "name_en": "Long-Legged Doji",
+    "look_ro": "Un doji cu fitiluri lungi și sus, și jos, într-o zi cu mișcare mai mare decât de obicei. Corpul subțire stă cam la mijloc.",
+    "means_ro": "Prețul a urcat mult și a coborât mult, dar s-a închis aproape unde a început. Piața e foarte nehotărâtă, iar trendul de până acum poate obosi.",
+    "confirm_ro": "Direcția o dă lumânarea următoare: o închidere peste maximul dojiului favorizează creșterea, una sub minim favorizează scăderea.",
+    "tip_ro": "E un semn de incertitudine, nu de cumpărare. Când piața e atât de agitată, așteaptă sau folosește o poziție mai mică."
+  },
+  "hammer": {
+    "name_ro": "Ciocan",
+    "name_en": "Hammer",
+    "look_ro": "Corp mic în partea de sus și fitil de jos de cel puțin două ori mai lung decât corpul. Fitilul de sus e mic sau lipsește, iar lumânarea apare după o scădere.",
+    "means_ro": "Vânzătorii au împins prețul mult în jos, dar cumpărătorii l-au readus aproape de maxim până la închidere. Poate anunța sfârșitul scăderii.",
+    "confirm_ro": "Așteaptă ca lumânarea următoare să se închidă peste maximul ciocanului. Pe un suport și cu volum mare, semnalul e mai credibil.",
+    "tip_ro": "Locul contează mai mult decât forma: un ciocan pe un suport cântărește mai mult decât unul fără niciun nivel aproape. Dacă intri, pune stop-ul sub minimul lui."
+  },
+  "hanging_man": {
+    "name_ro": "Spânzuratul",
+    "name_en": "Hanging Man",
+    "look_ro": "Are forma ciocanului: corp mic sus și fitil de jos de cel puțin două ori mai lung decât corpul. Diferența e locul: apare după o creștere.",
+    "means_ro": "În timpul zilei, vânzătorii au reușit să coboare mult prețul, chiar dacă el a revenit. E un avertisment că trendul ascendent poate slăbi.",
+    "confirm_ro": "Semnalul contează abia când lumânarea următoare se închide sub corpul spânzuratului. Fără această confirmare, trendul continuă adesea.",
+    "tip_ro": "Nu vinde doar din cauza formei. Dacă ai acțiunea și vine confirmarea, strânge stop-ul sau ieși; nu cumpăra acum."
+  },
+  "inverted_hammer": {
+    "name_ro": "Ciocan inversat",
+    "name_en": "Inverted Hammer",
+    "look_ro": "Corp mic în partea de jos și fitil de sus de cel puțin două ori mai lung decât corpul. Fitilul de jos e mic sau lipsește, iar lumânarea apare după o scădere.",
+    "means_ro": "Cumpărătorii au încercat să urce prețul, chiar dacă nu l-au ținut sus până la închidere. După o scădere, e un prim semn că vânzătorii slăbesc.",
+    "confirm_ro": "Are nevoie de confirmare: o lumânare verde care se închide peste maximul ciocanului inversat, ideal cu volum mai mare.",
+    "tip_ro": "E un semnal mai slab decât ciocanul obișnuit. Nu intra înainte de confirmare și pune stop-ul sub minimul lui."
+  },
+  "shooting_star": {
+    "name_ro": "Stea căzătoare",
+    "name_en": "Shooting Star",
+    "look_ro": "Corp mic în partea de jos și fitil de sus de cel puțin două ori mai lung decât corpul. Fitilul de jos e mic sau lipsește, iar lumânarea apare după o creștere.",
+    "means_ro": "Cumpărătorii au urcat prețul sus în timpul zilei, dar vânzătorii l-au coborât înapoi până la închidere. Poate anunța o întoarcere în jos.",
+    "confirm_ro": "Confirmarea vine când lumânarea următoare se închide sub minimul stelei. Semnalul e mai credibil la o rezistență sau după o creștere rapidă.",
+    "tip_ro": "Dacă ai acțiunea, strânge stop-ul sau ieși; nu cumpăra acum. Vârful fitilului arată unde au apărut vânzătorii: acolo e o rezistență de urmărit."
+  },
+  "marubozu_bull": {
+    "name_ro": "Marubozu de cumpărare",
+    "name_en": "Bullish Marubozu",
+    "look_ro": "Lumânare verde mare, fără fitiluri sau cu fitiluri foarte mici: se deschide la minimul zilei și se închide la maxim.",
+    "means_ro": "Cumpărătorii au controlat ziua de la început până la sfârșit. Arată forță și, de obicei, susține continuarea creșterii.",
+    "confirm_ro": "E mai solid cu volum mare și când prețul iese dintr-o consolidare sau trece de o rezistență. Dacă zilele următoare nu coboară sub mijlocul corpului, forța se confirmă.",
+    "tip_ro": "Nu cumpăra la orice preț după o zi foarte mare: poate urma o revenire. Mijlocul corpului e un loc bun de urmărit pentru o intrare."
+  },
+  "marubozu_bear": {
+    "name_ro": "Marubozu de vânzare",
+    "name_en": "Bearish Marubozu",
+    "look_ro": "Lumânare roșie mare, fără fitiluri sau cu fitiluri foarte mici: se deschide la maximul zilei și se închide la minim.",
+    "means_ro": "Vânzătorii au controlat ziua de la început până la sfârșit. Arată presiune puternică și, de obicei, scăderea continuă.",
+    "confirm_ro": "E mai grav cu volum mare sau când prețul rupe un suport. Dacă zilele următoare nu urcă peste mijlocul corpului, presiunea rămâne.",
+    "tip_ro": "Nu încerca să prinzi minimul cumpărând imediat. Dacă ai acțiunea, strânge stop-ul sau ieși; nu cumpăra acum."
+  },
+  "spinning_top": {
+    "name_ro": "Titirez",
+    "name_en": "Spinning Top",
+    "look_ro": "Corp mic, cu fitiluri sus și jos mai lungi decât corpul. Culoarea nu contează.",
+    "means_ro": "Nici cumpărătorii, nici vânzătorii nu au câștigat ziua. Arată nehotărâre și, după un trend lung, o posibilă pauză.",
+    "confirm_ro": "Uită-te la lumânarea următoare: o închidere peste maximul titirezului favorizează creșterea, una sub minim favorizează scăderea.",
+    "tip_ro": "Titirezul apare des și nu e, singur, un motiv de cumpărare sau de vânzare. Folosește-l doar împreună cu trendul și nivelurile."
+  },
+  "belt_hold_bull": {
+    "name_ro": "Belt hold de cumpărare",
+    "name_en": "Bullish Belt Hold",
+    "look_ro": "După o scădere apare o lumânare verde lungă care se deschide chiar la minimul zilei, aproape fără fitil jos. Apoi prețul urcă mult până la închidere.",
+    "means_ro": "Din primul minut, cumpărătorii au preluat controlul și nu au mai lăsat prețul să coboare. Poate anunța o întoarcere în sus.",
+    "confirm_ro": "Confirmarea vine dacă lumânările următoare rămân peste deschiderea ei și se închid mai sus. Volumul mare și un suport apropiat ajută.",
+    "tip_ro": "Nu o confunda cu o simplă zi verde: contează că vine după o scădere. Dacă intri, stop-ul logic e sub minimul ei."
+  },
+  "belt_hold_bear": {
+    "name_ro": "Belt hold de vânzare",
+    "name_en": "Bearish Belt Hold",
+    "look_ro": "După o creștere apare o lumânare roșie lungă care se deschide chiar la maximul zilei, aproape fără fitil sus. Apoi prețul coboară mult până la închidere.",
+    "means_ro": "Din primul minut, vânzătorii au preluat controlul și nu au mai lăsat prețul să urce. Poate anunța o întoarcere în jos.",
+    "confirm_ro": "Confirmarea vine dacă lumânarea următoare se închide sub minimul ei. Semnalul e mai credibil la o rezistență și cu volum mare.",
+    "tip_ro": "O singură zi roșie nu schimbă trendul, dar e un semn de atenție. Dacă ai acțiunea, strânge stop-ul sau ieși; nu cumpăra acum."
+  },
+  "high_wave": {
+    "name_ro": "Val înalt",
+    "name_en": "High Wave",
+    "look_ro": "Corp foarte mic și fitiluri foarte lungi în ambele direcții, fiecare de cel puțin trei ori mai lung decât corpul.",
+    "means_ro": "Prețul a fost împins puternic în sus și în jos în aceeași zi. Piața e confuză, iar trendul de până acum își poate pierde forța.",
+    "confirm_ro": "Direcția o dă ieșirea din intervalul acestei lumânări: o închidere peste maximul ei sau sub minimul ei.",
+    "tip_ro": "Zilele atât de agitate sunt periculoase pentru începători. Așteaptă să se liniștească piața sau folosește o poziție mai mică."
+  },
+  "engulfing_bull": {
+    "name_ro": "Engulfing de cumpărare",
+    "name_en": "Bullish Engulfing",
+    "look_ro": "După o scădere, o lumânare roșie e urmată de una verde mai mare. Corpul verde acoperă complet corpul roșu.",
+    "means_ro": "Cumpărătorii au șters într-o singură zi tot ce câștigaseră vânzătorii în ziua anterioară. Poate anunța o întoarcere în sus.",
+    "confirm_ro": "Semnalul e mai credibil pe un suport, cu volum mare și dacă lumânarea următoare se închide peste maximul celei verzi.",
+    "tip_ro": "Contează mărimea: o lumânare verde mult mai mare decât cea roșie convinge mai mult. Pune stop-ul sub minimul celor două lumânări."
+  },
+  "engulfing_bear": {
+    "name_ro": "Engulfing de vânzare",
+    "name_en": "Bearish Engulfing",
+    "look_ro": "După o creștere, o lumânare verde e urmată de una roșie mai mare. Corpul roșu acoperă complet corpul verde.",
+    "means_ro": "Vânzătorii au șters într-o singură zi tot câștigul cumpărătorilor din ziua anterioară. Poate anunța o întoarcere în jos.",
+    "confirm_ro": "Semnalul e mai credibil la o rezistență, cu volum mare și dacă lumânarea următoare se închide sub minimul celei roșii.",
+    "tip_ro": "Dacă ai acțiunea, strânge stop-ul sau ieși; nu cumpăra acum. Aplicația îți arată cât de des a funcționat această formațiune pe instrumentul tău."
+  },
+  "harami_bull": {
+    "name_ro": "Harami de cumpărare",
+    "name_en": "Bullish Harami",
+    "look_ro": "După o scădere, o lumânare roșie lungă e urmată de una mică, de orice culoare. Corpul celei mici stă în interiorul corpului roșu.",
+    "means_ro": "Scăderea s-a oprit brusc, iar a doua zi prețul a stat într-un interval mic. Vânzătorii obosesc, dar asta nu dovedește încă o întoarcere.",
+    "confirm_ro": "Confirmarea vine când o lumânare verde se închide peste deschiderea lumânării roșii. Atunci formațiunea devine „Trei în interior, în sus”.",
+    "tip_ro": "Harami e un semn de pauză, mai slab decât engulfing. Nu cumpăra fără confirmare."
+  },
+  "harami_bear": {
+    "name_ro": "Harami de vânzare",
+    "name_en": "Bearish Harami",
+    "look_ro": "După o creștere, o lumânare verde lungă e urmată de una mică, de orice culoare. Corpul celei mici stă în interiorul corpului verde.",
+    "means_ro": "Creșterea s-a oprit brusc, iar a doua zi prețul a stat într-un interval mic. Cumpărătorii obosesc, dar întoarcerea nu e încă sigură.",
+    "confirm_ro": "Confirmarea vine când o lumânare roșie se închide sub deschiderea lumânării verzi. Atunci formațiunea devine „Trei în interior, în jos”.",
+    "tip_ro": "Dacă ai acțiunea, e un moment bun să verifici stop-ul. Nu cumpăra acum; așteaptă să vezi dacă creșterea continuă."
+  },
+  "harami_cross_bull": {
+    "name_ro": "Harami cross de cumpărare",
+    "name_en": "Bullish Harami Cross",
+    "look_ro": "Ca harami de cumpărare, dar a doua lumânare e un doji, aflat în interiorul corpului roșu lung.",
+    "means_ro": "După o zi de vânzări puternice urmează o zi de echilibru total. Scăderea și-a pierdut avântul și poate urma o întoarcere în sus.",
+    "confirm_ro": "Așteaptă o lumânare verde care se închide peste maximul dojiului, ideal și peste deschiderea lumânării roșii.",
+    "tip_ro": "Dojiul arată doar ezitare, nu forță. Intră numai după confirmare, cu stop-ul sub minimul formațiunii."
+  },
+  "harami_cross_bear": {
+    "name_ro": "Harami cross de vânzare",
+    "name_en": "Bearish Harami Cross",
+    "look_ro": "Ca harami de vânzare, dar a doua lumânare e un doji, aflat în interiorul corpului verde lung.",
+    "means_ro": "După o zi de cumpărări puternice urmează o zi de echilibru total. Creșterea și-a pierdut avântul și poate urma o întoarcere în jos.",
+    "confirm_ro": "Confirmarea vine când o lumânare roșie se închide sub minimul dojiului, ideal și sub deschiderea lumânării verzi.",
+    "tip_ro": "Dacă ai acțiunea, strânge stop-ul sau ieși după confirmare; nu cumpăra acum. Până atunci, e doar un semn de oboseală."
+  },
+  "piercing": {
+    "name_ro": "Linia de penetrare",
+    "name_en": "Piercing Line",
+    "look_ro": "După o scădere, o lumânare roșie lungă e urmată de una verde. Verdea se deschide sub închiderea roșiei și se închide peste mijlocul corpului roșu, dar sub deschiderea lui.",
+    "means_ro": "Ziua a început slab, dar cumpărătorii au recuperat mai mult de jumătate din scăderea zilei precedente. Poate anunța o întoarcere în sus.",
+    "confirm_ro": "Formațiunea e mai credibilă pe un suport și dacă lumânarea următoare se închide peste maximul celei verzi.",
+    "tip_ro": "Cu cât verdea urcă mai adânc în corpul roșu, cu atât semnalul e mai bun. Dacă se închide sub mijlocul lui, formațiunea devine „Thrusting”, un semn de slăbiciune."
+  },
+  "dark_cloud": {
+    "name_ro": "Nor întunecat",
+    "name_en": "Dark Cloud Cover",
+    "look_ro": "După o creștere, o lumânare verde lungă e urmată de una roșie. Roșia se deschide peste închiderea verzii și se închide sub mijlocul corpului verde, dar peste deschiderea lui.",
+    "means_ro": "Ziua a început cu optimism, dar vânzătorii au șters mai mult de jumătate din creșterea zilei precedente. Poate anunța o întoarcere în jos.",
+    "confirm_ro": "Confirmarea vine când lumânarea următoare se închide sub minimul celei roșii. Semnalul e mai credibil la o rezistență.",
+    "tip_ro": "Cu cât roșia coboară mai adânc în corpul verde, cu atât semnalul e mai puternic. Dacă ai acțiunea, strânge stop-ul sau ieși; nu cumpăra acum."
+  },
+  "tweezer_bottom": {
+    "name_ro": "Pensetă la bază",
+    "name_en": "Tweezer Bottom",
+    "look_ro": "După o scădere, o lumânare roșie e urmată de una verde cu același minim, sau aproape același.",
+    "means_ro": "Prețul a încercat de două ori să coboare sub același nivel și a fost respins. Acolo apar cumpărători, deci se poate forma un suport.",
+    "confirm_ro": "Confirmarea vine când lumânarea următoare se închide peste maximul celor două lumânări.",
+    "tip_ro": "Minimul comun e un loc natural pentru stop: pune-l puțin sub el. Dacă prețul îl rupe, semnalul a eșuat."
+  },
+  "tweezer_top": {
+    "name_ro": "Pensetă la vârf",
+    "name_en": "Tweezer Top",
+    "look_ro": "După o creștere, o lumânare verde e urmată de una roșie cu același maxim, sau aproape același.",
+    "means_ro": "Prețul a încercat de două ori să treacă de același nivel și a fost respins. Acolo apar vânzători, deci se poate forma o rezistență.",
+    "confirm_ro": "Confirmarea vine când lumânarea următoare se închide sub minimul celor două lumânări.",
+    "tip_ro": "Dacă ai acțiunea, strânge stop-ul sau ieși; nu cumpăra acum. O închidere peste maximul comun anulează semnalul."
+  },
+  "kicker_bull": {
+    "name_ro": "Kicker de cumpărare",
+    "name_en": "Bullish Kicker",
+    "look_ro": "O lumânare roșie lungă e urmată de una verde lungă, deschisă peste deschiderea roșiei. Între ele rămâne un gap: minimul verzii e peste închiderea roșiei.",
+    "means_ro": "Sentimentul s-a schimbat brusc peste noapte, adesea din cauza unei știri. Cumpărătorii au preluat controlul cu forță: e unul dintre semnalele de creștere mai puternice.",
+    "confirm_ro": "Volumul mare și o știre clară, de exemplu rezultate bune, îl fac mai credibil. Dacă prețul închide gap-ul în zilele următoare, semnalul slăbește.",
+    "tip_ro": "E rar. Nu alerga după preț în prima oră a zilei următoare; un stop logic e sub minimul lumânării verzi."
+  },
+  "kicker_bear": {
+    "name_ro": "Kicker de vânzare",
+    "name_en": "Bearish Kicker",
+    "look_ro": "O lumânare verde lungă e urmată de una roșie lungă, deschisă sub deschiderea verzii. Între ele rămâne un gap: maximul roșiei e sub închiderea verzii.",
+    "means_ro": "Sentimentul s-a schimbat brusc peste noapte, adesea din cauza unei știri negative. Vânzătorii au preluat controlul cu forță: e unul dintre semnalele de scădere mai puternice.",
+    "confirm_ro": "Volumul mare și o știre clară îl fac mai credibil. Dacă prețul urcă înapoi și închide gap-ul, semnalul slăbește.",
+    "tip_ro": "Dacă ai acțiunea, ieși sau strânge stop-ul; nu cumpăra acum. Nu încerca să prinzi minimul după o asemenea zi."
+  },
+  "matching_low": {
+    "name_ro": "Minime egale",
+    "name_en": "Matching Low",
+    "look_ro": "După o scădere, două lumânări roșii la rând se închid la același nivel. Prima are un corp lung.",
+    "means_ro": "Vânzătorii nu au reușit să ducă închiderea mai jos decât în ziua precedentă. Se poate forma un suport, dar semnalul e slab.",
+    "confirm_ro": "Confirmarea e esențială: o lumânare verde care se închide peste maximul celei de-a doua lumânări. Fără ea, scăderea continuă adesea.",
+    "tip_ro": "Nu cumpăra doar pentru că două închideri sunt egale. Aplicația îți arată cât de des a funcționat pe acest instrument; dacă statistica e slabă, ignoră semnalul."
+  },
+  "counterattack_bull": {
+    "name_ro": "Contraatac de cumpărare",
+    "name_en": "Bullish Counterattack",
+    "look_ro": "După o scădere, o lumânare roșie lungă e urmată de una verde lungă. Verdea se deschide mult mai jos, dar urcă și se închide la nivelul închiderii roșiei.",
+    "means_ro": "Ziua a început cu o nouă scădere, dar cumpărătorii au contraatacat și au recuperat tot. Vânzătorii nu mai par la fel de puternici.",
+    "confirm_ro": "Are nevoie de confirmare: o lumânare verde care se închide peste închiderea comună. Pe un suport, semnalul e mai bun.",
+    "tip_ro": "Seamănă cu „Linia de penetrare”, dar e mai slab, pentru că verdea nu intră în corpul roșu. Așteaptă confirmarea."
+  },
+  "counterattack_bear": {
+    "name_ro": "Contraatac de vânzare",
+    "name_en": "Bearish Counterattack",
+    "look_ro": "După o creștere, o lumânare verde lungă e urmată de una roșie lungă. Roșia se deschide mult mai sus, dar coboară și se închide la nivelul închiderii verzii.",
+    "means_ro": "Ziua a început cu o nouă creștere, dar vânzătorii au contraatacat și au șters tot câștigul. Cumpărătorii par să obosească.",
+    "confirm_ro": "Confirmarea vine când lumânarea următoare se închide sub închiderea comună. La o rezistență, semnalul e mai bun.",
+    "tip_ro": "E un avertisment, nu o certitudine. Dacă ai acțiunea, verifică stop-ul; nu cumpăra până nu se clarifică direcția."
+  },
+  "on_neck": {
+    "name_ro": "On-neck",
+    "name_en": "On-Neck",
+    "look_ro": "În timpul unei scăderi, o lumânare roșie lungă e urmată de una verde. Verdea se deschide sub minimul roșiei și urcă doar până la acel minim.",
+    "means_ro": "Revenirea cumpărătorilor a fost foarte slabă: nici nu a ajuns la corpul roșu. De obicei, scăderea continuă.",
+    "confirm_ro": "Confirmarea vine când lumânarea următoare se închide sub minimul lumânării verzi.",
+    "tip_ro": "Nu confunda o zi verde cu o întoarcere. Dacă ai acțiunea, strânge stop-ul sau ieși; nu cumpăra acum."
+  },
+  "in_neck": {
+    "name_ro": "In-neck",
+    "name_en": "In-Neck",
+    "look_ro": "În timpul unei scăderi, o lumânare roșie lungă e urmată de una verde. Verdea se deschide sub minimul roșiei și se închide abia puțin peste închiderea ei.",
+    "means_ro": "Revenirea cumpărătorilor a fost mică: abia a atins corpul roșu. De obicei e doar o pauză, iar scăderea continuă.",
+    "confirm_ro": "Confirmarea vine când lumânarea următoare se închide sub minimul lumânării verzi.",
+    "tip_ro": "Seamănă cu o revenire, dar nu e. Dacă ai acțiunea, ține stop-ul aproape; nu cumpăra acum."
+  },
+  "thrusting": {
+    "name_ro": "Thrusting",
+    "name_en": "Thrusting",
+    "look_ro": "În timpul unei scăderi, o lumânare roșie lungă e urmată de una verde. Verdea se deschide sub minimul roșiei și urcă în corpul roșu, dar se închide sub mijlocul lui.",
+    "means_ro": "Cumpărătorii au revenit mai bine decât la „On-neck” sau „In-neck”, dar tot nu destul. De obicei, scăderea continuă.",
+    "confirm_ro": "Confirmarea vine când o lumânare roșie se închide sub minimul celei verzi. Dacă prețul trece peste mijlocul corpului roșu, semnalul se anulează.",
+    "tip_ro": "Dacă verdea s-ar fi închis peste mijlocul corpului roșu, ar fi fost „Linia de penetrare”, un semnal de creștere. Diferența e mică, așa că așteaptă confirmarea."
+  },
+  "homing_pigeon": {
+    "name_ro": "Porumbelul călător",
+    "name_en": "Homing Pigeon",
+    "look_ro": "După o scădere, o lumânare roșie lungă e urmată de una roșie mică, aflată complet în interiorul corpului primei.",
+    "means_ro": "Scăderea continuă, dar mult mai slab: vânzătorii își pierd forța. Poate anunța o întoarcere în sus, însă semnalul e slab.",
+    "confirm_ro": "Confirmarea e esențială: o lumânare verde care se închide peste maximul celei mici. Fără ea, scăderea poate continua.",
+    "tip_ro": "Seamănă cu un harami, dar ambele lumânări sunt roșii. Aplicația îți arată cât de des a funcționat pe acest instrument; dacă statistica e slabă, ignoră semnalul."
+  },
+  "separating_lines_bull": {
+    "name_ro": "Linii separate de cumpărare",
+    "name_en": "Bullish Separating Lines",
+    "look_ro": "Într-un trend ascendent, o lumânare roșie e urmată de una verde lungă. Verdea se deschide la același nivel ca roșia și urcă fără fitil jos.",
+    "means_ro": "Scăderea de o zi a fost doar o pauză: a doua zi, cumpărătorii au reluat controlul de la deschidere. Semn de continuare a creșterii.",
+    "confirm_ro": "Semnalul e mai credibil dacă lumânarea următoare se închide peste maximul celei verzi și trendul general rămâne ascendent.",
+    "tip_ro": "Formațiunile de continuare funcționează doar într-un trend clar. Dacă piața merge lateral, ignoră semnalul."
+  },
+  "separating_lines_bear": {
+    "name_ro": "Linii separate de vânzare",
+    "name_en": "Bearish Separating Lines",
+    "look_ro": "Într-un trend descendent, o lumânare verde e urmată de una roșie lungă. Roșia se deschide la același nivel ca verdea și coboară fără fitil sus.",
+    "means_ro": "Creșterea de o zi a fost doar o pauză: a doua zi, vânzătorii au reluat controlul de la deschidere. Semn de continuare a scăderii.",
+    "confirm_ro": "Semnalul e mai credibil dacă lumânarea următoare se închide sub minimul celei roșii și trendul general rămâne descendent.",
+    "tip_ro": "Nu cumpăra după o singură zi verde într-un trend descendent. Dacă ai acțiunea, strânge stop-ul sau ieși."
+  },
+  "morning_star": {
+    "name_ro": "Steaua dimineții",
+    "name_en": "Morning Star",
+    "look_ro": "După o scădere: o lumânare roșie lungă, apoi una mică, cu corpul la nivelul închiderii roșiei sau mai jos. A treia, verde, se închide peste mijlocul corpului roșu.",
+    "means_ro": "Vânzătorii domină, piața ezită o zi, apoi cumpărătorii preiau controlul. E una dintre cele mai cunoscute formațiuni de întoarcere în sus.",
+    "confirm_ro": "Formațiunea e mai credibilă pe un suport și cu volum mai mare în a treia zi. Ajută și dacă lumânarea următoare continuă în sus.",
+    "tip_ro": "Formațiunea e completă abia la închiderea celei de-a treia zile; nu intra mai devreme. Stop-ul logic e sub minimul lumânării din mijloc."
+  },
+  "evening_star": {
+    "name_ro": "Steaua serii",
+    "name_en": "Evening Star",
+    "look_ro": "După o creștere: o lumânare verde lungă, apoi una mică, cu corpul la nivelul închiderii verzii sau mai sus. A treia, roșie, se închide sub mijlocul corpului verde.",
+    "means_ro": "Cumpărătorii domină, piața ezită o zi, apoi vânzătorii preiau controlul. E una dintre cele mai cunoscute formațiuni de întoarcere în jos.",
+    "confirm_ro": "Formațiunea e mai credibilă la o rezistență și cu volum mai mare în a treia zi. Ajută și dacă lumânarea următoare continuă în jos.",
+    "tip_ro": "Dacă ai acțiunea, strânge stop-ul sau ieși; nu cumpăra acum. Maximul lumânării din mijloc devine o rezistență de urmărit."
+  },
+  "morning_doji_star": {
+    "name_ro": "Steaua doji a dimineții",
+    "name_en": "Morning Doji Star",
+    "look_ro": "Ca steaua dimineții, dar lumânarea din mijloc e un doji, la nivelul închiderii roșiei sau mai jos.",
+    "means_ro": "Ezitarea din ziua a doua e totală, iar apoi cumpărătorii preiau controlul. Semnal de întoarcere în sus.",
+    "confirm_ro": "Formațiunea e mai credibilă pe un suport și cu volum mai mare pe lumânarea verde. Prețul n-ar trebui să coboare înapoi sub doji.",
+    "tip_ro": "Pune stop-ul sub minimul dojiului. Dacă prețul îl rupe, formațiunea a eșuat."
+  },
+  "evening_doji_star": {
+    "name_ro": "Steaua doji a serii",
+    "name_en": "Evening Doji Star",
+    "look_ro": "Ca steaua serii, dar lumânarea din mijloc e un doji, la nivelul închiderii verzii sau mai sus.",
+    "means_ro": "Ezitarea din ziua a doua e totală, iar apoi vânzătorii preiau controlul. Semnal de întoarcere în jos.",
+    "confirm_ro": "Formațiunea e mai credibilă la o rezistență și cu volum mai mare pe lumânarea roșie. Dacă prețul urcă înapoi peste doji, semnalul se anulează.",
+    "tip_ro": "Dacă ai acțiunea, strânge stop-ul sau ieși; nu cumpăra acum. Nu aștepta ca prețul să revină la maxim ca să vinzi: respectă planul."
+  },
+  "abandoned_baby_bull": {
+    "name_ro": "Copilul abandonat (cumpărare)",
+    "name_en": "Bullish Abandoned Baby",
+    "look_ro": "O lumânare roșie lungă, apoi un doji izolat sub ea, cu gap pe ambele părți, apoi o lumânare verde. Verdea sare peste doji și urcă în corpul roșu.",
+    "means_ro": "Dojiul rămâne „abandonat” sub restul prețurilor: vânzătorii s-au epuizat, iar cumpărătorii au revenit cu forță. Semnal rar și puternic de întoarcere în sus.",
+    "confirm_ro": "Gap-urile trebuie să fie reale, nu acoperite de fitiluri. Volumul mare pe lumânarea verde și un suport apropiat întăresc semnalul.",
+    "tip_ro": "Pentru că apare rar, aplicația îi completează statistica cu cazuri de pe instrumente asemănătoare. Dacă intri, stop-ul logic e sub minimul dojiului."
+  },
+  "abandoned_baby_bear": {
+    "name_ro": "Copilul abandonat (vânzare)",
+    "name_en": "Bearish Abandoned Baby",
+    "look_ro": "O lumânare verde lungă, apoi un doji izolat deasupra ei, cu gap pe ambele părți, apoi o lumânare roșie. Roșia coboară sub doji și intră în corpul verde.",
+    "means_ro": "Dojiul rămâne „abandonat” deasupra restului prețurilor: cumpărătorii s-au epuizat, iar vânzătorii au revenit cu forță. Semnal rar și puternic de întoarcere în jos.",
+    "confirm_ro": "Gap-urile trebuie să fie clare, iar volumul mare pe lumânarea roșie întărește semnalul.",
+    "tip_ro": "Dacă ai acțiunea, ieși sau strânge stop-ul; nu cumpăra acum. Maximul dojiului devine o rezistență importantă."
+  },
+  "three_white_soldiers": {
+    "name_ro": "Trei soldați albi",
+    "name_en": "Three White Soldiers",
+    "look_ro": "Trei lumânări verzi la rând (pe graficele vechi erau albe), cu corpuri mari și fitiluri mici sus. Fiecare se deschide în corpul celei dinainte și se închide mai sus.",
+    "means_ro": "Cumpărătorii au câștigat trei zile la rând, constant. Apărută după o scădere sau o perioadă de stagnare, formațiunea arată un posibil început de trend ascendent.",
+    "confirm_ro": "Formațiunea e mai solidă cu volum în creștere și dacă prețul trece de o rezistență. Fitilurile mari sus sau corpurile tot mai mici arată oboseală.",
+    "tip_ro": "După trei zile de creștere, prețul a urcat deja mult. O intrare mai bună poate veni la o mică revenire, nu în vârf."
+  },
+  "three_black_crows": {
+    "name_ro": "Trei ciori negre",
+    "name_en": "Three Black Crows",
+    "look_ro": "După o creștere apar trei lumânări roșii la rând (pe graficele vechi erau negre), cu corpuri mari și fitiluri mici jos. Fiecare se deschide în corpul celei dinainte și se închide mai jos.",
+    "means_ro": "Vânzătorii au câștigat trei zile la rând, constant. Poate anunța o întoarcere a trendului în jos.",
+    "confirm_ro": "Formațiunea e mai gravă cu volum în creștere și dacă prețul rupe un suport.",
+    "tip_ro": "Dacă ai acțiunea, strânge stop-ul sau ieși; nu cumpăra acum. După trei zile de scădere poate urma o revenire scurtă: nu o confunda cu o întoarcere în sus."
+  },
+  "three_inside_up": {
+    "name_ro": "Trei în interior, în sus",
+    "name_en": "Three Inside Up",
+    "look_ro": "Începe cu un harami de cumpărare: o lumânare roșie lungă și una mică în interiorul ei. A treia, verde, se închide peste deschiderea roșiei.",
+    "means_ro": "Este un harami deja confirmat: după pauză, cumpărătorii au trecut de nivelul de unde începuse ziua roșie. Semnal de întoarcere în sus.",
+    "confirm_ro": "Semnalul e mai credibil pe un suport și cu volum mare în a treia zi. O închidere înapoi sub minimul formațiunii îl anulează.",
+    "tip_ro": "Pune stop-ul sub minimul celor trei lumânări. Dacă prețul a urcat deja mult peste formațiune, riscul până la stop e mare: așteaptă o revenire."
+  },
+  "three_inside_down": {
+    "name_ro": "Trei în interior, în jos",
+    "name_en": "Three Inside Down",
+    "look_ro": "Începe cu un harami de vânzare: o lumânare verde lungă și una mică în interiorul ei. A treia, roșie, se închide sub deschiderea verzii.",
+    "means_ro": "Este un harami deja confirmat: după pauză, vânzătorii au coborât prețul sub nivelul de unde începuse ziua verde. Semnal de întoarcere în jos.",
+    "confirm_ro": "Semnalul e mai credibil la o rezistență și cu volum mare în a treia zi. O închidere înapoi peste maximul formațiunii îl anulează.",
+    "tip_ro": "Dacă ai acțiunea, strânge stop-ul sau ieși; nu cumpăra acum. Confirmarea a venit deja, deci semnalul e mai serios decât un harami simplu."
+  },
+  "three_outside_up": {
+    "name_ro": "Trei în exterior, în sus",
+    "name_en": "Three Outside Up",
+    "look_ro": "Începe cu un engulfing de cumpărare: o lumânare verde care acoperă complet una roșie. A treia, tot verde, se închide mai sus.",
+    "means_ro": "A treia zi confirmă engulfing-ul: cumpărătorii continuă să urce prețul. De obicei e mai credibil decât engulfing-ul singur.",
+    "confirm_ro": "Semnalul e mai bun pe un suport și cu volum mare. Dacă prețul coboară înapoi sub minimul formațiunii, semnalul a eșuat.",
+    "tip_ro": "Confirmarea are un preț: intri mai sus decât la engulfing. Calculează câștigul posibil față de risc înainte să cumperi."
+  },
+  "three_outside_down": {
+    "name_ro": "Trei în exterior, în jos",
+    "name_en": "Three Outside Down",
+    "look_ro": "Începe cu un engulfing de vânzare: o lumânare roșie care acoperă complet una verde. A treia, tot roșie, se închide mai jos.",
+    "means_ro": "A treia zi confirmă engulfing-ul: vânzătorii continuă să coboare prețul. De obicei e mai credibil decât engulfing-ul singur.",
+    "confirm_ro": "Semnalul e mai credibil la o rezistență și cu volum mare. O revenire peste maximul formațiunii îl anulează.",
+    "tip_ro": "Dacă ai acțiunea, strânge stop-ul sau ieși; nu cumpăra acum. Nu aștepta ca prețul să revină la maxim ca să vinzi."
+  },
+  "three_stars_south": {
+    "name_ro": "Trei stele în sud",
+    "name_en": "Three Stars in the South",
+    "look_ro": "După o scădere apar trei lumânări roșii tot mai mici: prima cu fitil lung jos, a doua cu minimul mai sus. A treia, fără fitiluri, stă în intervalul celei de-a doua.",
+    "means_ro": "Fiecare zi coboară mai puțin decât cea dinainte: vânzătorii rămân fără forță. Poate anunța o întoarcere în sus.",
+    "confirm_ro": "Confirmarea vine când o lumânare verde se închide peste maximul celei de-a doua lumânări.",
+    "tip_ro": "E o formațiune rară, cu reguli stricte. Nu cumpăra până nu vezi o zi verde clară."
+  },
+  "tasuki_gap_up": {
+    "name_ro": "Tasuki gap ascendent",
+    "name_en": "Upside Tasuki Gap",
+    "look_ro": "Într-un trend ascendent, două lumânări verzi au un gap între ele. Urmează o lumânare roșie care coboară în gap, dar nu îl închide complet.",
+    "means_ro": "Vânzătorii au încercat să șteargă saltul, dar nu au reușit. De obicei, trendul ascendent continuă.",
+    "confirm_ro": "Semnalul rămâne valabil cât timp gap-ul nu se închide. Dacă o lumânare se închide sub gap, semnalul se anulează.",
+    "tip_ro": "Partea de jos a gap-ului e un nivel bun pentru stop. Formațiunea contează doar într-un trend ascendent clar."
+  },
+  "tasuki_gap_down": {
+    "name_ro": "Tasuki gap descendent",
+    "name_en": "Downside Tasuki Gap",
+    "look_ro": "Într-un trend descendent, două lumânări roșii au un gap între ele. Urmează o lumânare verde care urcă în gap, dar nu îl închide complet.",
+    "means_ro": "Cumpărătorii au încercat o revenire, dar nu au reușit să închidă golul. De obicei, trendul descendent continuă.",
+    "confirm_ro": "Semnalul rămâne valabil cât timp gap-ul nu se închide. O închidere peste gap anulează semnalul.",
+    "tip_ro": "Ziua verde nu e o întoarcere. Dacă ai acțiunea, strânge stop-ul sau ieși; nu cumpăra acum."
+  },
+  "stick_sandwich": {
+    "name_ro": "Sandviș",
+    "name_en": "Stick Sandwich",
+    "look_ro": "După o scădere: o lumânare roșie, una verde care urcă, apoi încă una roșie care se închide la nivelul primei. Verdea stă între două roșii, ca într-un sandviș.",
+    "means_ro": "Prețul s-a oprit de două ori la aceeași închidere, deci acolo pare să existe un suport. Poate anunța o întoarcere în sus.",
+    "confirm_ro": "Confirmarea vine când o lumânare verde se închide peste maximul lumânării verzi din mijloc.",
+    "tip_ro": "Nivelul închiderilor egale e cheia: dacă prețul coboară sub el, nu intra, iar dacă ești deja în poziție, ieși."
+  },
+  "advance_block": {
+    "name_ro": "Bloc de avans",
+    "name_en": "Advance Block",
+    "look_ro": "Într-o creștere, trei lumânări verzi au închideri tot mai sus, dar corpuri tot mai mici. Ultima are fitilul de sus mai lung decât prima.",
+    "means_ro": "Prețul încă urcă, dar tot mai greu: cumpărătorii obosesc, iar vânzătorii apar la maxime. E un avertisment, nu o întoarcere sigură.",
+    "confirm_ro": "Confirmarea vine când o lumânare roșie se închide sub corpul ultimei lumânări verzi. Volumul în scădere întărește avertismentul.",
+    "tip_ro": "Dacă ai acțiunea, poți strânge stop-ul ca să protejezi câștigul. Nu deschide o poziție nouă pe acest semn de oboseală."
+  },
+  "deliberation": {
+    "name_ro": "Deliberare",
+    "name_en": "Deliberation",
+    "look_ro": "Într-o creștere, două lumânări verzi lungi sunt urmate de o a treia verde, mică, deschisă aproape de închiderea precedentă.",
+    "means_ro": "După două zile puternice, creșterea se oprește aproape brusc. Cumpărătorii ezită, iar trendul poate face o pauză sau se poate întoarce.",
+    "confirm_ro": "E un avertisment. Confirmarea vine când o lumânare roșie se închide sub corpul lumânării mici.",
+    "tip_ro": "Nu e un motiv să vinzi totul. Strânge stop-ul și evită cumpărările noi până se clarifică direcția."
+  },
+  "unique_three_river": {
+    "name_ro": "Trei râuri unic",
+    "name_en": "Unique Three River",
+    "look_ro": "După o scădere: o lumânare roșie lungă, apoi una roșie cu minim nou și fitil lung jos. A treia e verde, mică, și se închide sub închiderea celei de-a doua.",
+    "means_ro": "În ziua a doua prețul face un minim nou, dar cumpărătorii îl împing înapoi în sus. A treia zi e liniștită. Poate anunța o întoarcere în sus, dar semnalul e slab.",
+    "confirm_ro": "Confirmarea vine când o lumânare verde se închide peste maximul celei de-a doua lumânări.",
+    "tip_ro": "Minimul celei de-a doua zile e nivelul de apărat: dacă prețul coboară sub el, formațiunea a eșuat."
+  },
+  "identical_three_crows": {
+    "name_ro": "Trei ciori identice",
+    "name_en": "Identical Three Crows",
+    "look_ro": "După o creștere, trei lumânări roșii la rând. Fiecare se deschide exact la închiderea celei dinainte și se închide mai jos.",
+    "means_ro": "Vânzătorii nu permit nicio revenire, nici măcar la deschidere: presiunea de vânzare e constantă. Semnal puternic de întoarcere în jos.",
+    "confirm_ro": "Semnalul e mai grav dacă volumul e mare sau dacă prețul rupe un suport.",
+    "tip_ro": "Dacă ai acțiunea, ieși sau strânge stop-ul; nu cumpăra acum. Nu încerca să prinzi minimul."
+  },
+  "tri_star_bull": {
+    "name_ro": "Tri-star de cumpărare",
+    "name_en": "Bullish Tri-Star",
+    "look_ro": "După o scădere apar trei doji la rând, iar cel din mijloc e mai jos decât ceilalți doi.",
+    "means_ro": "Trei zile de nehotărâre totală la capătul unei scăderi: vânzătorii nu mai au forță. Poate anunța o întoarcere în sus.",
+    "confirm_ro": "Confirmarea vine când o lumânare verde se închide peste maximul celor trei doji.",
+    "tip_ro": "E foarte rar. Pe instrumente puțin tranzacționate, astfel de lumânări pot apărea doar din lipsă de activitate: verifică lichiditatea."
+  },
+  "tri_star_bear": {
+    "name_ro": "Tri-star de vânzare",
+    "name_en": "Bearish Tri-Star",
+    "look_ro": "După o creștere apar trei doji la rând, iar cel din mijloc e mai sus decât ceilalți doi.",
+    "means_ro": "Trei zile de nehotărâre totală la capătul unei creșteri: cumpărătorii nu mai au forță. Poate anunța o întoarcere în jos.",
+    "confirm_ro": "Confirmarea vine când o lumânare roșie se închide sub minimul celor trei doji.",
+    "tip_ro": "Dacă ai acțiunea, strânge stop-ul sau ieși după confirmare; nu cumpăra acum."
+  },
+  "rising_three": {
+    "name_ro": "Trei metode ascendente",
+    "name_en": "Rising Three Methods",
+    "look_ro": "Într-un trend ascendent: o lumânare verde lungă, apoi trei lumânări mici care rămân în intervalul ei. A cincea, verde și lungă, se închide peste închiderea primei.",
+    "means_ro": "Cele trei zile mici sunt doar o pauză. Cumpărătorii revin în forță, iar trendul ascendent continuă de obicei.",
+    "confirm_ro": "Semnalul e mai credibil dacă ultima lumânare are volum mare și se închide peste maximul primei.",
+    "tip_ro": "Pauzele mici dintr-un trend sunt normale, nu trebuie să te sperie. Stop-ul logic e sub minimul celor trei lumânări mici."
+  },
+  "falling_three": {
+    "name_ro": "Trei metode descendente",
+    "name_en": "Falling Three Methods",
+    "look_ro": "Într-un trend descendent: o lumânare roșie lungă, apoi trei lumânări mici care rămân în intervalul ei. A cincea, roșie și lungă, se închide sub închiderea primei.",
+    "means_ro": "Cele trei zile mici au fost doar o pauză, nu o întoarcere. Vânzătorii revin, iar trendul descendent continuă de obicei.",
+    "confirm_ro": "Semnalul e mai credibil dacă ultima lumânare are volum mare și se închide sub minimul primei.",
+    "tip_ro": "Nu cumpăra în timpul pauzei crezând că scăderea s-a terminat. Dacă ai acțiunea, strânge stop-ul sau ieși."
+  },
+  "mat_hold": {
+    "name_ro": "Mat hold",
+    "name_en": "Mat Hold",
+    "look_ro": "Într-un trend ascendent: o lumânare verde lungă, un gap în sus și trei lumânări mici care nu coboară sub deschiderea primei. La final, o lumânare verde trece peste maximele lor.",
+    "means_ro": "Prețul face o pauză scurtă, dar rămâne sus, iar cumpărătorii reiau creșterea. Semn de continuare a trendului ascendent.",
+    "confirm_ro": "Semnalul e mai credibil cu volum mai mare pe ultima lumânare. Dacă prețul coboară sub minimul pauzei, semnalul slăbește.",
+    "tip_ro": "Seamănă cu „Trei metode ascendente”, dar pauza stă mai sus. Contează doar într-un trend ascendent clar."
+  },
+  "ladder_bottom": {
+    "name_ro": "Scara de jos",
+    "name_en": "Ladder Bottom",
+    "look_ro": "După o scădere apar trei lumânări roșii care coboară ca treptele unei scări, apoi una roșie cu fitil lung sus. A cincea, verde, se închide peste maximul celei dinainte.",
+    "means_ro": "După mai multe zile de scădere, cumpărătorii încearcă o revenire în ziua a patra și reușesc în a cincea. Poate anunța o întoarcere în sus.",
+    "confirm_ro": "Semnalul e mai credibil pe un suport și cu volum mare pe lumânarea verde. Lumânările următoare n-ar trebui să coboare sub deschiderea ei.",
+    "tip_ro": "Pune stop-ul sub minimul formațiunii. Formațiunile lungi apar rar, așa că uită-te și la statistica din aplicație."
+  }
+}

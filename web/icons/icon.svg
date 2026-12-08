@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>TRADER</title>
+<rect width="512" height="512" rx="112" fill="#0b0f14"/>
+<rect x="4" y="4" width="504" height="504" rx="108" fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width="8"/>
+<path d="M92 418 420 296" stroke="#2962ff" stroke-width="16" stroke-linecap="round"/>
+<path d="M160 196V362" stroke="#ef5350" stroke-width="20" stroke-linecap="round"/>
+<rect x="123" y="234" width="74" height="96" rx="12" fill="#ef5350"/>
+<path d="M256 146V316" stroke="#26a69a" stroke-width="20" stroke-linecap="round"/>
+<rect x="219" y="178" width="74" height="106" rx="12" fill="#26a69a"/>
+<path d="M352 90V260" stroke="#26a69a" stroke-width="20" stroke-linecap="round"/>
+<rect x="315" y="118" width="74" height="108" rx="12" fill="#26a69a"/>
+</svg>

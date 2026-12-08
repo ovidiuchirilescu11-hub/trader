@@ -1,0 +1,945 @@
+[
+  {
+    "key": "crypto_hack",
+    "match": [
+      "\\b(bitcoin|btc|ether|ethereum|crypto\\w*|stablecoins?|defi|tokens?|blockchain|coinbase|binance|kraken|tether|solana|xrp|ripple|dogecoin|altcoins?|web3|bybit|okx|bitfinex|ftx)\\b.*\\b(hack(s|ed|ers?)?|exploit(s|ed)?|heist|drained|stolen|stole|theft)\\b",
+      "\\b(hack(s|ed|ers?)?|exploit(s|ed)?|heist|drained|stolen|stole|theft)\\b.*\\b(bitcoin|btc|ether|ethereum|crypto\\w*|stablecoins?|defi|tokens?|blockchain|coinbase|binance|kraken|tether|solana|xrp|ripple|dogecoin|altcoins?|web3|bybit|okx|bitfinex|ftx)\\b"
+    ],
+    "direction": -1,
+    "strength": 2,
+    "scope": "crypto",
+    "label_ro": "Furt crypto (hack)",
+    "means_ro": "O platformă crypto (bursă, portofel sau protocol DeFi) a fost spartă și s-au furat fonduri.",
+    "impact_ro": "Apasă de obicei pe prețul monedei afectate. Dacă suma e mare, tot sectorul crypto poate scădea câteva zile, pentru că încrederea scade.",
+    "action_ro": "Nu ține bani pe platforma afectată. Nu cumpăra „la reducere” până nu se știe cât de mare e paguba."
+  },
+  {
+    "key": "crypto_etf_outflows",
+    "match": [
+      "^(?=.*\\b(bitcoin|btc|ether|ethereum|crypto\\w*|stablecoins?|defi|tokens?|blockchain|coinbase|binance|kraken|tether|solana|xrp|ripple|dogecoin|altcoins?|web3|bybit|okx|bitfinex|ftx)\\b)(?=.*\\betfs?\\b).*\\b(outflows?|redemptions?|withdrawals?|pull(s|ed)? out)\\b"
+    ],
+    "direction": -1,
+    "strength": 1,
+    "scope": "crypto",
+    "label_ro": "Bani retrași din ETF-urile crypto",
+    "means_ro": "Investitorii scot bani din ETF-urile pe Bitcoin sau Ether.",
+    "impact_ro": "Arată o cerere mai slabă din partea investitorilor mari. Poate apăsa pe preț, mai ales dacă ieșirile durează mai multe zile la rând.",
+    "action_ro": "Nu reacționa la o singură zi. Urmărește dacă ieșirile continuă și respectă stop-ul pozițiilor crypto."
+  },
+  {
+    "key": "crypto_etf",
+    "match": [
+      "^(?=.*\\b(bitcoin|btc|ether|ethereum|crypto\\w*|stablecoins?|defi|tokens?|blockchain|coinbase|binance|kraken|tether|solana|xrp|ripple|dogecoin|altcoins?|web3|bybit|okx|bitfinex|ftx)\\b)(?=.*\\betfs?\\b).*\\b(approv\\w*|green ?light\\w*|launch\\w*|debut\\w*|inflows?|start(s|ed)? trading|begins? trading)\\b"
+    ],
+    "direction": 1,
+    "strength": 2,
+    "scope": "crypto",
+    "label_ro": "ETF crypto: aprobare sau bani noi",
+    "means_ro": "Un regulator a aprobat un ETF pe criptomonede sau ETF-urile existente atrag bani noi.",
+    "impact_ro": "Pozitiv pentru moneda respectivă: investitorii mari o pot cumpăra mai ușor. Adesea vestea e deja așteptată, iar prețul poate scădea după anunț.",
+    "action_ro": "Nu cumpăra în prima oră după anunț. Așteaptă o revenire spre un suport sau un semnal de cumpărare în aplicație."
+  },
+  {
+    "key": "legal_win",
+    "match": [
+      "\\b(wins|prevails?|prevailed)\\b.*\\b(lawsuit|case|suit|appeal|ruling|court|legal (battle|fight))\\b",
+      "\\b(drops|dropped|dismiss(es|ed)?|tosses|tossed|throws out|threw out|ends|ended|closes|closed)\\b.*\\b(lawsuit|case|suit|charges|probe|investigation)\\b",
+      "\\b(lawsuit|case|suit|charges|probe|investigation)\\b.*\\b(dismissed|dropped|tossed|thrown out|closed)\\b",
+      "\\b(cleared of|acquitted)\\b"
+    ],
+    "direction": 1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Câștig în instanță",
+    "means_ro": "Compania a câștigat un proces sau a scăpat de o anchetă ori de un proces împotriva ei.",
+    "impact_ro": "Incertitudinea scade, iar prețul poate urca, mai ales dacă riscul era mare. Dacă rezultatul era așteptat, efectul e mic.",
+    "action_ro": "Verifică dacă decizia e definitivă, pentru că pot urma apeluri. Nu cumpăra doar pe baza știrii; uită-te și la verdictul aplicației."
+  },
+  {
+    "key": "crypto_crackdown",
+    "match": [
+      "^(?=.*\\b(bitcoin|btc|ether|ethereum|crypto\\w*|stablecoins?|defi|tokens?|blockchain|coinbase|binance|kraken|tether|solana|xrp|ripple|dogecoin|altcoins?|web3|bybit|okx|bitfinex|ftx)\\b).*\\b(sues|sued|charges|charged|cracks? down|crackdown|bans?|banned|outlaws?|clamps? down|enforcement action|lawsuit|rejects?|rejected|denies|denied|indicted|arrested|seized|seizes|fined|fines|probe|investigation|restrictions?)\\b"
+    ],
+    "direction": -1,
+    "strength": 2,
+    "scope": "crypto",
+    "label_ro": "Măsuri ale autorităților împotriva crypto",
+    "means_ro": "O autoritate (de exemplu SEC sau un guvern) acționează împotriva unei firme crypto sau restricționează criptomonedele.",
+    "impact_ro": "Negativ pe termen scurt pentru firma vizată și adesea pentru tot sectorul crypto. Efectul trece uneori repede, dacă măsura era deja așteptată.",
+    "action_ro": "Dacă ai monede pe platforma vizată, gândește-te să le muți. Nu cumpăra până nu e clar ce urmează."
+  },
+  {
+    "key": "inflation_hot",
+    "match": [
+      "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b.*\\b(hotter|hot|accelerat\\w*|re-?accelerat\\w*|jump(s|ed)?|surg(e|es|ed)|soar(s|ed)?|spik(e|es|ed)|heat(s|ed)? up|pick(s|ed)? up|sticky|stubborn|persistent|elevated|rebound(s|ed)?)\\b",
+      "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b.*\\b(rises?|rose|climb(s|ed)?|increas(e|es|ed)|edg(es|ed) up|tick(s|ed) up)\\b(?! less than)",
+      "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b.*\\b(more than expected|higher than expected|above (expectations|estimates|forecasts)|stronger than expected|hotter than expected|(falls?|fell|eases?|eased|cools?|cooled) less than expected)",
+      "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(hot|hotter|sticky|stubborn|persistent|elevated|rising|surging|accelerating|higher|firmer)(-than-expected| than expected)? (inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b"
+    ],
+    "direction": -1,
+    "strength": 3,
+    "scope": "macro",
+    "label_ro": "Inflație mai mare",
+    "means_ro": "Prețurile cresc mai repede decât se aștepta sau decât luna trecută.",
+    "impact_ro": "Băncile centrale pot ține dobânzile sus mai mult timp. Randamentele obligațiunilor urcă și moneda țării se întărește (pentru SUA, dolarul). Acțiunile de tehnologie, aurul și Bitcoin scad adesea.",
+    "action_ro": "Nu cumpăra în prima oră după publicare: mișcările sunt bruște și se pot întoarce. Verifică stop-urile pozițiilor din tehnologie."
+  },
+  {
+    "key": "inflation_cool",
+    "match": [
+      "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b.*\\b(cool(s|ed|ing)?|eas(es|ed|ing)|slow(s|ed|ing)?|soft(er|ens|ened)?|decelerat\\w*|falls?|fell|drop(s|ped)?|declin(es|ed)|moderat(es|ed)|retreat(s|ed)?|lowest|tame[sd]?|subdued|benign)\\b",
+      "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b.*\\b(less than expected|lower than expected|below (expectations|estimates|forecasts)|weaker than expected|cooler than expected|softer than expected)",
+      "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(cool|cooler|soft|softer|lower|tame|benign|easing|slowing|falling)(-than-expected| than expected)? (inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b"
+    ],
+    "direction": 1,
+    "strength": 3,
+    "scope": "macro",
+    "label_ro": "Inflație mai mică",
+    "means_ro": "Prețurile cresc mai încet decât se aștepta.",
+    "impact_ro": "Cresc șansele ca dobânzile să scadă. Randamentele obligațiunilor scad, moneda țării slăbește (pentru SUA, dolarul), iar acțiunile, mai ales cele de tehnologie, aurul și Bitcoin urcă de obicei.",
+    "action_ro": "Vestea e bună pentru piață, dar nu alerga după prețul care a sărit deja. Așteaptă o mică revenire sau un semnal de cumpărare în aplicație."
+  },
+  {
+    "key": "rate_hike",
+    "match": [
+      "\\b(fed|federal reserve|fomc|ecb|european central bank|boe|bank of england|boj|bank of japan|bank of canada|boc|rba|reserve bank|rbnz|snb|swiss national bank|pboc|people's bank|bnr|national bank|central bank|riksbank|norges bank)\\b.*\\b(raises?|raised|hikes?|hiked|lifts?|lifted|increases?|increased)\\b[\\w\\s-]{0,25}\\brates?\\b",
+      "\\b(raises?|raised|hikes?|hiked|lifts?|lifted|increases?|increased)\\b (its |the )?(key |benchmark |policy |main |deposit )?(interest )?rates?\\b",
+      "\\brate hikes?\\b",
+      "\\bhawkish\\b",
+      "\\b(fewer|no) rate cuts\\b",
+      "\\b(more|further) (rate )?hikes\\b",
+      "\\brate[- ]cut (hopes|bets|expectations) (fade|fades|faded|dim|dims|dimmed|recede|recedes)\\b",
+      "\\bpush(es|ed)? back (on|against)\\b.*\\brate cuts?\\b",
+      "\\b(fed|federal reserve|fomc|ecb|european central bank|boe|bank of england|boj|bank of japan|bank of canada|boc|rba|reserve bank|rbnz|snb|swiss national bank|pboc|people's bank|bnr|national bank|central bank|riksbank|norges bank)\\b (rate )?hikes?\\b",
+      "\\b(no hurry|not in a hurry|in no rush|no rush|wary of|cautious (on|about)|patient (on|about)|hold off on|resists?|resisting)\\b.*\\b(cut\\w*|easing)\\b"
+    ],
+    "direction": -1,
+    "strength": 3,
+    "scope": "macro",
+    "label_ro": "Dobânzi mai mari (ton dur)",
+    "means_ro": "O bancă centrală a crescut dobânda sau arată că nu se grăbește să o scadă (ton „dur”).",
+    "impact_ro": "Banii devin mai scumpi. Acțiunile scad adesea, mai ales cele de tehnologie, iar moneda țării se întărește. Aurul și Bitcoin pot scădea.",
+    "action_ro": "Fii prudent cu pozițiile noi în ziua anunțului. Păstrează stop-urile și nu vinde în panică dacă planul tău e încă valabil."
+  },
+  {
+    "key": "rate_cut",
+    "match": [
+      "\\b(fed|federal reserve|fomc|ecb|european central bank|boe|bank of england|boj|bank of japan|bank of canada|boc|rba|reserve bank|rbnz|snb|swiss national bank|pboc|people's bank|bnr|national bank|central bank|riksbank|norges bank)\\b.*\\b(cuts?|lowers?|lowered|slash(es|ed)?|trims?|trimmed|reduces?|reduced)\\b[\\w\\s-]{0,25}\\brates?\\b",
+      "\\b(cuts?|lowers?|lowered|slash(es|ed)?|trims?|trimmed|reduces?|reduced)\\b (its |the )?(key |benchmark |policy |main |deposit )?(interest )?rates?\\b",
+      "\\brate cuts?\\b",
+      "\\bdovish\\b",
+      "\\b(monetary|policy) easing\\b",
+      "\\b(fed|federal reserve|fomc|ecb|european central bank|boe|bank of england|boj|bank of japan|bank of canada|boc|rba|reserve bank|rbnz|snb|swiss national bank|pboc|people's bank|bnr|national bank|central bank|riksbank|norges bank)\\b (rate )?cuts?\\b"
+    ],
+    "direction": 1,
+    "strength": 3,
+    "scope": "macro",
+    "label_ro": "Dobânzi mai mici (ton blând)",
+    "means_ro": "O bancă centrală a scăzut dobânda sau arată că o va scădea (ton „blând”).",
+    "impact_ro": "Banii devin mai ieftini: de obicei e bine pentru acțiuni, aur și Bitcoin, iar moneda țării slăbește. Dacă dobânda scade din teama de recesiune, bursa poate scădea totuși.",
+    "action_ro": "E bine pentru piață, dar adesea vestea e deja în preț. Cumpără doar pe semnalele aplicației, nu doar pe știre."
+  },
+  {
+    "key": "rate_hold",
+    "match": [
+      "\\b(holds?|held|keeps?|kept|leaves?|left|maintains?|maintained|pauses?|paused|stands? pat)\\b[\\w\\s-]{0,25}\\brates?\\b",
+      "\\brates? (unchanged|steady|on hold)\\b"
+    ],
+    "direction": 0,
+    "strength": 1,
+    "scope": "macro",
+    "label_ro": "Dobânzi neschimbate",
+    "means_ro": "Banca centrală a lăsat dobânda la același nivel.",
+    "impact_ro": "Contează mai mult ce spune despre viitor: dacă sugerează reduceri, piața urcă; dacă tonul e dur, scade. Fără surprize, efectul e mic.",
+    "action_ro": "Citește ce spune banca despre viitor, de obicei în conferința de presă. Nu lua decizii înainte de ea."
+  },
+  {
+    "key": "jobs_weak",
+    "match": [
+      "\\b(payrolls?|nonfarm|non-farm|jobs report|job growth|job gains|labor market|labour market|job openings|jolts|employment report|employers|private sector jobs)\\b.*\\b(weak\\w*|slow(s|ed|ing|down)?|disappoint\\w*|miss(es|ed)?|cool(s|ed|ing)?|soft(er|ens|ening)?|stall(s|ed)?|shrinks?|shrank|contract\\w*|falls?|fell|drop(s|ped)?|declin(e|es|ed)|plunge\\w*|lowest|fewer than expected|less than expected|below (expectations|estimates|forecasts)|weaker than expected|loses? steam|falter\\w*|sluggish)\\b",
+      "\\bunemployment( rate)?\\b.*\\b(rises?|rose|jumps?|jumped|climbs?|climbed|increases?|increased|ticks? up|ticked up|edges? up|highest)\\b",
+      "\\b(jobless|unemployment) claims\\b.*\\b(rise|rises|rose|jump|jumps|jumped|climb|climbs|climbed|increase|increases|increased|surge|surges|surged|highest)\\b",
+      "\\b(economy|employers|us|u\\.s\\.) (sheds?|loses?|lost|cuts?)\\b.*\\bjobs\\b",
+      "\\b(us|u\\.s\\.|american|uk|british|euro zone) hiring\\b.*\\b(slow\\w*|weak\\w*|stall\\w*|cool\\w*)\\b"
+    ],
+    "direction": 0,
+    "strength": 2,
+    "scope": "macro",
+    "label_ro": "Piața muncii mai slabă",
+    "means_ro": "Economia creează mai puține locuri de muncă decât se aștepta sau șomajul crește.",
+    "impact_ro": "Randamentele obligațiunilor scad, dolarul slăbește, iar aurul urcă adesea. Pentru acțiuni depinde: dacă piața se teme de inflație, vestea poate fi bună (dobânzi mai mici); dacă se teme de recesiune, bursa scade.",
+    "action_ro": "Nu trage concluzii din primele minute, pentru că reacția se poate întoarce. Verifică starea pieței în aplicație la sfârșitul zilei."
+  },
+  {
+    "key": "jobs_strong",
+    "match": [
+      "\\b(payrolls?|nonfarm|non-farm|jobs report|job growth|job gains|labor market|labour market|job openings|jolts|employment report|employers|private sector jobs)\\b.*\\b(strong(er)?|robust|solid|resilient|beat\\w*|top(s|ped)?|surg(e|es|ed)|jump(s|ed)?|blow(s|n)? past|exceed\\w*|more than expected|above (expectations|estimates|forecasts)|stronger than expected|hot(ter)?|accelerat\\w*|rebound\\w*|rises?|rose)\\b",
+      "\\b(economy|employers|us|u\\.s\\.|private sector|businesses) (adds|added|creates?|created)\\b.*\\bjobs\\b",
+      "\\bunemployment( rate)?\\b.*\\b(falls?|fell|drops?|dropped|declines?|declined|eases?|eased|ticks? down|ticked down|lowest)\\b",
+      "\\b(jobless|unemployment) claims\\b.*\\b(fall|falls|fell|drop|drops|dropped|decline|declines|declined|lowest)\\b"
+    ],
+    "direction": 0,
+    "strength": 2,
+    "scope": "macro",
+    "label_ro": "Piața muncii puternică",
+    "means_ro": "Economia creează multe locuri de muncă sau șomajul scade.",
+    "impact_ro": "Economia arată bine, dar dobânzile pot rămâne mai sus: randamentele urcă, dolarul se întărește, aurul scade adesea. Acțiunile pot urca sau scădea: uneori vestea bună e rea, dacă face reducerea dobânzilor mai puțin probabilă.",
+    "action_ro": "Lasă piața să decidă direcția în prima zi. Nu schimba planul pozițiilor tale din cauza unei singure raportări."
+  },
+  {
+    "key": "opec_cut",
+    "match": [
+      "\\b(opec|saudi arabia|saudis?).*\\b(cuts?|curbs?|reduc\\w*|lower\\w*|slash\\w*|deepen\\w*|extend\\w*)\\b.*\\b(output|production|supply|supplies|quotas?)\\b",
+      "\\b(output|production|supply) cuts?\\b.*\\bopec",
+      "\\bopec.*\\b(output|production|supply) cuts?\\b"
+    ],
+    "direction": 0,
+    "strength": 2,
+    "scope": "sector",
+    "label_ro": "OPEC+ reduce producția de petrol",
+    "means_ro": "Țările OPEC+ (marii producători de petrol) decid să producă mai puțin.",
+    "impact_ro": "Petrolul urcă de obicei. E bine pentru companiile petroliere și rău pentru companiile aeriene, transport și inflație.",
+    "action_ro": "Dacă ai acțiuni din energie, vestea le poate ajuta. Nu cumpăra petrol după un salt mare; așteaptă o revenire."
+  },
+  {
+    "key": "opec_raise",
+    "match": [
+      "\\b(opec|saudi arabia|saudis?).*\\b(rais\\w*|boost\\w*|increas\\w*|hik\\w*|lift\\w*|add\\w*|ramp\\w* up|unwind\\w*|revers\\w*|restor\\w*)\\b.*\\b(output|production|supply|supplies|quotas?)\\b",
+      "\\b(output|production|supply) (hikes?|increases?|boosts?)\\b.*\\bopec",
+      "\\bopec.*\\b(output|production|supply) (hikes?|increases?|boosts?)\\b"
+    ],
+    "direction": 0,
+    "strength": 2,
+    "scope": "sector",
+    "label_ro": "OPEC+ crește producția de petrol",
+    "means_ro": "Țările OPEC+ decid să pompeze mai mult petrol.",
+    "impact_ro": "Petrolul scade de obicei. E rău pentru companiile petroliere și bine pentru companiile aeriene, consumatori și inflație.",
+    "action_ro": "Verifică stop-urile pozițiilor din energie. Nu încerca să ghicești minimul petrolului."
+  },
+  {
+    "key": "trade_deal",
+    "match": [
+      "^(?!.*\\b(collapse\\w*|stall\\w*|breaks? down|broke down|fail\\w*|threat\\w*|without|scrap\\w*)\\b).*\\btrade (deal|truce|agreement|pact|accord)\\b",
+      "^(?!.*\\b(collapse\\w*|stall\\w*|breaks? down|broke down|fail\\w*|threat\\w*|without|scrap\\w*)\\b).*\\btariffs?\\b.{0,30}\\b(truce|paus\\w*|delay\\w*|suspend\\w*|remov\\w*|roll(s|ed)? back|rollback|exempt\\w*|exclusions?|waive[sd]?|relief|lifted)\\b",
+      "^(?!.*\\b(collapse\\w*|stall\\w*|breaks? down|broke down|fail\\w*|threat\\w*|without|scrap\\w*)\\b).*\\b(tariff|duty) (cuts?|reductions?|relief|exemptions?)\\b",
+      "^(?!.*\\b(collapse\\w*|stall\\w*|breaks? down|broke down|fail\\w*|threat\\w*|without|scrap\\w*)\\b).*\\b(paus\\w*|delay\\w*|suspend\\w*|remov\\w*|roll(s|ed)? back|cuts?|lowers?|reduc\\w*|eases?|eased|lifts?|lifted)\\b (the |some |its |new |planned |all |us |chinese |eu )?(\\w+ )?tariffs?\\b"
+    ],
+    "direction": 1,
+    "strength": 2,
+    "scope": "macro",
+    "label_ro": "Acord comercial sau tarife amânate",
+    "means_ro": "Țările ajung la un acord comercial sau amână, reduc ori suspendă tarifele vamale.",
+    "impact_ro": "Pozitiv pentru bursă, mai ales pentru companiile care exportă sau au fabrici în alte țări. Efectul poate dispărea repede dacă acordul rămâne vag.",
+    "action_ro": "Vestea e bună, dar detaliile contează. Nu cumpăra totul deodată; urmărește dacă acordul se confirmă în zilele următoare."
+  },
+  {
+    "key": "tariffs",
+    "match": [
+      "\\btariffs?\\b",
+      "\\btrade war\\b",
+      "\\b(import|export) (duties|duty|curbs?|controls?|bans?|restrictions?|levies)\\b",
+      "\\b(chip|semiconductor) (export )?(curbs|restrictions|controls)\\b",
+      "\\bprotectionis\\w*"
+    ],
+    "direction": -1,
+    "strength": 2,
+    "scope": "macro",
+    "label_ro": "Tarife vamale și război comercial",
+    "means_ro": "Un guvern impune sau amenință cu taxe pe importuri ori cu restricții comerciale.",
+    "impact_ro": "Negativ pentru companiile afectate (de exemplu auto, cipuri, comerț) și adesea pentru toată bursa. Poate crește inflația. Investitorii caută refugiu în aur.",
+    "action_ro": "Verifică dacă firmele tale depind de export, de fabrici în alte țări sau de materii prime importate. Strânge stop-ul dacă sunt direct afectate și nu cumpăra în panica primei zile."
+  },
+  {
+    "key": "sanctions",
+    "match": [
+      "\\bsanction(s|ed|ing)?\\b",
+      "\\bblacklist(s|ed|ing)?\\b",
+      "\\bentity list\\b",
+      "\\bembargo(es|ed)?\\b"
+    ],
+    "direction": -1,
+    "strength": 2,
+    "scope": "macro",
+    "label_ro": "Sancțiuni",
+    "means_ro": "Un guvern impune sancțiuni unei țări, unei firme sau unor persoane.",
+    "impact_ro": "Negativ pentru companiile vizate și pentru cele care fac afaceri cu ele. Poate scumpi energia sau materiile prime.",
+    "action_ro": "Dacă ai o firmă vizată, informează-te urgent: uneori tranzacționarea e oprită. Evită cumpărările noi în firmele vizate."
+  },
+  {
+    "key": "bankruptcy",
+    "match": [
+      "\\bbankrupt\\w*",
+      "\\bchapter (11|7|15)\\b",
+      "\\binsolven\\w*",
+      "\\b(enters|placed into|goes into|falls into|files for) (administration|receivership|liquidation|creditor protection)\\b",
+      "\\breceivership\\b"
+    ],
+    "direction": -1,
+    "strength": 3,
+    "scope": "company",
+    "label_ro": "Faliment",
+    "means_ro": "Compania a intrat în insolvență sau faliment (în SUA, de exemplu, Chapter 11).",
+    "impact_ro": "Foarte negativ: acționarii pierd de obicei aproape tot, pentru că datoriile se plătesc primele.",
+    "action_ro": "Nu cumpăra acțiunile unei firme în faliment, chiar dacă par ieftine. Dacă le ai, ieși conform planului."
+  },
+  {
+    "key": "debt_default",
+    "match": [
+      "\\bdefault(s|ed|ing)? on\\b",
+      "\\b(misses|missed|skips|skipped) (a |its |an )?(bond|interest|debt|coupon|loan) payments?\\b",
+      "\\b(sovereign|debt|bond) default\\b",
+      "\\bin default\\b",
+      "\\b(debt|bond) restructuring\\b",
+      "\\brestructur(e|es|ing) (its )?debts?\\b"
+    ],
+    "direction": -1,
+    "strength": 3,
+    "scope": "company",
+    "label_ro": "Datorii neplătite",
+    "means_ro": "Compania sau țara nu și-a plătit la timp o datorie (o dobândă sau o rată).",
+    "impact_ro": "Foarte negativ pentru acțiuni și obligațiuni. Poate fi urmat de o restructurare a datoriilor sau de faliment.",
+    "action_ro": "Evită complet instrumentul. Dacă îl ai, ieși sau strânge stop-ul imediat."
+  },
+  {
+    "key": "rating_downgrade",
+    "match": [
+      "\\b(moody'?s|fitch|s&p global( ratings)?|standard (&|and) poor'?s|dbrs|scope ratings|ratings? agency)\\b.*\\b(downgrade[sd]?|downgrading|cuts?|lowers?|lowered|slash(es|ed)?)\\b",
+      "\\b(downgrade[sd]?|downgrading|cuts?|lowers?|lowered)\\b.*\\b(credit|debt|bond|sovereign|issuer) ratings?\\b",
+      "\\b(credit|debt|bond|sovereign) ratings?\\b.*\\b(cut|lowered|downgraded|slashed)\\b",
+      "\\b(to|into) junk\\b",
+      "\\bjunk (status|territory|rating)\\b",
+      "\\boutlook (to|cut to|lowered to) negative\\b"
+    ],
+    "direction": -1,
+    "strength": 2,
+    "scope": "company",
+    "label_ro": "Rating de credit redus",
+    "means_ro": "O agenție de rating (Moody's, S&P, Fitch) consideră că firma sau țara are un risc mai mare să nu-și plătească datoriile.",
+    "impact_ro": "Împrumuturile devin mai scumpe. Acțiunile scad de obicei puțin; efectul e mare dacă ratingul ajunge în zona „junk” (speculativă).",
+    "action_ro": "Dacă ai acțiunea, verifică dacă trendul e deja negativ și respectă stop-ul. Nu cumpăra doar pentru că a scăzut."
+  },
+  {
+    "key": "rating_upgrade",
+    "match": [
+      "\\b(moody'?s|fitch|s&p global( ratings)?|standard (&|and) poor'?s|dbrs|scope ratings|ratings? agency)\\b.*\\b(upgrade[sd]?|upgrading|raises?|raised|lifts?|lifted)\\b",
+      "\\b(upgrade[sd]?|upgrading|raises?|raised)\\b.*\\b(credit|debt|bond|sovereign|issuer) ratings?\\b",
+      "\\b(to|back to|regains?) investment[- ]grade\\b",
+      "\\boutlook (to|raised to) (positive|stable)\\b"
+    ],
+    "direction": 1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Rating de credit crescut",
+    "means_ro": "O agenție de rating consideră că firma sau țara e mai sigură financiar.",
+    "impact_ro": "Ușor pozitiv: împrumuturile devin mai ieftine. Contează mai mult când ratingul urcă în categoria „investment grade” (nivel sigur).",
+    "action_ro": "Semnal bun pe termen lung, dar rar mișcă mult prețul. Decide pe baza planului din aplicație."
+  },
+  {
+    "key": "short_report",
+    "match": [
+      "\\bshort[- ]sell(er|ers)\\b.*\\b(report|alleg\\w*|accus\\w*|targets?|takes aim|bets? against|attack\\w*)\\b",
+      "\\b(report|allegations?|attack) (from|by) (a )?short[- ]sell(er|ers)\\b",
+      "\\bshort report\\b",
+      "\\b(hindenburg|muddy waters|citron research|gotham city|grizzly research|spruce point|culper research|wolfpack research|blue orca|kerrisdale|iceberg research|fuzzy panda|scorpion capital|viceroy research|bonitas research)\\b"
+    ],
+    "direction": -1,
+    "strength": 2,
+    "scope": "company",
+    "label_ro": "Raport al unui investitor care pariază pe scădere",
+    "means_ro": "Un investitor care pariază pe scădere (short seller) a publicat acuzații împotriva companiei, de exemplu de contabilitate falsă.",
+    "impact_ro": "Prețul poate scădea brusc și mult chiar în aceeași zi. Uneori își revine dacă acuzațiile sunt slabe, dar incertitudinea durează.",
+    "action_ro": "Nu cumpăra în ziua raportului. Dacă ai acțiunea, respectă stop-ul și așteaptă răspunsul companiei."
+  },
+  {
+    "key": "fda_rejection",
+    "match": [
+      "\\bfda\\b.*\\b(rejects?|rejected|declines? to approve|declined to approve|refuses?|refused|turns down|denies|denied|complete response letter|crl|delays?|delayed)\\b",
+      "\\bcomplete response letter\\b",
+      "\\b(fails?|failed) to (win|gain|get|secure) (fda )?approval\\b",
+      "\\b(rejection|rebuff)\\b.*\\bfda\\b"
+    ],
+    "direction": -1,
+    "strength": 3,
+    "scope": "company",
+    "label_ro": "FDA respinge medicamentul",
+    "means_ro": "Autoritatea americană a medicamentului (FDA) nu a aprobat un medicament sau a cerut date noi (o „complete response letter”).",
+    "impact_ro": "Foarte negativ, mai ales pentru firmele mici de biotehnologie care depind de un singur produs. Prețul poate scădea foarte mult într-o zi.",
+    "action_ro": "Evită să cumperi firme mici de biotehnologie chiar înaintea deciziilor FDA. Dacă ai acțiunea, respectă stop-ul, dar știi că un gap poate trece peste el."
+  },
+  {
+    "key": "fda_approval",
+    "match": [
+      "\\bfda\\b.*\\b(approv\\w*|clears?|cleared|clearance|green ?light\\w*|grants?|granted|authoriz\\w*|nod)\\b",
+      "\\b(wins|gets|receives|secures|gains|won|got|received|secured)\\b.*\\b(fda|ema|regulatory) (approval|nod|clearance|green light)\\b",
+      "\\b(approval|nod)\\b.*\\bfda\\b"
+    ],
+    "direction": 1,
+    "strength": 2,
+    "scope": "company",
+    "label_ro": "Aprobare FDA",
+    "means_ro": "FDA a aprobat un medicament sau un dispozitiv medical.",
+    "impact_ro": "Pozitiv, mai ales pentru firmele mici. Dacă aprobarea era așteptată, prețul poate urca puțin sau chiar scădea după anunț.",
+    "action_ro": "Nu cumpăra după un salt mare. Așteaptă câteva zile să se așeze prețul."
+  },
+  {
+    "key": "trial_failure",
+    "match": [
+      "\\b(trials?|study|studies|phase (1|2|3|i|ii|iii)|late-stage|mid-stage|early-stage|topline|readout|primary endpoint)\\b.*\\b(fails?|failed|failure|misses|missed|did not meet|didn't meet|does not meet|disappoint\\w*|halt(s|ed)?|discontinu\\w*|stopped|futility|flop\\w*|setback)\\b",
+      "\\b(fails?|failed|misses|missed|flops?|flopped|halts?|halted|discontinues|discontinued)\\b.*\\b(trials?|study|studies|phase (1|2|3|i|ii|iii)|late-stage|mid-stage|early-stage|topline|readout|primary endpoint)\\b"
+    ],
+    "direction": -1,
+    "strength": 3,
+    "scope": "company",
+    "label_ro": "Studiu clinic eșuat",
+    "means_ro": "Un medicament nu a obținut rezultatele dorite într-un studiu clinic.",
+    "impact_ro": "Negativ. La firmele mici de biotehnologie scăderea poate fi foarte mare; la companiile mari efectul e mai mic.",
+    "action_ro": "Nu cumpăra „la reducere” în aceeași zi. Dacă ai acțiunea, respectă stop-ul."
+  },
+  {
+    "key": "trial_success",
+    "match": [
+      "\\b(trials?|study|studies|phase (1|2|3|i|ii|iii)|late-stage|mid-stage|early-stage|topline|readout|primary endpoint)\\b.*\\b(succeeds?|succeeded|success(ful)?|met|meets|positive|promising|statistically significant|achiev\\w*|hits?|beats?|strong|encouraging|breakthrough)\\b",
+      "\\b(succeeds?|succeeded|meets|met|hits|positive|successful|promising|encouraging|strong)\\b.*\\b(trials?|study|studies|phase (1|2|3|i|ii|iii)|late-stage|mid-stage|early-stage|topline|readout|primary endpoint)\\b"
+    ],
+    "direction": 1,
+    "strength": 3,
+    "scope": "company",
+    "label_ro": "Studiu clinic reușit",
+    "means_ro": "Un medicament a dat rezultate bune într-un studiu clinic.",
+    "impact_ro": "Pozitiv, uneori foarte mult la firmele mici. Urmează încă aprobarea autorităților, deci riscul nu a dispărut.",
+    "action_ro": "Nu alerga după prețul care a sărit deja. Dacă vrei să cumperi, așteaptă o perioadă de liniște și un plan cu stop."
+  },
+  {
+    "key": "product_recall",
+    "match": [
+      "\\brecall(s|ed|ing)?\\b"
+    ],
+    "direction": -1,
+    "strength": 2,
+    "scope": "company",
+    "label_ro": "Rechemare de produse",
+    "means_ro": "Compania retrage sau repară produse cu defecte, de exemplu mașini, alimente sau medicamente.",
+    "impact_ro": "De obicei efectul e mic, dacă reparația e ieftină. Devine serios când e vorba de siguranță, costuri mari sau procese.",
+    "action_ro": "Compară mărimea problemei cu mărimea companiei. Rar e un motiv de vânzare singur."
+  },
+  {
+    "key": "cyberattack",
+    "match": [
+      "\\bcyber[- ]?(attacks?|incidents?|security incidents?)\\b",
+      "\\b(data|security) breach\\w*",
+      "\\bhack(s|ed|ers?|ing)?\\b",
+      "\\bransomware\\b",
+      "\\bmalware\\b"
+    ],
+    "direction": -1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Atac informatic sau furt de date",
+    "means_ro": "Compania a fost atacată de hackeri sau i s-au furat date.",
+    "impact_ro": "De obicei scăderea e mică și temporară. Costurile pot apărea mai târziu: amenzi, procese, clienți pierduți.",
+    "action_ro": "Urmărește cât de grav e incidentul. Dacă ai acțiunea, păstreaz-o cu stop-ul din plan."
+  },
+  {
+    "key": "fine_penalty",
+    "match": [
+      "\\bfined\\b",
+      "\\bfines\\b",
+      "\\b(penalty|penalties)\\b",
+      "\\bfine of\\b",
+      "\\b(record|antitrust|hefty|massive|huge) fine\\b",
+      "[$€£][\\d.,]+ ?(million|billion|bn|m)? fine\\b",
+      "\\bto pay [$€£]?[\\d.,]+ ?(million|billion|bn|m)\\b",
+      "\\bsettle(s|d)? (with|for|charges)\\b"
+    ],
+    "direction": -1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Amendă sau despăgubire",
+    "means_ro": "Compania trebuie să plătească o amendă sau o despăgubire.",
+    "impact_ro": "Contează mărimea sumei față de profitul companiei. La firmele mari, amenzile sunt adesea așteptate și efectul e mic.",
+    "action_ro": "Compară suma cu profitul anual al firmei. Dacă e mică, nu schimba planul."
+  },
+  {
+    "key": "regulator_probe",
+    "match": [
+      "\\b(probe[sd]?|probing|investigat\\w*|inquiry|antitrust|anti-trust|subpoena\\w*|raid(s|ed)?|scrutiny)\\b",
+      "\\b(sec|doj|ftc|justice department|department of justice|federal trade commission|european commission|eu regulators?|cma|competition (authority|regulator|watchdog)|regulators?|watchdog|attorneys? general|finra|cfpb|fca|bafin)\\b.*\\b(charges?|charged|sues|sued|suing|accuses?|accused|blocks?|blocked|challenges?|challenged|orders?|ordered|opens? case)\\b"
+    ],
+    "direction": -1,
+    "strength": 2,
+    "scope": "company",
+    "label_ro": "Anchetă a autorităților",
+    "means_ro": "O autoritate (de exemplu SEC, Departamentul de Justiție al SUA sau Comisia Europeană) investighează compania, inclusiv pentru concurență neloială.",
+    "impact_ro": "Negativ: creează incertitudine pentru luni sau chiar ani. Poate duce la amenzi sau la schimbări în felul în care firma face bani.",
+    "action_ro": "Dacă ai acțiunea, păstreaz-o cu stop-ul din plan; dacă voiai s-o cumperi, așteaptă o zi să se liniștească prețul."
+  },
+  {
+    "key": "lawsuit",
+    "match": [
+      "\\blawsuits?\\b",
+      "\\bsu(es|ed|ing)\\b",
+      "\\bclass[- ]action\\b",
+      "\\blitigation\\b",
+      "\\blegal (action|battle|fight|challenge)\\b",
+      "\\bcourt (case|battle|fight)\\b",
+      "\\bfiles? (a )?suit\\b"
+    ],
+    "direction": -1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Proces",
+    "means_ro": "Compania este dată în judecată, de exemplu de clienți, acționari sau alte firme.",
+    "impact_ro": "Majoritatea proceselor au efect mic. Devin importante când sumele sunt mari față de companie sau când pot opri un produs.",
+    "action_ro": "Dacă ai acțiunea, păstreaz-o cu stop-ul din plan; dacă voiai s-o cumperi, așteaptă o zi să se liniștească prețul."
+  },
+  {
+    "key": "acquisition_target",
+    "match": [
+      "\\b(to be|agrees to be|agreed to be|will be|set to be|being) (acquired|bought|purchased|taken private|snapped up)\\b",
+      "\\b(accepts?|accepted|receives?|received|weighs|considers|backs) (a |an )?([\\w$.,-]+ ){0,4}(takeover|buyout|acquisition|purchase|merger) (offer|bid|proposal|approach)\\b",
+      "\\btakeover (bid|offer|approach|target)\\b",
+      "\\b(buyout|take-private|go-private) (deal|offer|bid)\\b",
+      "\\bin talks to be (acquired|bought)\\b",
+      "\\bexplor(es|ing) (a )?sale\\b",
+      "\\bputs? itself up for sale\\b",
+      "\\bto go private\\b",
+      "\\baccepts? (a |an |the )?([\\w$.,-]+ ){0,3}(offer|bid)\\b"
+    ],
+    "direction": 1,
+    "strength": 3,
+    "scope": "company",
+    "label_ro": "Compania va fi cumpărată",
+    "means_ro": "Altă firmă sau un fond a acceptat să cumpere compania, de obicei la un preț mai mare decât cel de pe bursă (o primă).",
+    "impact_ro": "Prețul sare de obicei aproape de prețul oferit și apoi stă pe loc până la finalizare. Dacă tranzacția e blocată, prețul poate cădea înapoi.",
+    "action_ro": "Dacă ai acțiunea, poți vinde după salt sau poți aștepta finalizarea. Nu cumpăra după anunț: câștigul rămas e mic, iar tranzacția poate eșua."
+  },
+  {
+    "key": "insider_selling",
+    "match": [
+      "\\binsiders? (sell|sells|sold|selling|dump\\w*|unload\\w*)\\b",
+      "\\binsider (selling|sale|sales)\\b",
+      "\\b(insiders?|ceo|cfo|coo|chief executive|chief financial officer|chairman|chairwoman|director|directors|founder|co-founder|executive|executives|board member)\\b.*\\b(sells|sold|unloads|unloaded|dumps|dumped|offloads|offloaded|cashes out|cashed out)\\b.*\\b(shares|stock|stake)\\b",
+      "\\bsells?\\b.*\\b(shares|stock)\\b.*\\b(trading plan|10b5-1|pre-arranged plan)\\b",
+      "\\b10b5-1\\b"
+    ],
+    "direction": 0,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Conducerea vinde acțiuni",
+    "means_ro": "Directori sau membri ai consiliului vând acțiuni ale propriei companii.",
+    "impact_ro": "Adesea e o vânzare de rutină: planuri stabilite dinainte, taxe, diversificare. Devine un semn de atenție când vând mai mulți directori deodată, sume mari.",
+    "action_ro": "Nu vinde doar din acest motiv. Ține cont de știre împreună cu celelalte semnale."
+  },
+  {
+    "key": "insider_buying",
+    "match": [
+      "\\binsiders? (buy|buys|bought|buying|purchase\\w*|scoop\\w*)\\b",
+      "\\binsider (buying|purchases?)\\b",
+      "\\b(insiders?|ceo|cfo|coo|chief executive|chief financial officer|chairman|chairwoman|director|directors|founder|co-founder|executive|executives|board member)\\b.*\\b(buys|bought|purchases|purchased|scoops up|scooped up|adds|added)\\b.*\\b(shares|stock|stake)\\b"
+    ],
+    "direction": 1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Conducerea cumpără acțiuni",
+    "means_ro": "Directori sau membri ai consiliului cumpără, cu banii lor, acțiuni ale propriei companii.",
+    "impact_ro": "Semnal ușor pozitiv: cei care cunosc firma cel mai bine cred că prețul e bun. Nu garantează o creștere pe termen scurt.",
+    "action_ro": "E un argument în plus, nu un motiv de cumpărare singur. Verifică și verdictul aplicației."
+  },
+  {
+    "key": "investor_stake_down",
+    "match": [
+      "\\b(sells|sold|cuts|cut|trims|trimmed|reduces|reduced|exits|exited|dumps|dumped|unloads|unloaded|offloads|offloaded|slashes|slashed|halves|halved|pares|pared|lowers|lowered)\\b.*\\b(stake|position|holding|holdings)\\b"
+    ],
+    "direction": -1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Un investitor mare vinde",
+    "means_ro": "Un fond sau un investitor important își reduce ori își vinde participația în companie.",
+    "impact_ro": "Poate apăsa pe preț pe termen scurt și scade încrederea. Motivul poate fi și altul decât problemele firmei.",
+    "action_ro": "Nu copia orbește investitorii mari: au alte orizonturi și alte motive. Respectă planul tău."
+  },
+  {
+    "key": "investor_stake_up",
+    "match": [
+      "\\b(takes|took|taking|builds|built|building|discloses|disclosed|reveals|revealed|boosts|boosted|raises|raised|increases|increased|ups|upped|buys|bought|acquires|acquired|adds to|doubles|doubled|amasses|amassed|snaps up)\\b.*\\b(stake|position|holding|holdings)\\b",
+      "\\bactivist (investor|fund|stake|hedge fund)\\b"
+    ],
+    "direction": 1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Un investitor mare cumpără",
+    "means_ro": "Un fond sau un investitor important cumpără o participație în companie. Uneori e un investitor activist, care cere schimbări.",
+    "impact_ro": "De obicei pozitiv, pentru că arată încredere. Investitorii activiști cer, de exemplu, vânzarea unor divizii sau răscumpărări, iar asta poate urca prețul.",
+    "action_ro": "Nu cumpăra doar pentru că a cumpărat un nume celebru. Folosește știrea ca motiv să analizezi instrumentul în aplicație."
+  },
+  {
+    "key": "acquirer",
+    "match": [
+      "^(?!.*\\b(upgrades?|upgraded|downgrades?|downgraded|rating|rated|reiterates?|initiates?|stocks? to buy|shares to buy|time to buy|should you buy|buy the dip|buy now|buy or sell|worth buying|buy back|buyback|buy-back)\\b)(?!.*\\b(buys|bought|purchases|purchased|acquires|acquired|adds)\\b.{0,40}\\b(bitcoin|btc|ether|ethereum|eth)\\b).*\\b(acquires|acquired|to acquire|acquiring|agrees? to (buy|acquire|purchase)|agreed to (buy|acquire|purchase)|to buy|buys|bought|to purchase|purchases|completes (the )?(acquisition|purchase|takeover|merger)|takeover of|acquisition of|bid for|offer for|to merge|mergers?|merges|merging)\\b"
+    ],
+    "direction": 0,
+    "strength": 2,
+    "scope": "company",
+    "label_ro": "Achiziție sau fuziune",
+    "means_ro": "O companie cumpără altă companie sau fuzionează cu ea.",
+    "impact_ro": "Pentru firma care cumpără, reacția e mixtă: piața se întreabă dacă plătește prea mult sau se îndatorează. Pentru firma cumpărată, prețul sare de obicei spre prețul oferit.",
+    "action_ro": "Verifică despre ce firmă e știrea: cea care cumpără sau cea cumpărată. Dacă ai firma care cumpără, păstreaz-o cu stop-ul din plan."
+  },
+  {
+    "key": "ceo_exit",
+    "match": [
+      "\\b(ceo|chief executive|cfo|chief financial officer|chairman|chairwoman|coo|founder|boss)\\b.*\\b(resigns?|resigned|steps? down|stepping down|to step down|quits?|ousted|departs?|departing|to depart|leaves|leaving|to leave|exits|fired|sacked|retires?|retiring|to retire|out as|replaced)\\b",
+      "\\b(resignation|departure|ouster|firing) of\\b.*\\b(ceo|chief executive|cfo|chief financial officer|chairman|chairwoman|coo|founder|boss)\\b"
+    ],
+    "direction": -1,
+    "strength": 2,
+    "scope": "company",
+    "label_ro": "Pleacă directorul general",
+    "means_ro": "Directorul general (CEO) sau alt director important pleacă, demisionează sau este demis.",
+    "impact_ro": "O plecare neașteptată creează incertitudine, iar prețul scade adesea. Dacă directorul era criticat, piața poate reacționa pozitiv.",
+    "action_ro": "Așteaptă detalii: motivul și cine vine în loc. Nu lua decizii în prima oră."
+  },
+  {
+    "key": "ceo_new",
+    "match": [
+      "\\b(names|named|appoints|appointed|hires|hired|taps|tapped|picks|picked|selects|selected|promotes|promoted|elevates)\\b.*\\b(ceo|chief executive|cfo|chief financial officer|chairman|chairwoman)\\b",
+      "\\bnew (ceo|chief executive|cfo|chairman)\\b",
+      "\\bas (new |next |interim )?(ceo|chief executive|cfo)\\b",
+      "\\b(ceo|chief executive) (successor|succession)\\b"
+    ],
+    "direction": 0,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Director general nou",
+    "means_ro": "Compania a numit un nou director general (CEO) sau un nou director financiar.",
+    "impact_ro": "Efectul depinde de reputația noului director. Un nume cunoscut pentru rezultate bune poate urca prețul.",
+    "action_ro": "Nu există un efect sigur. Urmărește primele lui decizii și următoarele rezultate financiare."
+  },
+  {
+    "key": "layoffs",
+    "match": [
+      "\\blayoffs?\\b",
+      "\\blay(s|ing)? off\\b",
+      "\\blaid off\\b",
+      "\\bjob cuts?\\b",
+      "\\bheadcount\\b",
+      "\\bworkforce (reduction|cuts?)\\b",
+      "\\b(reduce|reduces|reducing|shrink|shrinks|trim|trims) (its )?(workforce|staff|headcount)\\b",
+      "\\b(cut|cuts|cutting|slash|slashes|slashing|eliminate|eliminates|eliminating|shed|sheds|shedding)\\b.{0,30}\\b(jobs|positions|roles|workers|workforce|staff|employees|headcount)\\b"
+    ],
+    "direction": 0,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Concedieri",
+    "means_ro": "Compania reduce numărul de angajați.",
+    "impact_ro": "Reacția e mixtă: piața apreciază adesea costurile mai mici, dar concedierile pot arăta că afacerile merg mai prost.",
+    "action_ro": "Citește motivul: economii de costuri sau vânzări în scădere? Decide pe baza planului, nu a titlului."
+  },
+  {
+    "key": "strike",
+    "match": [
+      "\\b(workers|union|unions|employees|staff|machinists|pilots|dockworkers|nurses|drivers|autoworkers|uaw|teamsters|actors|writers|miners|crews?|engineers|staffers)\\b.*\\b(strike|strikes|walkout|walk out|walk off|picket\\w*)\\b",
+      "\\b(strike|walkout)\\b.*\\b(workers|union|uaw|teamsters|machinists|employees)\\b",
+      "\\b(go|goes|went|going) on strike\\b",
+      "\\bvote(s|d)? to strike\\b",
+      "\\bon strike\\b"
+    ],
+    "direction": -1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Grevă",
+    "means_ro": "Angajații companiei au intrat în grevă sau amenință că vor intra.",
+    "impact_ro": "Negativ pe termen scurt: producția se oprește și costurile cresc. Efectul trece de obicei după un acord.",
+    "action_ro": "Dacă ai acțiunea, păstreaz-o cu stop-ul din plan. Urmărește cât durează greva."
+  },
+  {
+    "key": "guidance_cut",
+    "match": [
+      "^(?!.*\\b(imf|world bank|oecd|economists?|fed|ecb|central bank|opec|iea|eia)\\b).*\\b(cuts?|lowers?|lowered|slash(es|ed)?|trims?|trimmed|reduces?|reduced|withdraws?|withdrew|pulls|pulled|suspends?|suspended|scraps|scrapped)\\b.*\\b(guidance|outlook|forecasts?|full-year targets?|annual targets?)\\b",
+      "^(?!.*\\b(imf|world bank|oecd|economists?|fed|ecb|central bank|opec|iea|eia)\\b).*\\b(weak|weaker|soft|softer|disappointing|downbeat|gloomy|bleak|cautious|dismal|lackluster|tepid|grim|muted)\\b (\\w+ ){0,2}(guidance|outlook|forecast)\\b",
+      "\\bprofit warning\\b",
+      "\\bwarns\\b.*\\b(profits?|sales|revenue|earnings|demand|margins?|results)\\b"
+    ],
+    "direction": -1,
+    "strength": 3,
+    "scope": "company",
+    "label_ro": "Prognoză redusă",
+    "means_ro": "Compania se așteaptă acum la vânzări sau profituri mai mici decât anunțase.",
+    "impact_ro": "Prețul scade adesea puternic, uneori mai mult decât după rezultate slabe, pentru că bursa se uită la viitor.",
+    "action_ro": "Nu cumpăra „la reducere” în prima zi: scăderea poate continua. Dacă ai acțiunea, respectă stop-ul."
+  },
+  {
+    "key": "dividend_cut",
+    "match": [
+      "\\b(cuts?|slash(es|ed)?|suspends?|suspended|halts?|halted|scraps?|scrapped|eliminates?|eliminated|omits?|reduces?|reduced|lowers?|lowered|skips?|skipped|pauses?|paused)\\b.*\\bdividends?\\b",
+      "\\bdividends?\\b.*\\b(cut|suspended|halted|slashed|scrapped|eliminated|reduced|paused)\\b"
+    ],
+    "direction": -1,
+    "strength": 2,
+    "scope": "company",
+    "label_ro": "Dividend redus sau suspendat",
+    "means_ro": "Compania va plăti un dividend mai mic sau deloc.",
+    "impact_ro": "Semnal negativ: compania are nevoie de bani. Investitorii care țin acțiunea pentru dividend vând.",
+    "action_ro": "Dacă ai acțiunea pentru dividend, gândește-te dacă mai are rost s-o ții. Respectă stop-ul."
+  },
+  {
+    "key": "guidance_raised",
+    "match": [
+      "^(?!.*\\b(imf|world bank|oecd|economists?|fed|ecb|central bank|opec|iea|eia)\\b).*\\b(raises?|raised|lifts?|lifted|boosts?|boosted|ups|upped|hikes?|hiked|increases?|increased)\\b.*\\b(guidance|outlook|forecasts?|full-year targets?|annual targets?)\\b",
+      "^(?!.*\\b(imf|world bank|oecd|economists?|fed|ecb|central bank|opec|iea|eia)\\b).*\\b(strong|stronger|upbeat|bullish|rosy|robust|optimistic|solid|bright|better-than-expected|above-consensus)\\b (\\w+ ){0,2}(guidance|outlook|forecast)\\b"
+    ],
+    "direction": 1,
+    "strength": 2,
+    "scope": "company",
+    "label_ro": "Prognoză crescută",
+    "means_ro": "Compania se așteaptă acum la vânzări sau profituri mai mari decât anunțase.",
+    "impact_ro": "De obicei pozitiv, pentru că arată încrederea conducerii. Contează dacă noua prognoză trece peste estimările analiștilor.",
+    "action_ro": "Dacă ai acțiunea, păstreaz-o cu stop-ul din plan; dacă voiai s-o cumperi, așteaptă o zi să se liniștească prețul."
+  },
+  {
+    "key": "earnings_miss",
+    "match": [
+      "^(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b).*\\b(miss(es|ed)?|falls? short of|fell short of|below|lags?|lagged|trails?|trailed|disappoint\\w*|weaker than expected|worse than expected|short of)\\b.*\\b(estimates?|expectations?|forecasts?|consensus|views?|wall street)\\b",
+      "^(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b).*\\b(profits?|earnings|revenues?|sales|results)\\b.*\\b(miss(es|ed)?|disappoint\\w*|plunges?|plunged|slumps?|slumped|tumbles?|tumbled|sinks?|sank|falls short)\\b",
+      "^(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b).*\\b(disappointing|weak|weaker|dismal|poor) (quarterly |q[1-4] |first-quarter |second-quarter |third-quarter |fourth-quarter |annual )?(results|earnings|quarter|profit|sales|revenue)\\b"
+    ],
+    "direction": -1,
+    "strength": 2,
+    "scope": "company",
+    "label_ro": "Rezultate sub așteptări",
+    "means_ro": "Compania a raportat profit sau venituri mai mici decât estimau analiștii.",
+    "impact_ro": "Prețul scade adesea, uneori cu un gap la deschidere. Contează și prognoza: dacă viitorul arată bine, scăderea poate fi mică.",
+    "action_ro": "Nu cumpăra în ziua rezultatelor. Dacă ai acțiunea, respectă stop-ul și reevaluează a doua zi."
+  },
+  {
+    "key": "earnings_beat",
+    "match": [
+      "^(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b).*\\b(beats?|tops?|topped|surpass(es|ed)?|exceeds?|exceeded|crushes|crushed|smashes|smashed|trounces|blows past|outpaces|ahead of|above|better than expected|stronger than expected)\\b.*\\b(estimates?|expectations?|forecasts?|consensus|views?|wall street)\\b",
+      "^(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b).*\\b(record|blowout|stellar|strong|bumper|robust|forecast-beating)\\b (\\w+ ){0,2}(profits?|earnings|revenues?|results|sales|quarter)\\b",
+      "^(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b).*\\b(profits?|earnings|revenues?|sales)\\b.*\\b(soars?|soared|surges?|surged|jumps?|jumped|beats?|tops)\\b"
+    ],
+    "direction": 1,
+    "strength": 2,
+    "scope": "company",
+    "label_ro": "Rezultate peste așteptări",
+    "means_ro": "Compania a raportat profit sau venituri mai mari decât estimau analiștii.",
+    "impact_ro": "De obicei pozitiv, dar nu întotdeauna: dacă bursa aștepta și mai mult sau prognoza dezamăgește, prețul poate scădea.",
+    "action_ro": "Dacă ai acțiunea, păstreaz-o cu stop-ul din plan; dacă voiai s-o cumperi, așteaptă o zi să se liniștească prețul."
+  },
+  {
+    "key": "dividend_raised",
+    "match": [
+      "\\b(raises?|raised|hikes?|hiked|boosts?|boosted|increases?|increased|lifts?|lifted|ups|upped)\\b.*\\bdividends?\\b",
+      "\\bdividends?\\b.*\\b(increase|hike|raise|boost)\\b",
+      "\\b(special|record|higher|bigger) dividend\\b"
+    ],
+    "direction": 1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Dividend mărit",
+    "means_ro": "Compania va plăti un dividend mai mare.",
+    "impact_ro": "Ușor pozitiv: arată încredere că vor exista bani și pe viitor. Rar mișcă mult prețul.",
+    "action_ro": "E bine pentru investițiile pe termen lung. Atenție la data ex-dividend: în acea zi prețul scade de obicei cu aproximativ valoarea dividendului."
+  },
+  {
+    "key": "buyback",
+    "match": [
+      "\\bbuy-?backs?\\b",
+      "\\bbuy back\\b",
+      "\\b(share|stock) repurchases?\\b",
+      "\\brepurchase (program|plan|authorization)\\b"
+    ],
+    "direction": 1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Răscumpărare de acțiuni",
+    "means_ro": "Compania își cumpără propriile acțiuni de pe bursă.",
+    "impact_ro": "Pozitiv: rămân mai puține acțiuni, deci profitul pe acțiune crește, iar compania devine un cumpărător constant. Efectul e de obicei moderat.",
+    "action_ro": "E un argument în plus, nu un motiv de cumpărare singur. Uită-te la verdictul aplicației."
+  },
+  {
+    "key": "reverse_split",
+    "match": [
+      "\\breverse (stock |share )?split\\b"
+    ],
+    "direction": -1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Comasare de acțiuni (reverse split)",
+    "means_ro": "Compania unește mai multe acțiuni într-una singură, ca prețul pe acțiune să fie mai mare.",
+    "impact_ro": "Adesea e un semn de probleme: firmele o fac ca să nu fie scoase de pe bursă după o scădere mare. După operațiune, prețul continuă adesea să scadă.",
+    "action_ro": "Nu cumpăra doar pentru că prețul pare din nou „normal”. Verifică motivul și trendul."
+  },
+  {
+    "key": "stock_split",
+    "match": [
+      "\\b(stock|share) split\\b",
+      "\\b\\d+[- ]for[- ]\\d+ (stock |share )?split\\b",
+      "\\bsplits? (its )?(stock|shares)\\b"
+    ],
+    "direction": 0,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Divizare de acțiuni (split)",
+    "means_ro": "Compania împarte fiecare acțiune în mai multe, la un preț mai mic. Valoarea totală pe care o ai nu se schimbă.",
+    "impact_ro": "În fond nu se schimbă nimic. Uneori atrage cumpărători mici și prețul urcă puțin, dar efectul nu e sigur.",
+    "action_ro": "Nu cumpăra din cauza split-ului. La XTB poți cumpăra oricum fracțiuni de acțiuni."
+  },
+  {
+    "key": "ipo",
+    "match": [
+      "\\bipos?\\b",
+      "\\binitial public offering\\b",
+      "\\b(goes|go|going|went) public\\b",
+      "\\bfiles? (confidentially )?(to go public|for (an )?ipo)\\b",
+      "\\b(stock )?market debut\\b",
+      "\\bdebuts? on (the )?(nasdaq|nyse|stock exchange|lse|bvb)\\b",
+      "\\bdirect listing\\b",
+      "\\b(nasdaq|nyse|trading|exchange|lse|london|hong kong|bvb) debut\\b"
+    ],
+    "direction": 0,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Listare la bursă (IPO)",
+    "means_ro": "O companie își vinde pentru prima dată acțiunile pe bursă.",
+    "impact_ro": "Prețul poate fi foarte volatil în primele zile și săptămâni. Când primii investitori au voie să vândă (după perioada de blocare), prețul poate scădea.",
+    "action_ro": "Nu cumpăra în prima zi. Aplicația analizează un instrument abia după ce are destul istoric de prețuri."
+  },
+  {
+    "key": "share_offering",
+    "match": [
+      "\\b(stock|share|equity|secondary|follow-on|public|convertible( notes| bonds| debt)?|at-the-market) offering\\b",
+      "\\boffering of\\b.*\\b(shares|stock|notes)\\b",
+      "\\bconvertible (notes|bonds|debt|senior notes)\\b",
+      "\\bshare sale\\b",
+      "\\b(sells?|selling|to sell) [$€£]?[\\d.,]+ ?(million|billion|bn|m)? (of |in |worth of )?(new )?(shares|stock)\\b",
+      "\\bdilut\\w*"
+    ],
+    "direction": -1,
+    "strength": 2,
+    "scope": "company",
+    "label_ro": "Emisiune de acțiuni noi",
+    "means_ro": "Compania vinde acțiuni noi sau obligațiuni care se pot transforma în acțiuni, ca să strângă bani.",
+    "impact_ro": "De obicei negativ: profitul se împarte la mai multe acțiuni (diluare), iar acțiunile noi se vând adesea sub prețul pieței.",
+    "action_ro": "Nu cumpăra în ziua anunțului. Prețul ofertei devine uneori un suport; vezi nivelurile în aplicație."
+  },
+  {
+    "key": "analyst_downgrade",
+    "match": [
+      "^(?!.*\\b(imf|world bank|oecd)\\b).*\\bdowngrade[sd]?\\b",
+      "\\b(cut|cuts|lowered|lowers|moved|moves) to (sell|underperform|underweight|neutral|hold|equal[- ]weight|market perform|sector perform|reduce|in-line|peer perform)\\b",
+      "\\binitiat\\w*\\b.*\\b(sell|underperform|underweight)\\b"
+    ],
+    "direction": -1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Recomandare retrogradată",
+    "means_ro": "Un analist a redus recomandarea pentru acțiune, de exemplu de la „cumpără” la „neutru”.",
+    "impact_ro": "De obicei o scădere mică, într-o zi sau două. Contează mai mult când analistul e foarte urmărit sau când motivul e nou.",
+    "action_ro": "Nu vinde doar din cauza unui analist. Citește motivul și verifică semnalele din aplicație."
+  },
+  {
+    "key": "analyst_upgrade",
+    "match": [
+      "\\bupgrade[sd]?\\b.*\\b(buy|strong buy|outperform|overweight|neutral|hold|equal[- ]weight|market perform|sector perform|positive|accumulate|add)\\b",
+      "\\b(stock|shares|analysts?)\\b.*\\bupgrade[sd]?\\b",
+      "\\bupgrade[sd]?\\b.*\\b(at|by) (goldman|morgan stanley|jpmorgan|jp morgan|bofa|bank of america|citi|citigroup|ubs|barclays|jefferies|wells fargo|bernstein|deutsche bank|hsbc|rbc|evercore|piper sandler|raymond james|mizuho|oppenheimer|baird|wedbush|td cowen|kepler|berenberg|macquarie|bmo|needham|truist|stifel|bnp paribas)\\b",
+      "\\b(goldman|morgan stanley|jpmorgan|jp morgan|bofa|bank of america|citi|citigroup|ubs|barclays|jefferies|wells fargo|bernstein|deutsche bank|hsbc|rbc|evercore|piper sandler|raymond james|mizuho|oppenheimer|baird|wedbush|td cowen|kepler|berenberg|macquarie|bmo|needham|truist|stifel|bnp paribas)\\b.*\\bupgrade[sd]?\\b",
+      "\\b(raised|raises|lifted|lifts) to (buy|outperform|overweight|strong buy)\\b",
+      "\\binitiat\\w*\\b.*\\b(buy|outperform|overweight|strong buy)\\b"
+    ],
+    "direction": 1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Recomandare îmbunătățită",
+    "means_ro": "Un analist a crescut recomandarea pentru acțiune, de exemplu de la „neutru” la „cumpără”.",
+    "impact_ro": "De obicei o creștere mică, pe termen scurt.",
+    "action_ro": "Nu cumpăra doar pe baza unei recomandări. Dacă voiai s-o cumperi, așteaptă o zi să se liniștească prețul."
+  },
+  {
+    "key": "price_target_cut",
+    "match": [
+      "\\b(cuts?|lowers?|lowered|slash(es|ed)?|trims?|trimmed|reduces?|reduced)\\b.*\\b(price target|target price|pt)\\b",
+      "\\b(price target|target price)\\b.*\\b(cut|lowered|reduced|slashed|trimmed)\\b"
+    ],
+    "direction": -1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Preț țintă redus",
+    "means_ro": "Un analist crede acum că acțiunea valorează mai puțin decât credea înainte.",
+    "impact_ro": "Efectul e de obicei mic. Adesea analiștii doar urmăresc prețul, care a scăzut deja.",
+    "action_ro": "E o informație de context. Decide pe baza planului tău."
+  },
+  {
+    "key": "price_target_raised",
+    "match": [
+      "\\b(raises?|raised|lifts?|lifted|boosts?|boosted|ups|upped|hikes?|hiked|increases?|increased|bumps? up)\\b.*\\b(price target|target price|pt)\\b",
+      "\\b(price target|target price)\\b.*\\b(raised|increased|lifted|boosted|hiked)\\b"
+    ],
+    "direction": 1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Preț țintă crescut",
+    "means_ro": "Un analist crede acum că acțiunea valorează mai mult decât credea înainte.",
+    "impact_ro": "Efectul e de obicei mic. Adesea analiștii doar urmăresc prețul, care a urcat deja.",
+    "action_ro": "E o informație de context. Nu cumpăra doar pentru că ținta unui analist e mai sus."
+  },
+  {
+    "key": "contract_win",
+    "match": [
+      "\\b(wins|lands|landed|secures|secured|awarded|clinches|clinched|inks|inked|signs|signed|strikes|struck|nabs|bags|scores)\\b.*\\b(contracts?|deal|orders?|agreement|partnership|tender|award)\\b",
+      "\\b(partners|partnering|teams up|collaborates|allies) with\\b",
+      "\\b(announce[sd]?|forms?|formed|expands?|expanded|signs?|signed|unveils?|unveiled|launch(es|ed)?) (a |an |new |strategic |multi-year |global )*(partnership|alliance|collaboration|joint venture)\\b",
+      "\\b(multi-?(billion|million)|[$€£][\\d.,]+ ?(billion|bn|million|m))[- ](dollar )?(contract|deal|order)\\b"
+    ],
+    "direction": 1,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Contract sau parteneriat important",
+    "means_ro": "Compania a câștigat un contract mare sau a încheiat un parteneriat.",
+    "impact_ro": "Pozitiv dacă valoarea e mare față de veniturile firmei. La companiile mari, efectul e de obicei mic.",
+    "action_ro": "Compară valoarea contractului cu veniturile anuale. Dacă voiai s-o cumperi, așteaptă o zi să se liniștească prețul."
+  },
+  {
+    "key": "peace_progress",
+    "match": [
+      "^(?!.*\\b(collapse\\w*|violat\\w*|breaks? down|broke down|fail\\w*|reject\\w*|stall\\w*|ends|ended|shatter\\w*)\\b).*\\b(ceasefire|cease-fire|truce|peace (deal|talks|agreement|plan|accord|summit)|de-?escalat\\w*)\\b"
+    ],
+    "direction": 1,
+    "strength": 1,
+    "scope": "macro",
+    "label_ro": "Detensionare geopolitică",
+    "means_ro": "Apar semne de pace: un armistițiu, negocieri sau un acord între părțile aflate în conflict.",
+    "impact_ro": "De obicei e bine pentru acțiuni, iar aurul și petrolul pot scădea. Dacă negocierile eșuează, efectul se inversează repede.",
+    "action_ro": "Nu cumpăra doar pe baza titlului: negocierile se pot bloca. Urmează semnalele din aplicație."
+  },
+  {
+    "key": "geopolitical",
+    "match": [
+      "(?<!trade )(?<!price )(?<!bidding )(?<!talent )(?<!streaming )(?<!console )(?<!culture )\\bwar\\b",
+      "\\b(invasion|invades?|invaded|airstrikes?|air strikes?|missiles?|drone attacks?|military|troops|ceasefire|hostilities|bombing|bombard\\w*|shelling|escalat\\w*|geopolitical|terror(ist)? attacks?|coup)\\b",
+      "\\b(israel|iran|gaza|hamas|hezbollah|ukraine|russia|taiwan|north korea|houthis?|red sea|middle east|strait of hormuz)\\b.*\\b(strikes?|attacks?|war|invasion|missiles?|escalat\\w*|conflict|tensions|troops|bomb\\w*|drones?|fighting|clashes|seiz\\w*|blockade\\w*|retaliat\\w*|nuclear)\\b"
+    ],
+    "direction": -1,
+    "strength": 2,
+    "scope": "macro",
+    "label_ro": "Conflict geopolitic",
+    "means_ro": "Tensiuni între state sau o escaladare militară.",
+    "impact_ro": "Piața trece adesea în modul „risk-off”: acțiunile scad, iar aurul și dolarul urcă. Petrolul urcă dacă e afectată o zonă care produce petrol. Adesea efectul pe bursă se estompează în câteva zile sau săptămâni.",
+    "action_ro": "Nu vinde în panică. Verifică stop-urile și evită cumpărările mari până se liniștește piața."
+  },
+  {
+    "key": "romania_market",
+    "match": [
+      "\\b(bvb|bet index|indicele bet|bucharest stock exchange|bursa de (valori )?(la )?bucure[șs]ti|romania|romanian|rom[âa]nia)\\b",
+      "\\b(ac[țt]iun\\w*|burs[ăa]|dividend(e|ul|ului|elor)|profitul|cifra de afaceri|investitor\\w*|fondul proprietatea|hidroelectrica|petrom|banca transilvania|romgaz|transgaz|transelectrica|nuclearelectrica)\\b"
+    ],
+    "direction": 0,
+    "strength": 1,
+    "scope": "market",
+    "label_ro": "Bursa de la București",
+    "means_ro": "Știre despre piața de capital din România: Bursa de Valori București (BVB), indicele BET sau companii listate aici.",
+    "impact_ro": "Efectul depinde de subiect. Acțiunile românești se tranzacționează mai puțin, așa că o știre poate mișca prețul mai mult.",
+    "action_ro": "Citește știrea și verifică verdictul aplicației pentru companie. Fiindcă volumul e mic, folosește ordine limită."
+  }
+]

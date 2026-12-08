@@ -1,0 +1,6 @@
+{
+  "private": true,
+  "type": "module",
+  "main": "run-all.mjs",
+  "description": "Lets `node --test web/tests/` work on Node 22+, where a directory argument is no longer expanded: Node runs this folder's main, which imports every *.test.mjs in one process. `node --test \"web/tests/*.test.mjs\"` also works (one process per file)."
+}

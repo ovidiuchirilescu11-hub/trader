@@ -1,0 +1,782 @@
+[
+  {
+    "key": "us_core_cpi",
+    "match": [
+      "\\bcore cpi\\b"
+    ],
+    "currency": "USD",
+    "importance": 3,
+    "name_ro": "Inflația de bază în SUA (Core CPI)",
+    "what_ro": "Măsoară cât s-au scumpit bunurile și serviciile în SUA, fără alimente și energie, care variază mult. Se publică lunar, împreună cu inflația totală (CPI).",
+    "why_ro": "Fed se uită mai ales la inflația de bază, pentru că arată tendința reală a prețurilor. De ea depinde cât de repede se schimbă dobânzile, deci aproape toate piețele reacționează.",
+    "above_ro": "Inflație mai mare decât se aștepta: piața crede că Fed va ține dobânzile sus mai mult timp. Randamentele obligațiunilor urcă, dolarul se întărește, iar EUR/USD scade. Acțiunile americane scad adesea, cele de tehnologie de obicei mai mult. Aurul și Bitcoin slăbesc de obicei.",
+    "below_ro": "Inflație mai mică decât se aștepta: cresc șansele unor dobânzi mai mici. Randamentele scad, dolarul slăbește, iar EUR/USD urcă. Acțiunile americane urcă adesea, mai ales cele de tehnologie. Aurul și Bitcoin urcă de obicei.",
+    "learn_ro": "Compară cifra cu prognoza, nu cu luna trecută: piața reacționează la surpriză. Primele 15 minute după publicare sunt haotice; nu intra în acel moment."
+  },
+  {
+    "key": "us_cpi",
+    "match": [
+      "\\bcpi\\b"
+    ],
+    "currency": "USD",
+    "importance": 3,
+    "name_ro": "Inflația în SUA (CPI)",
+    "what_ro": "Indicele prețurilor de consum: arată cât s-a scumpit un coș de bunuri și servicii cumpărate de o familie obișnuită. Se publică lunar, față de luna trecută (m/m) și față de anul trecut (y/y).",
+    "why_ro": "Este cea mai urmărită cifră de inflație din lume. Dacă inflația nu scade, Fed nu grăbește scăderea dobânzilor, iar asta apasă pe acțiuni, aur și criptomonede.",
+    "above_ro": "Inflație peste așteptări: randamentele obligațiunilor și dolarul urcă, EUR/USD scade. Acțiunile americane scad adesea, iar tehnologia suferă de obicei cel mai mult. Aurul și Bitcoin scad de obicei: cu dobânzi mari, activele care nu aduc dobândă sunt mai puțin căutate.",
+    "below_ro": "Inflație sub așteptări: randamentele și dolarul scad, EUR/USD urcă. Acțiunile americane, mai ales cele de tehnologie, urcă de obicei. Aurul și Bitcoin primesc adesea un impuls.",
+    "learn_ro": "Uită-te și la inflația de bază (Core CPI), publicată în același timp: piața o urmărește adesea mai atent decât cifra totală."
+  },
+  {
+    "key": "us_pce",
+    "match": [
+      "\\bpce\\b"
+    ],
+    "currency": "USD",
+    "importance": 3,
+    "name_ro": "Inflația PCE în SUA (indicatorul preferat al Fed)",
+    "what_ro": "Măsoară prețurile la tot ce cheltuie consumatorii americani. Se publică lunar; varianta de bază (Core PCE) exclude alimentele și energia.",
+    "why_ro": "Fed își definește ținta de inflație după PCE, nu după CPI. Pentru că CPI și PPI apar înainte, economiștii pot estima PCE destul de bine, așa că surprizele sunt adesea mai mici. Tot contează pentru dobânzi.",
+    "above_ro": "PCE peste așteptări: Fed are motive să nu grăbească scăderea dobânzilor. Randamentele și dolarul urcă, EUR/USD scade. Acțiunile, mai ales cele de tehnologie, pot scădea; aurul și Bitcoin slăbesc de obicei.",
+    "below_ro": "PCE sub așteptări: cresc speranțele de dobânzi mai mici. Randamentele și dolarul scad, EUR/USD urcă. Acțiunile americane, aurul și Bitcoin urcă adesea.",
+    "learn_ro": "Urmărește în special Core PCE m/m. Dacă CPI din aceeași lună a surprins deja, reacția la PCE e de obicei mai mică: o parte din veste e deja în preț."
+  },
+  {
+    "key": "us_ppi",
+    "match": [
+      "\\bppi\\b"
+    ],
+    "currency": "USD",
+    "importance": 2,
+    "name_ro": "Prețurile de producție în SUA (PPI)",
+    "what_ro": "Arată cât s-au scumpit bunurile și serviciile la nivelul producătorilor, înainte să ajungă la clienți. Se publică lunar, de obicei în aceeași săptămână cu CPI.",
+    "why_ro": "Costurile mai mari ale producătorilor pot ajunge mai târziu în prețurile de consum. De aceea PPI e privit ca un semnal timpuriu pentru inflație și pentru PCE.",
+    "above_ro": "PPI peste așteptări: teamă că inflația va rămâne mare. Randamentele și dolarul pot urca, iar acțiunile, aurul și Bitcoin pot scădea puțin. Reacția e de obicei mai mică decât la CPI.",
+    "below_ro": "PPI sub așteptări: semn că presiunea pe prețuri scade. Randamentele și dolarul pot coborî, iar acțiunile, aurul și Bitcoin pot urca puțin.",
+    "learn_ro": "Când PPI apare înainte de CPI, poate pregăti terenul pentru o surpriză la CPI. Când apare după, contează mai ales pentru estimarea PCE."
+  },
+  {
+    "key": "us_adp",
+    "match": [
+      "\\badp\\b"
+    ],
+    "currency": "USD",
+    "importance": 2,
+    "name_ro": "Locuri de muncă private în SUA (ADP)",
+    "what_ro": "Estimarea firmei ADP pentru locurile de muncă create în sectorul privat din SUA în luna trecută. Apare lunar, de obicei miercuri, înaintea raportului oficial de vineri (NFP).",
+    "why_ro": "Este o primă privire asupra pieței muncii. Totuși, cifra ADP diferă adesea mult de cea oficială, așa că piața o ia în seamă doar parțial.",
+    "above_ro": "Mai multe locuri de muncă decât se aștepta: dolarul și randamentele pot urca puțin, aurul poate scădea. Acțiunile reacționează de obicei slab, pentru că piața așteaptă raportul oficial.",
+    "below_ro": "Mai puține locuri de muncă decât se aștepta: dolarul și randamentele pot coborî puțin, aurul poate urca. Efectul e de obicei mic și de scurtă durată.",
+    "learn_ro": "Nu folosi ADP ca să ghicești raportul oficial de vineri: de multe ori cele două merg în direcții diferite."
+  },
+  {
+    "key": "us_nfp",
+    "match": [
+      "(?<!adp )\\bnon-?farm (employment change|payrolls)\\b",
+      "\\bnfp\\b"
+    ],
+    "currency": "USD",
+    "importance": 3,
+    "name_ro": "Locuri de muncă noi în SUA (Non-Farm Payrolls)",
+    "what_ro": "Raportul oficial al pieței muncii: câte locuri de muncă s-au creat în afara agriculturii în luna trecută. Se publică lunar, de obicei în prima vineri a lunii, împreună cu rata șomajului și salariile.",
+    "why_ro": "Arată cât de sănătoasă e economia americană și influențează direct deciziile Fed. Este unul dintre cele mai agitate momente din lună pentru dolar, aur și indicii bursieri.",
+    "above_ro": "Mai multe locuri de muncă decât se aștepta: economia e puternică, deci Fed poate amâna scăderea dobânzilor. Randamentele și dolarul urcă, EUR/USD și aurul scad de obicei, iar Bitcoin poate slăbi. Acțiunile pot urca pe o economie bună, dar pot și scădea de teama dobânzilor mari („vestea bună e uneori rea”).",
+    "below_ro": "Mai puține locuri de muncă decât se aștepta: randamentele și dolarul scad, EUR/USD urcă, iar aurul urcă adesea. Pentru acțiuni contează contextul: dacă piața speră la dobânzi mai mici, vestea poate fi primită bine; dacă se teme de recesiune, bursa scade.",
+    "learn_ro": "Citește și revizuirea lunilor trecute: o revizuire mare poate schimba complet sensul raportului. Reacția din primele minute se întoarce adesea."
+  },
+  {
+    "key": "us_unemployment_rate",
+    "match": [
+      "\\bunemployment rate\\b"
+    ],
+    "currency": "USD",
+    "importance": 3,
+    "name_ro": "Rata șomajului în SUA",
+    "what_ro": "Procentul americanilor care își caută de lucru și nu găsesc. Se publică lunar, în același raport cu locurile de muncă noi (NFP).",
+    "why_ro": "Fed urmărește și locurile de muncă, nu doar inflația. Un șomaj în creștere poate grăbi scăderea dobânzilor și poate anunța o încetinire a economiei.",
+    "above_ro": "Mai mulți șomeri decât se aștepta = piața muncii mai slabă. Randamentele și dolarul scad de obicei, EUR/USD urcă, iar aurul urcă adesea. Acțiunile pot urca pe speranța de dobânzi mai mici sau pot scădea de teama recesiunii, în funcție de ce îngrijorează piața atunci.",
+    "below_ro": "Mai puțini șomeri decât se aștepta = piața muncii puternică. Randamentele și dolarul urcă, EUR/USD și aurul scad de obicei. Acțiunile reacționează mixt: economia e bună, dar scăderea dobânzilor poate întârzia.",
+    "learn_ro": "Rata șomajului se mișcă de obicei puțin de la o lună la alta, așa că și o diferență mică față de prognoză contează. Urmărește tendința pe mai multe luni."
+  },
+  {
+    "key": "us_wages",
+    "match": [
+      "\\baverage hourly earnings\\b"
+    ],
+    "currency": "USD",
+    "importance": 2,
+    "name_ro": "Salariul mediu pe oră în SUA",
+    "what_ro": "Arată cât au crescut salariile pe oră ale angajaților americani. Se publică lunar, în raportul pieței muncii, alături de locurile de muncă noi.",
+    "why_ro": "Salariile care cresc repede pot alimenta inflația, mai ales la servicii. De aceea Fed le urmărește atent.",
+    "above_ro": "Salarii peste așteptări: teamă de inflație persistentă. Randamentele și dolarul urcă, EUR/USD scade, iar acțiunile de tehnologie și aurul pot scădea.",
+    "below_ro": "Salarii sub așteptări: presiunea pe inflație scade. Randamentele și dolarul pot coborî, iar acțiunile și aurul pot urca. Efectul se amestecă de obicei cu cel al cifrei de locuri de muncă.",
+    "learn_ro": "În ziua raportului, nu te uita doar la numărul de locuri de muncă: uneori salariile decid direcția pieței."
+  },
+  {
+    "key": "us_jobless_claims",
+    "match": [
+      "\\bunemployment claims\\b",
+      "\\bjobless claims\\b"
+    ],
+    "currency": "USD",
+    "importance": 2,
+    "name_ro": "Cereri noi de ajutor de șomaj în SUA",
+    "what_ro": "Numărul americanilor care au cerut pentru prima dată ajutor de șomaj în săptămâna trecută. Se publică săptămânal, de obicei joia.",
+    "why_ro": "Fiind săptămânal, este cel mai rapid semnal despre concedieri. O creștere susținută poate anunța slăbirea pieței muncii.",
+    "above_ro": "Mai multe cereri decât se aștepta = piața muncii mai slabă. Randamentele și dolarul pot scădea puțin, iar aurul poate urca. Acțiunile reacționează de obicei slab la o singură săptămână.",
+    "below_ro": "Mai puține cereri decât se aștepta = piața muncii solidă. Randamentele și dolarul pot urca puțin, iar aurul poate coborî. Efectul e de obicei mic.",
+    "learn_ro": "O singură săptămână spune puțin: sărbătorile și vremea pot strica cifrele. Urmărește media pe patru săptămâni."
+  },
+  {
+    "key": "us_jolts",
+    "match": [
+      "\\bjolts\\b",
+      "\\bjob openings\\b"
+    ],
+    "currency": "USD",
+    "importance": 2,
+    "name_ro": "Locuri de muncă disponibile în SUA (JOLTS)",
+    "what_ro": "Câte posturi libere aveau firmele americane la sfârșitul unei luni. Se publică lunar, cu o întârziere mai mare decât alte date despre muncă.",
+    "why_ro": "Multe posturi libere înseamnă cerere mare de angajați, deci salarii care pot crește. Scăderea lor arată că piața muncii se răcește.",
+    "above_ro": "Mai multe posturi libere decât se aștepta: piața muncii rămâne strânsă. Randamentele și dolarul pot urca, iar acțiunile și aurul pot scădea puțin.",
+    "below_ro": "Mai puține posturi libere decât se aștepta: piața muncii se răcește. Randamentele și dolarul pot coborî, iar aurul poate urca. Acțiunile pot primi bine vestea dacă piața speră la dobânzi mai mici.",
+    "learn_ro": "Datele JOLTS sunt mai vechi decât raportul NFP, așa că piața le dă de obicei mai puțină importanță. Contează când confirmă o tendință."
+  },
+  {
+    "key": "fed_rate",
+    "match": [
+      "\\bfederal funds rate\\b",
+      "\\bfed funds\\b"
+    ],
+    "currency": "USD",
+    "importance": 3,
+    "name_ro": "Decizia de dobândă a Fed",
+    "what_ro": "Banca centrală a SUA (Fed) stabilește dobânda de referință (federal funds rate). Decizia se ia de opt ori pe an, la ședințele FOMC.",
+    "why_ro": "Dobânda Fed influențează costul banilor în toată lumea: credite, randamente, dolar, prețul acțiunilor. De obicei decizia e anticipată, așa că surpriza contează mai mult decât decizia.",
+    "above_ro": "Dobândă mai mare decât se aștepta (o creștere mai mare sau o scădere mai mică): surpriză dură. Randamentele și dolarul urcă, EUR/USD scade. Acțiunile scad, mai ales tehnologia, iar aurul și Bitcoin slăbesc de obicei.",
+    "below_ro": "Dobândă mai mică decât se aștepta: surpriză blândă. Randamentele și dolarul scad, EUR/USD urcă. Acțiunile, aurul și Bitcoin urcă de obicei. Dacă o scădere mare vine din teama de recesiune, bursa poate scădea totuși.",
+    "learn_ro": "Surprizele la decizia propriu-zisă sunt rare. Mișcarea mare vine adesea din comunicat, din proiecții și din conferința de presă de după."
+  },
+  {
+    "key": "fomc_statement",
+    "match": [
+      "\\bfomc statement\\b",
+      "\\bfomc economic projections\\b"
+    ],
+    "currency": "USD",
+    "importance": 3,
+    "name_ro": "Comunicatul Fed (FOMC Statement)",
+    "what_ro": "Textul publicat de Fed odată cu decizia de dobândă: cum vede economia și ce ar putea face în continuare. La unele ședințe apar și proiecțiile membrilor (graficul cu puncte). Nu are prognoză: „peste” înseamnă aici un ton dur (hawkish), iar „sub” un ton blând (dovish).",
+    "why_ro": "Investitorii citesc fiecare cuvânt schimbat față de comunicatul anterior. O singură frază poate schimba așteptările pentru dobânzile din lunile următoare.",
+    "above_ro": "Ton dur (accent pe inflație, fără grabă la reduceri): randamentele și dolarul urcă, EUR/USD scade. Acțiunile, mai ales cele de tehnologie, aurul și Bitcoin scad de obicei.",
+    "below_ro": "Ton blând (deschidere spre dobânzi mai mici): randamentele și dolarul scad, EUR/USD urcă. Acțiunile, aurul și Bitcoin urcă de obicei.",
+    "learn_ro": "Compară comunicatul nou cu cel vechi: presa financiară arată adesea diferențele cuvânt cu cuvânt. Proiecțiile membrilor arată câte reduceri de dobândă se așteaptă."
+  },
+  {
+    "key": "fomc_press",
+    "match": [
+      "\\bfomc press conference\\b"
+    ],
+    "currency": "USD",
+    "importance": 3,
+    "name_ro": "Conferința de presă a Fed",
+    "what_ro": "Președintele Fed explică decizia și răspunde întrebărilor jurnaliștilor, la scurt timp după comunicat. Nu are prognoză: „peste” înseamnă aici un ton dur (hawkish), iar „sub” un ton blând (dovish).",
+    "why_ro": "Răspunsurile spontane pot confirma sau pot întoarce reacția de după comunicat. Piața poate face mișcări bruște în ambele direcții în timpul conferinței.",
+    "above_ro": "Ton dur (inflația rămâne o problemă, reducerile nu sunt aproape): randamentele și dolarul urcă, EUR/USD scade. Acțiunile, mai ales cele de tehnologie, aurul și Bitcoin scad de obicei.",
+    "below_ro": "Ton blând (inflația e sub control, reducerile sunt posibile): randamentele și dolarul scad, EUR/USD urcă. Acțiunile, aurul și Bitcoin urcă de obicei.",
+    "learn_ro": "Nu tranzacționa în timpul conferinței: prețul poate schimba direcția de mai multe ori. Judecă reacția după închiderea zilei."
+  },
+  {
+    "key": "fomc_minutes",
+    "match": [
+      "\\bfomc (meeting )?minutes\\b"
+    ],
+    "currency": "USD",
+    "importance": 2,
+    "name_ro": "Minutele ședinței Fed",
+    "what_ro": "Rezumatul detaliat al discuțiilor de la ședința Fed, publicat la câteva săptămâni după ședință. Nu are prognoză: „peste” înseamnă aici un ton dur (hawkish), iar „sub” un ton blând (dovish).",
+    "why_ro": "Arată cât de uniți sunt membrii Fed și ce riscuri îi îngrijorează. Pot schimba așteptările despre următoarele decizii.",
+    "above_ro": "Ton dur (mulți membri îngrijorați de inflație, deschiși la dobânzi mai mari): randamentele și dolarul urcă, iar acțiunile, aurul și Bitcoin pot scădea.",
+    "below_ro": "Ton blând (îngrijorare pentru creștere, deschidere spre reduceri): randamentele și dolarul scad, iar acțiunile, aurul și Bitcoin pot urca.",
+    "learn_ro": "Minutele sunt mai vechi decât conferința de presă, așa că reacția e de obicei mai mică. Contează mai ales când arată o divizare nouă între membri."
+  },
+  {
+    "key": "fed_chair",
+    "match": [
+      "\\bfed chair\\b",
+      "\\bpowell\\b"
+    ],
+    "currency": "USD",
+    "importance": 3,
+    "name_ro": "Discursul președintelui Fed",
+    "what_ro": "Președintele Fed vorbește în public sau prezintă politica Fed în fața Congresului. Nu are prognoză: „peste” înseamnă aici un ton dur (hawkish), iar „sub” un ton blând (dovish).",
+    "why_ro": "Este cea mai influentă voce pentru dobânzile din SUA. Un indiciu despre următoarea decizie poate mișca toate piețele.",
+    "above_ro": "Ton dur (inflația e încă prea mare, dobânzile rămân sus): randamentele și dolarul urcă, EUR/USD scade. Acțiunile, mai ales cele de tehnologie, aurul și Bitcoin scad de obicei.",
+    "below_ro": "Ton blând (reducerile de dobândă se apropie): randamentele și dolarul scad, EUR/USD urcă. Acțiunile, aurul și Bitcoin urcă de obicei.",
+    "learn_ro": "Nu orice discurs e despre dobânzi. Uită-te la titlurile de după discurs: dacă nu e nimic nou despre economie, efectul e mic."
+  },
+  {
+    "key": "fed_speakers",
+    "match": [
+      "\\bfomc member\\b",
+      "\\bfed (vice chair|governor)\\b"
+    ],
+    "currency": "USD",
+    "importance": 1,
+    "name_ro": "Discursurile altor membri ai Fed",
+    "what_ro": "Alți membri ai Fed (guvernatori, președinți ai băncilor Fed regionale) vorbesc despre economie. Nu are prognoză: „peste” înseamnă aici un ton dur (hawkish), iar „sub” un ton blând (dovish).",
+    "why_ro": "Arată cum gândesc cei care votează dobânzile. Contează mai mult cei care votează în acel an și cei care își schimbă părerea.",
+    "above_ro": "Ton dur: randamentele și dolarul pot urca puțin, iar acțiunile și aurul pot scădea puțin.",
+    "below_ro": "Ton blând: randamentele și dolarul pot coborî puțin, iar acțiunile, aurul și Bitcoin pot urca puțin.",
+    "learn_ro": "Sunt multe discursuri în fiecare săptămână și majoritatea nu mișcă piața. Contează doar mesajele noi, care contrazic ce se aștepta."
+  },
+  {
+    "key": "us_gdp",
+    "match": [
+      "\\bgdp\\b"
+    ],
+    "currency": "USD",
+    "importance": 3,
+    "name_ro": "Creșterea economică a SUA (PIB)",
+    "what_ro": "Cât a crescut economia americană în trimestrul trecut, exprimat ca ritm anual. Prima estimare (Advance) contează cel mai mult; estimările următoare (Prelim, Final) sunt revizuiri și mișcă de obicei mai puțin piața.",
+    "why_ro": "PIB-ul arată sănătatea întregii economii. O creștere slabă ridică teama de recesiune, iar una prea puternică poate ține dobânzile sus.",
+    "above_ro": "Creștere peste așteptări: economia e puternică. Randamentele și dolarul urcă, EUR/USD scade, iar aurul poate scădea. Acțiunile urcă adesea, dar pot scădea dacă piața se teme că Fed va amâna reducerile de dobândă.",
+    "below_ro": "Creștere sub așteptări: teamă de încetinire. Randamentele și dolarul scad, EUR/USD urcă, aurul urcă adesea. Acțiunile pot scădea de teama recesiunii sau pot urca pe speranța unor dobânzi mai mici.",
+    "learn_ro": "Uită-te și la consumul populației și la indicele de prețuri din același raport. Revizuirile (Prelim, Final) contează rar, cu excepția schimbărilor mari."
+  },
+  {
+    "key": "us_retail_sales",
+    "match": [
+      "\\bretail sales\\b"
+    ],
+    "currency": "USD",
+    "importance": 2,
+    "name_ro": "Vânzările cu amănuntul în SUA",
+    "what_ro": "Cât au cheltuit americanii în magazine și online în luna trecută. Se publică lunar; varianta „core” exclude mașinile, care variază mult.",
+    "why_ro": "Consumul populației este motorul principal al economiei americane. Vânzările arată dacă oamenii încă cheltuie.",
+    "above_ro": "Vânzări peste așteptări: consum puternic. Randamentele și dolarul urcă, EUR/USD scade, aurul poate coborî. Acțiunile de retail pot urca, dar bursa poate scădea dacă piața se teme de dobânzi mari mai mult timp.",
+    "below_ro": "Vânzări sub așteptări: consumatorii încetinesc. Randamentele și dolarul scad, EUR/USD urcă, aurul poate urca. Acțiunile de retail suferă adesea; bursa poate primi bine vestea dacă speră la dobânzi mai mici.",
+    "learn_ro": "Cifra nu e ajustată cu inflația: vânzări mai mari pot însemna doar prețuri mai mari. Verifică și revizuirea lunii trecute."
+  },
+  {
+    "key": "us_ism_manufacturing",
+    "match": [
+      "\\bism manufacturing\\b"
+    ],
+    "currency": "USD",
+    "importance": 2,
+    "name_ro": "Indicele ISM al industriei din SUA",
+    "what_ro": "Sondaj lunar printre managerii de achiziții din fabrici. Peste 50 înseamnă că industria crește, sub 50 că se contractă.",
+    "why_ro": "Apare la începutul lunii, înaintea multor alte date, deci dă un semnal timpuriu despre economie. Sub-indicele de prețuri arată presiunile de inflație.",
+    "above_ro": "Industrie mai puternică decât se aștepta: randamentele și dolarul pot urca. Acțiunile industriale și cele legate de materii prime urcă adesea, iar aurul poate coborî puțin.",
+    "below_ro": "Industrie mai slabă decât se aștepta: teamă de încetinire. Randamentele și dolarul pot coborî, aurul poate urca, iar acțiunile ciclice (industrie, materii prime) scad adesea.",
+    "learn_ro": "Contează și direcția: dacă indicele urcă spre 50, situația se îmbunătățește, chiar dacă industria încă se contractă. Uită-te și la sub-indicele de comenzi noi."
+  },
+  {
+    "key": "us_ism_services",
+    "match": [
+      "\\bism (services|non-manufacturing)\\b"
+    ],
+    "currency": "USD",
+    "importance": 2,
+    "name_ro": "Indicele ISM al serviciilor din SUA",
+    "what_ro": "Sondaj lunar printre managerii firmelor de servicii (comerț, finanțe, sănătate, transport). Peste 50 înseamnă creștere, sub 50 contracție.",
+    "why_ro": "Serviciile reprezintă cea mai mare parte a economiei americane. Sub-indicele de prețuri plătite e urmărit pentru inflația din servicii.",
+    "above_ro": "Servicii mai puternice decât se aștepta: randamentele și dolarul urcă, EUR/USD scade, aurul poate coborî. Acțiunile pot urca pe o economie bună sau pot scădea dacă dobânzile mici se îndepărtează.",
+    "below_ro": "Servicii mai slabe decât se aștepta: randamentele și dolarul scad, EUR/USD urcă, aurul poate urca. O citire sub 50 poate trezi temeri de recesiune și poate apăsa pe bursă.",
+    "learn_ro": "Urmărește sub-indicele de prețuri: dacă urcă, poate anunța inflație în servicii, chiar dacă indicele principal arată bine."
+  },
+  {
+    "key": "us_flash_pmi",
+    "match": [
+      "\\bpmi\\b"
+    ],
+    "currency": "USD",
+    "importance": 1,
+    "name_ro": "Indicii PMI preliminari din SUA (S&P Global)",
+    "what_ro": "Sondaje lunare printre managerii de achiziții din industrie și servicii, publicate înainte de finalul lunii (estimare „flash”). Peste 50 înseamnă creștere, sub 50 contracție.",
+    "why_ro": "Sunt printre primele date despre luna în curs. În SUA, piața le acordă de obicei mai puțină atenție decât indicilor ISM.",
+    "above_ro": "Activitate mai puternică decât se aștepta: dolarul și randamentele pot urca puțin, acțiunile ciclice pot urca, iar aurul poate coborî puțin.",
+    "below_ro": "Activitate mai slabă decât se aștepta: dolarul și randamentele pot coborî puțin, iar aurul poate urca. Efectul e de obicei mic.",
+    "learn_ro": "Folosește PMI ca semnal timpuriu, dar așteaptă confirmarea din ISM și din datele oficiale."
+  },
+  {
+    "key": "us_consumer_confidence",
+    "match": [
+      "\\bconsumer confidence\\b"
+    ],
+    "currency": "USD",
+    "importance": 2,
+    "name_ro": "Încrederea consumatorilor în SUA (Conference Board)",
+    "what_ro": "Sondaj lunar care arată cât de optimiști sunt americanii în privința economiei și a locurilor de muncă.",
+    "why_ro": "Consumatorii încrezători cheltuie mai mult, iar consumul susține economia. Partea despre piața muncii e urmărită ca semnal timpuriu.",
+    "above_ro": "Încredere mai mare decât se aștepta: ușor pozitiv pentru dolar și pentru acțiunile de consum. Efectul asupra pieței e de obicei mic.",
+    "below_ro": "Încredere mai mică decât se aștepta: teamă că oamenii vor cheltui mai puțin. Dolarul și acțiunile de consum pot slăbi puțin, iar aurul poate urca puțin.",
+    "learn_ro": "Sondajele arată ce spun oamenii, nu ce fac. Compară-le cu vânzările cu amănuntul, care arată cheltuielile reale."
+  },
+  {
+    "key": "us_consumer_sentiment",
+    "match": [
+      "\\buom\\b",
+      "\\bconsumer sentiment\\b"
+    ],
+    "currency": "USD",
+    "importance": 2,
+    "name_ro": "Sentimentul consumatorilor în SUA (Universitatea Michigan)",
+    "what_ro": "Sondaj al Universității din Michigan despre starea de spirit a consumatorilor, publicat de două ori pe lună (preliminar și revizuit). Include și inflația așteptată de populație.",
+    "why_ro": "Fed urmărește atent inflația așteptată de oameni: dacă aceștia cred că prețurile vor crește mult, inflația devine mai greu de oprit.",
+    "above_ro": "Sentiment mai bun decât se aștepta: ușor pozitiv pentru dolar și acțiuni. Dacă urcă și inflația așteptată, randamentele pot crește, iar acțiunile pot scădea.",
+    "below_ro": "Sentiment mai slab decât se aștepta: teamă de cheltuieli mai mici. Dolarul și randamentele pot coborî puțin, iar aurul poate urca puțin.",
+    "learn_ro": "Nu te uita doar la cifra principală: inflația așteptată pe un an și pe cinci ani mișcă adesea mai mult piața."
+  },
+  {
+    "key": "us_durable_goods",
+    "match": [
+      "\\bdurable goods\\b"
+    ],
+    "currency": "USD",
+    "importance": 2,
+    "name_ro": "Comenzile de bunuri durabile în SUA",
+    "what_ro": "Valoarea comenzilor noi pentru produse care durează mult (mașini, utilaje, avioane). Se publică lunar.",
+    "why_ro": "Arată dacă firmele investesc. Comenzile de avioane sar mult de la o lună la alta, așa că piața se uită și la varianta fără transport.",
+    "above_ro": "Comenzi peste așteptări: investiții puternice. Dolarul și randamentele pot urca puțin, iar acțiunile industriale pot urca. Efectul general e de obicei mic.",
+    "below_ro": "Comenzi sub așteptări: firmele investesc mai puțin. Dolarul poate slăbi puțin, aurul poate urca puțin, iar acțiunile industriale pot scădea.",
+    "learn_ro": "Uită-te la cifra „core” (fără transport): comenzile de avioane ale unei singure companii pot schimba complet cifra totală."
+  },
+  {
+    "key": "us_crude_inventories",
+    "match": [
+      "\\bcrude oil inventories\\b",
+      "\\bcrude inventories\\b"
+    ],
+    "currency": "USD",
+    "importance": 2,
+    "name_ro": "Stocurile de țiței în SUA",
+    "what_ro": "Cu cât s-au schimbat rezervele de petrol brut din SUA în săptămâna trecută, după datele agenției de energie (EIA). Se publică săptămânal, de obicei miercuri.",
+    "why_ro": "Stocurile arată echilibrul dintre cerere și ofertă. Contează mai ales pentru prețul petrolului și pentru acțiunile din energie.",
+    "above_ro": "Stocuri mai mari decât se aștepta (s-a adunat mai mult petrol): cerere slabă sau ofertă mare. Petrolul scade de obicei, iar acțiunile petroliere pot slăbi. Pentru restul pieței efectul e mic.",
+    "below_ro": "Stocuri mai mici decât se aștepta (s-a consumat mai mult): petrolul urcă de obicei, iar acțiunile din energie pot urca. Un petrol mai scump poate alimenta temerile de inflație.",
+    "learn_ro": "Cifra poate fi zgomotoasă de la o săptămână la alta. Uită-te și la stocurile de benzină și la tendința pe câteva săptămâni."
+  },
+  {
+    "key": "us_housing",
+    "match": [
+      "\\bhousing starts\\b",
+      "\\bbuilding permits\\b",
+      "\\bhome sales\\b"
+    ],
+    "currency": "USD",
+    "importance": 1,
+    "name_ro": "Piața imobiliară din SUA",
+    "what_ro": "Câte locuințe noi au început să fie construite, câte autorizații de construcție s-au emis și câte case s-au vândut. Se publică lunar, în mai multe rapoarte separate.",
+    "why_ro": "Imobiliarele sunt foarte sensibile la dobânzi: arată cum afectează dobânzile mari economia reală.",
+    "above_ro": "Date peste așteptări: piața imobiliară rezistă. Dolarul și randamentele pot urca puțin, iar acțiunile constructorilor pot urca. Efectul asupra pieței largi e de obicei mic.",
+    "below_ro": "Date sub așteptări: dobânzile mari frânează construcțiile și vânzările. Randamentele pot coborî puțin, iar acțiunile constructorilor pot scădea. Efectul general e de obicei mic.",
+    "learn_ro": "Datele lunare variază mult, inclusiv din cauza vremii. Urmărește tendința pe câteva luni, nu o singură cifră."
+  },
+  {
+    "key": "ecb_rate",
+    "match": [
+      "\\bmain refinancing rate\\b",
+      "\\bdeposit facility rate\\b",
+      "\\bmonetary policy statement\\b"
+    ],
+    "currency": "EUR",
+    "importance": 3,
+    "name_ro": "Decizia de dobândă a BCE",
+    "what_ro": "Banca Centrală Europeană stabilește dobânzile de referință pentru zona euro (dobânda la depozit și cea de refinanțare). Decizia se ia cam o dată la șase săptămâni.",
+    "why_ro": "Dobânzile BCE influențează euro, creditele din Europa și bursele europene, inclusiv ETF-urile listate în Europa.",
+    "above_ro": "Dobândă mai mare decât se aștepta (o creștere mai mare sau o scădere mai mică): euro se întărește, EUR/USD urcă, iar randamentele obligațiunilor europene urcă. Băncile europene pot urca, dar bursele europene scad adesea.",
+    "below_ro": "Dobândă mai mică decât se aștepta: euro slăbește, EUR/USD scade, iar randamentele europene coboară. Bursele europene urcă adesea, iar exportatorii (de exemplu firmele germane) câștigă dintr-un euro mai slab.",
+    "learn_ro": "Ca la Fed, surprizele la decizie sunt rare. Urmărește conferința de presă de după, unde apar indiciile despre ședințele următoare."
+  },
+  {
+    "key": "ecb_press",
+    "match": [
+      "\\becb press conference\\b",
+      "\\becb president\\b",
+      "\\blagarde\\b"
+    ],
+    "currency": "EUR",
+    "importance": 3,
+    "name_ro": "Conferința de presă și discursurile președintelui BCE",
+    "what_ro": "Președintele BCE explică decizia de dobândă și răspunde întrebărilor sau vorbește public despre economie. Nu are prognoză: „peste” înseamnă aici un ton dur (hawkish), iar „sub” un ton blând (dovish).",
+    "why_ro": "Indiciile despre ședințele următoare pot mișca euro mai mult decât decizia în sine.",
+    "above_ro": "Ton dur (inflația e încă o problemă, fără grabă la reduceri): euro se întărește, EUR/USD urcă, randamentele europene urcă. Băncile europene pot urca, iar bursele europene pot scădea.",
+    "below_ro": "Ton blând (deschidere spre dobânzi mai mici): euro slăbește, EUR/USD scade, randamentele europene coboară. Bursele europene urcă adesea.",
+    "learn_ro": "Fii atent la expresii ca „dependent de date” sau „nu ne angajăm dinainte”: arată că BCE nu promite nimic și că datele următoare vor decide."
+  },
+  {
+    "key": "de_cpi",
+    "match": [
+      "\\bgerman\\b.*\\bcpi\\b"
+    ],
+    "currency": "EUR",
+    "importance": 2,
+    "name_ro": "Inflația preliminară în Germania",
+    "what_ro": "Prima estimare a inflației lunare în Germania, cea mai mare economie din zona euro. Apare de obicei înaintea cifrei pentru toată zona euro.",
+    "why_ro": "Dă un indiciu timpuriu despre inflația din zona euro, deci despre deciziile BCE.",
+    "above_ro": "Inflație peste așteptări: piața se așteaptă la o BCE mai dură. Euro se poate întări, EUR/USD poate urca, randamentele germane urcă, iar bursa germană (DAX) poate scădea puțin.",
+    "below_ro": "Inflație sub așteptări: crește șansa unor dobânzi mai mici în zona euro. Euro poate slăbi, EUR/USD poate coborî, iar DAX poate urca puțin.",
+    "learn_ro": "Unele regiuni germane își publică inflația mai devreme în aceeași zi. Piața le folosește ca indiciu pentru cifra națională."
+  },
+  {
+    "key": "eu_cpi",
+    "match": [
+      "\\bcpi\\b",
+      "\\bhicp\\b"
+    ],
+    "currency": "EUR",
+    "importance": 2,
+    "name_ro": "Inflația în zona euro",
+    "what_ro": "Inflația pentru toate țările care folosesc euro. Estimarea rapidă (flash) apare la finalul lunii sau la începutul celei următoare; cifra finală vine mai târziu și se schimbă rar.",
+    "why_ro": "BCE are ca obiectiv principal inflația din zona euro. Cifra influențează direct așteptările pentru dobânzile europene.",
+    "above_ro": "Inflație peste așteptări: BCE poate ține dobânzile mai sus. Euro se întărește, EUR/USD urcă, randamentele europene urcă, iar bursele europene pot scădea.",
+    "below_ro": "Inflație sub așteptări: cresc șansele unor reduceri de dobândă. Euro slăbește, EUR/USD coboară, iar bursele europene pot urca.",
+    "learn_ro": "Uită-te la inflația de bază și la cea din servicii: BCE le urmărește atent. Cifra finală contează rar, dacă nu diferă de estimarea flash."
+  },
+  {
+    "key": "eu_pmi",
+    "match": [
+      "\\bpmi\\b"
+    ],
+    "currency": "EUR",
+    "importance": 2,
+    "name_ro": "Indicii PMI din zona euro și Germania",
+    "what_ro": "Sondaje lunare printre managerii de achiziții din industrie și servicii, pentru zona euro, Germania și Franța. Peste 50 înseamnă creștere, sub 50 contracție. Estimarea preliminară (flash) apare înainte de finalul lunii.",
+    "why_ro": "Sunt cele mai rapide date despre economia europeană. O slăbire poate împinge BCE spre dobânzi mai mici.",
+    "above_ro": "Activitate mai puternică decât se aștepta: euro se poate întări, iar EUR/USD poate urca. Bursele europene, mai ales companiile ciclice, pot urca.",
+    "below_ro": "Activitate mai slabă decât se aștepta: euro poate slăbi, iar EUR/USD poate coborî. Teama de recesiune apasă pe bursele europene, dar speranța unor dobânzi mai mici poate limita scăderea.",
+    "learn_ro": "Cifrele flash contează mai mult decât cele finale. Urmărește separat industria și serviciile: pot merge în direcții opuse."
+  },
+  {
+    "key": "de_zew",
+    "match": [
+      "\\bzew\\b"
+    ],
+    "currency": "EUR",
+    "importance": 2,
+    "name_ro": "Sentimentul economic ZEW în Germania",
+    "what_ro": "Sondaj lunar printre analiști și investitori profesioniști despre perspectivele economiei germane în următoarele șase luni.",
+    "why_ro": "Arată cum văd profesioniștii viitorul economiei germane. E un indicator timpuriu, dar se bazează pe opinii, nu pe date reale.",
+    "above_ro": "Sentiment mai bun decât se aștepta: euro poate urca puțin, iar bursa germană (DAX) poate primi un mic impuls.",
+    "below_ro": "Sentiment mai slab decât se aștepta: euro poate slăbi puțin, iar DAX poate scădea puțin. Efectul e de obicei mic și de scurtă durată.",
+    "learn_ro": "ZEW reacționează repede la ce se întâmplă pe bursă, așa că poate oscila mult. Confirmă-l cu Ifo și cu PMI."
+  },
+  {
+    "key": "de_ifo",
+    "match": [
+      "\\bifo\\b"
+    ],
+    "currency": "EUR",
+    "importance": 2,
+    "name_ro": "Climatul de afaceri Ifo în Germania",
+    "what_ro": "Sondaj lunar printre câteva mii de firme germane despre situația lor actuală și despre ce așteaptă în lunile următoare.",
+    "why_ro": "Arată starea economiei germane văzută de firme, nu de analiști. Germania este motorul industrial al zonei euro.",
+    "above_ro": "Climat mai bun decât se aștepta: euro și DAX pot urca puțin, mai ales companiile industriale.",
+    "below_ro": "Climat mai slab decât se aștepta: euro și DAX pot slăbi puțin. Mai multe luni slabe la rând alimentează temerile de recesiune în Europa.",
+    "learn_ro": "Uită-te la componenta de așteptări: arată încotro cred firmele că merge economia în lunile următoare."
+  },
+  {
+    "key": "boe_rate",
+    "match": [
+      "\\bofficial bank rate\\b",
+      "\\bmonetary policy (summary|report)\\b"
+    ],
+    "currency": "GBP",
+    "importance": 2,
+    "name_ro": "Decizia de dobândă a Băncii Angliei (BoE)",
+    "what_ro": "Banca Angliei stabilește dobânda de referință a Regatului Unit (Bank Rate). Decizia vine cu un rezumat și cu votul fiecărui membru.",
+    "why_ro": "Mișcă lira sterlină, obligațiunile britanice și bursa de la Londra (FTSE 100). Pentru piețele globale contează mai puțin decât Fed sau BCE.",
+    "above_ro": "Dobândă mai mare decât se aștepta: lira se întărește, randamentele britanice urcă, iar FTSE 100 poate scădea. Pentru acțiunile americane, aur și Bitcoin efectul e de obicei mic.",
+    "below_ro": "Dobândă mai mică decât se aștepta: lira slăbește, randamentele britanice scad. FTSE 100 poate urca, și pentru că multe companii mari de acolo câștigă în dolari.",
+    "learn_ro": "Uită-te la împărțirea voturilor: dacă mai mulți membri decât se aștepta votează pentru o reducere, piața citește un semnal blând, chiar dacă dobânda rămâne la fel."
+  },
+  {
+    "key": "uk_cpi",
+    "match": [
+      "\\bcpi\\b"
+    ],
+    "currency": "GBP",
+    "importance": 2,
+    "name_ro": "Inflația în Regatul Unit",
+    "what_ro": "Indicele prețurilor de consum în Regatul Unit, publicat lunar.",
+    "why_ro": "Banca Angliei decide dobânzile în funcție de inflație, deci cifra influențează direct lira.",
+    "above_ro": "Inflație peste așteptări: Banca Angliei poate ține dobânzile mai sus. Lira se întărește, randamentele britanice urcă, iar FTSE 100 poate scădea. Pentru piețele globale efectul e de obicei mic.",
+    "below_ro": "Inflație sub așteptări: cresc șansele unor reduceri de dobândă. Lira slăbește, randamentele britanice scad, iar FTSE 100 poate urca.",
+    "learn_ro": "Urmărește și inflația din servicii: Banca Angliei o consideră un semnal important pentru presiunea pe prețuri."
+  },
+  {
+    "key": "boj_rate",
+    "match": [
+      "\\bboj policy rate\\b",
+      "\\bmonetary policy statement\\b",
+      "\\boutlook report\\b"
+    ],
+    "currency": "JPY",
+    "importance": 3,
+    "name_ro": "Decizia de dobândă a Băncii Japoniei (BoJ)",
+    "what_ro": "Banca Japoniei stabilește dobânda de referință și cât de multe obligațiuni cumpără. Decizia vine cu un comunicat și, la unele ședințe, cu un raport de perspective.",
+    "why_ro": "Japonia a avut ani la rând dobânzi foarte mici. Mulți investitori s-au împrumutat ieftin în yeni ca să cumpere active din alte țări („carry trade”). O schimbare bruscă îi poate forța să vândă pe multe piețe.",
+    "above_ro": "Dobândă mai mare decât se aștepta: yenul se întărește puternic. Cei care s-au împrumutat în yeni pot vinde acțiuni, inclusiv americane și de tehnologie, și Bitcoin. Bursa japoneză scade de obicei, iar aurul poate urca.",
+    "below_ro": "Dobândă mai mică decât se aștepta sau ton blând: yenul slăbește, bursa japoneză urcă de obicei, iar apetitul pentru risc pe alte piețe poate crește ușor.",
+    "learn_ro": "Urmărește perechea USD/JPY: o întărire rapidă a yenului poate fi un semnal de avertizare pentru acțiunile de tehnologie și pentru crypto."
+  },
+  {
+    "key": "rba_rate",
+    "match": [
+      "(?<!official )\\bcash rate\\b",
+      "\\brba (rate|monetary policy) statement\\b"
+    ],
+    "currency": "AUD",
+    "importance": 2,
+    "name_ro": "Decizia de dobândă a Băncii Australiei (RBA)",
+    "what_ro": "Banca centrală a Australiei stabilește dobânda de referință (cash rate). Decizia vine cu un comunicat și o conferință de presă.",
+    "why_ro": "Mișcă dolarul australian, o monedă legată de materiile prime și de economia Chinei. Pentru piețele globale efectul e de obicei mic.",
+    "above_ro": "Dobândă mai mare decât se aștepta: dolarul australian se întărește, iar bursa australiană poate scădea. Pentru acțiunile americane, aur și Bitcoin efectul e de obicei mic.",
+    "below_ro": "Dobândă mai mică decât se aștepta: dolarul australian slăbește, iar bursa australiană poate urca. Efectul asupra altor piețe e de obicei mic.",
+    "learn_ro": "Dolarul australian e privit ca o monedă „de risc”: când piețele globale sunt optimiste urcă adesea, iar când e panică scade."
+  },
+  {
+    "key": "rbnz_rate",
+    "match": [
+      "\\bofficial cash rate\\b",
+      "\\brbnz (rate|monetary policy) statement\\b"
+    ],
+    "currency": "NZD",
+    "importance": 1,
+    "name_ro": "Decizia de dobândă a Băncii Noii Zeelande (RBNZ)",
+    "what_ro": "Banca centrală a Noii Zeelande stabilește dobânda de referință (official cash rate). Decizia vine cu un comunicat și, la unele ședințe, cu un raport de politică monetară.",
+    "why_ro": "Mișcă dolarul neozeelandez. Pentru acțiuni, aur și Bitcoin are de obicei un efect foarte mic.",
+    "above_ro": "Dobândă mai mare decât se aștepta: dolarul neozeelandez se întărește. Pentru acțiunile americane și europene, aur și Bitcoin efectul e de obicei neglijabil.",
+    "below_ro": "Dobândă mai mică decât se aștepta: dolarul neozeelandez slăbește. Efectul asupra altor piețe e de obicei neglijabil.",
+    "learn_ro": "Pentru un investitor în acțiuni, acest eveniment contează puțin. E un bun exemplu că nu toate evenimentele importante din calendar te privesc direct."
+  },
+  {
+    "key": "boc_rate",
+    "match": [
+      "\\bovernight rate\\b",
+      "\\bboc (rate statement|monetary policy report)\\b"
+    ],
+    "currency": "CAD",
+    "importance": 2,
+    "name_ro": "Decizia de dobândă a Băncii Canadei (BoC)",
+    "what_ro": "Banca Canadei stabilește dobânda de referință (overnight rate). Decizia vine cu un comunicat, o conferință de presă și, uneori, un raport de politică monetară.",
+    "why_ro": "Mișcă dolarul canadian, legat de prețul petrolului. Pentru piețele globale efectul e de obicei mic.",
+    "above_ro": "Dobândă mai mare decât se aștepta: dolarul canadian se întărește, iar bursa canadiană poate scădea. Pentru acțiunile americane, aur și Bitcoin efectul e de obicei mic.",
+    "below_ro": "Dobândă mai mică decât se aștepta: dolarul canadian slăbește, iar bursa canadiană poate urca. Efectul asupra altor piețe e de obicei mic.",
+    "learn_ro": "Dolarul canadian se mișcă adesea împreună cu petrolul. Când analizezi USD/CAD, uită-te și la graficul petrolului."
+  },
+  {
+    "key": "snb_rate",
+    "match": [
+      "\\bsnb policy rate\\b",
+      "\\bsnb monetary policy assessment\\b"
+    ],
+    "currency": "CHF",
+    "importance": 2,
+    "name_ro": "Decizia de dobândă a Băncii Elveției (SNB)",
+    "what_ro": "Banca Națională a Elveției stabilește dobânda de referință, de obicei o dată pe trimestru. Uneori intervine și pe piața valutară ca să slăbească francul.",
+    "why_ro": "Francul elvețian este o monedă de refugiu: investitorii îl cumpără când le e frică. Banca încearcă adesea să-l împiedice să se întărească prea mult.",
+    "above_ro": "Dobândă mai mare decât se aștepta: francul se întărește, iar bursa elvețiană (SMI) poate scădea, pentru că exportatorii câștigă mai puțin. Pentru alte piețe efectul e de obicei mic.",
+    "below_ro": "Dobândă mai mică decât se aștepta: francul slăbește, iar bursa elvețiană poate urca. Efectul asupra altor piețe e de obicei mic.",
+    "learn_ro": "Francul și aurul urcă adesea împreună în perioadele de panică. Dacă francul se întărește brusc, caută o știre de risc."
+  },
+  {
+    "key": "cn_cpi",
+    "match": [
+      "\\bcpi\\b",
+      "\\bppi\\b"
+    ],
+    "currency": "CNY",
+    "importance": 2,
+    "name_ro": "Inflația în China (prețuri de consum și de producție)",
+    "what_ro": "Cât s-au schimbat prețurile de consum (CPI) și cele de producție (PPI) în China. Se publică lunar.",
+    "why_ro": "Prețurile arată cât de puternică e cererea în a doua economie a lumii. Prețurile mici de producție pot ieftini bunurile exportate în toată lumea.",
+    "above_ro": "Prețuri peste așteptări: semn că cererea din China se întărește. Materiile prime (cupru, petrol) și bursele asiatice pot urca puțin. Pentru acțiunile americane efectul e de obicei mic.",
+    "below_ro": "Prețuri sub așteptări sau în scădere: teamă de cerere slabă și de deflație în China. Materiile prime și bursele asiatice pot slăbi, iar companiile europene care vând mult în China pot suferi.",
+    "learn_ro": "La China contează mai ales tendința: mai multe luni cu prețuri în scădere arată o economie slăbită, chiar dacă alte date par bune."
+  },
+  {
+    "key": "cn_gdp",
+    "match": [
+      "\\bgdp\\b"
+    ],
+    "currency": "CNY",
+    "importance": 2,
+    "name_ro": "Creșterea economică a Chinei (PIB)",
+    "what_ro": "Cât a crescut economia Chinei în trimestrul trecut. Se publică trimestrial, în aceeași zi cu alte date lunare (producție industrială, vânzări cu amănuntul).",
+    "why_ro": "China este unul dintre cei mai mari cumpărători de materii prime din lume și o piață importantă pentru multe companii europene și americane.",
+    "above_ro": "Creștere peste așteptări: bine pentru materiile prime (cupru, petrol), pentru bursele asiatice și pentru monedele legate de China, ca dolarul australian. Companiile europene de lux și industriale pot urca.",
+    "below_ro": "Creștere sub așteptări: teamă de cerere globală mai slabă. Materiile prime și bursele asiatice pot scădea, iar dolarul australian poate slăbi. Uneori piața speră apoi la stimulente din partea guvernului.",
+    "learn_ro": "Uită-te și la datele lunare publicate în aceeași zi (producție industrială, vânzări cu amănuntul): adesea spun mai mult decât PIB-ul."
+  },
+  {
+    "key": "cn_pmi",
+    "match": [
+      "\\bpmi\\b"
+    ],
+    "currency": "CNY",
+    "importance": 2,
+    "name_ro": "Indicii PMI din China",
+    "what_ro": "Sondaje lunare despre activitatea din industrie și servicii: indicii oficiali și cei calculați de S&P Global (cunoscuți ani la rând sub numele Caixin), mai concentrați pe firmele private. Peste 50 înseamnă creștere, sub 50 contracție.",
+    "why_ro": "Sunt printre primele date despre economia chineză în fiecare lună. Contează pentru petrol, cupru și alte materii prime, pentru dolarul australian și pentru exportatorii europeni.",
+    "above_ro": "Activitate peste așteptări: cuprul, petrolul și dolarul australian pot urca, iar bursele asiatice și companiile europene expuse la China pot primi un impuls.",
+    "below_ro": "Activitate sub așteptări: materiile prime și dolarul australian pot slăbi, iar bursele asiatice pot scădea. Uneori piața speră apoi la stimulente din partea guvernului chinez.",
+    "learn_ro": "Compară indicii oficiali cu cei privați: când spun lucruri diferite, piața devine mai prudentă."
+  },
+  {
+    "key": "bnr_rate",
+    "match": [
+      "\\b(bnr|nbr)\\b",
+      "\\bnational bank of romania\\b",
+      "\\bbanca na[țt]ional[ăa] a rom[âa]niei\\b",
+      "\\b(interest|policy|key) rate\\b",
+      "\\bdob[âa]n(d|z)"
+    ],
+    "currency": "RON",
+    "importance": 2,
+    "name_ro": "Decizia de dobândă a BNR",
+    "what_ro": "Banca Națională a României stabilește dobânda de politică monetară, la câteva ședințe programate pe an. Poate lipsi din calendarul aplicației; e aici ca să înveți cum funcționează.",
+    "why_ro": "Dobânda BNR influențează ROBOR, deci ratele la credite, dobânzile la depozite și randamentele titlurilor de stat. Leul se mișcă puțin, pentru că BNR îl ține stabil față de euro.",
+    "above_ro": "Dobândă mai mare decât se aștepta: ROBOR și dobânzile la credite pot urca, iar titlurile de stat noi pot oferi randamente mai mari. Leul se poate întări ușor. Bursa de la București poate scădea, deși băncile pot câștiga din dobânzi mai mari. Pentru piețele globale efectul e practic zero.",
+    "below_ro": "Dobândă mai mică decât se aștepta: ROBOR și ratele la credite pot coborî, iar dobânzile la depozite și randamentele titlurilor de stat scad. Leul poate slăbi ușor, iar bursa de la București poate urca. Pentru piețele globale efectul e practic zero.",
+    "learn_ro": "Dacă ai bani în lei, decizia BNR îți influențează direct dobânda la depozit și rata la credit. Citește comunicatul de după ședință: spune dacă BNR se gândește la schimbări."
+  },
+  {
+    "key": "ro_cpi",
+    "match": [
+      "\\bromanian?\\b.*\\b(cpi|inflation)\\b",
+      "\\b(cpi|ipc)\\b",
+      "\\binfla[țt]i(a|ei|e)\\b",
+      "\\bins\\b"
+    ],
+    "currency": "RON",
+    "importance": 2,
+    "name_ro": "Inflația în România (INS)",
+    "what_ro": "Institutul Național de Statistică (INS) publică lunar rata anuală a inflației: cu cât s-au scumpit prețurile față de aceeași lună a anului trecut. Poate lipsi din calendarul aplicației; e aici ca să înveți cum funcționează.",
+    "why_ro": "BNR decide dobânzile în funcție de inflație. Inflația mare scade puterea de cumpărare a leilor tăi și ține dobânzile sus.",
+    "above_ro": "Inflație peste așteptări: BNR are mai puțin loc să scadă dobânzile, deci ROBOR și ratele la credite pot rămâne sus. Randamentele titlurilor de stat pot urca. Pentru bursa de la București efectul e de obicei mic, iar pentru piețele globale e practic zero.",
+    "below_ro": "Inflație sub așteptări: crește șansa ca BNR să scadă dobânzile, deci și ROBOR. Randamentele titlurilor de stat pot coborî, iar bursa de la București poate primi bine vestea. Pentru piețele globale efectul e practic zero.",
+    "learn_ro": "Compară dobânda de la depozit sau de la titlurile de stat cu inflația. Dacă inflația e mai mare, banii tăi pierd din valoare, chiar dacă suma din cont crește."
+  },
+  {
+    "key": "opec_meeting",
+    "match": [
+      "\\bopec\\b"
+    ],
+    "currency": "ALL",
+    "importance": 2,
+    "name_ro": "Ședința OPEC+",
+    "what_ro": "Țările exportatoare de petrol din OPEC și aliații lor (OPEC+) decid cât petrol produc. Nu are prognoză numerică: aici „peste” înseamnă o reducere a producției (sau una mai mare decât se aștepta), iar „sub” o creștere a producției.",
+    "why_ro": "OPEC+ produce o parte mare din petrolul lumii. Decizia mișcă prețul petrolului, iar acesta influențează inflația, companiile din energie și transporturile.",
+    "above_ro": "Reducere de producție (sau mai mare decât se aștepta): petrolul urcă de obicei. Acțiunile petroliere urcă, iar companiile aeriene și de transport pot scădea. Petrolul mai scump poate alimenta inflația, ceea ce e rău pentru obligațiuni și pentru acțiunile de tehnologie.",
+    "below_ro": "Creștere de producție: petrolul scade de obicei. Acțiunile petroliere pot scădea, iar companiile aeriene și consumatorii câștigă. Petrolul mai ieftin ajută la scăderea inflației.",
+    "learn_ro": "Deciziile OPEC+ sunt adesea anticipate prin zvonuri înainte de ședință. Dacă petrolul a urcat deja mult, reacția la anunț poate fi mică sau chiar inversă."
+  },
+  {
+    "key": "central_bank_speech",
+    "match": [
+      "\\b(boe|boj|rba|rbnz|boc|snb|ecb|pboc|buba|bundesbank|mpc)\\b.*\\b(speaks|testifies|press conference)\\b",
+      "\\bgov\\b.*\\bspeaks\\b",
+      "\\b(minutes|meeting accounts|summary of opinions)\\b"
+    ],
+    "currency": "ALL",
+    "importance": 2,
+    "name_ro": "Discurs sau conferință de presă a unei bănci centrale",
+    "what_ro": "Guvernatorul altei bănci centrale (de exemplu din Anglia, Japonia, Australia, Canada sau Elveția) vorbește public sau ține o conferință de presă. Tot aici intră minutele ședințelor. Nu are prognoză: „peste” înseamnă aici un ton dur (hawkish), iar „sub” un ton blând (dovish).",
+    "why_ro": "Indiciile despre dobânzile viitoare mișcă moneda țării respective, uneori mai mult decât decizia în sine.",
+    "above_ro": "Ton dur (inflația îngrijorează, dobânzile rămân sus sau cresc): moneda țării respective se întărește, iar bursa locală poate scădea. Pentru acțiunile americane, aur și Bitcoin efectul e de obicei mic.",
+    "below_ro": "Ton blând (deschidere spre dobânzi mai mici): moneda țării respective slăbește, iar bursa locală poate urca. Pentru acțiunile americane, aur și Bitcoin efectul e de obicei mic.",
+    "learn_ro": "Excepție importantă: Banca Japoniei. Un ton dur de acolo poate întări brusc yenul și poate provoca vânzări pe multe piețe."
+  },
+  {
+    "key": "cpi_other",
+    "match": [
+      "\\bcpi\\b",
+      "\\bhicp\\b",
+      "\\bconsumer price"
+    ],
+    "currency": "ALL",
+    "importance": 1,
+    "name_ro": "Inflația în altă țară",
+    "what_ro": "Indicele prețurilor de consum pentru o țară care nu are o explicație separată în aplicație. Arată cât s-au scumpit bunurile și serviciile acolo.",
+    "why_ro": "Banca centrală a țării respective decide dobânzile în funcție de inflație, iar dobânzile mișcă moneda.",
+    "above_ro": "Inflație peste așteptări: banca centrală poate ține dobânzile mai sus, deci moneda țării respective se întărește de obicei, iar bursa locală poate scădea. Pentru acțiunile americane, aur și Bitcoin efectul e de obicei mic, cu excepția economiilor mari, ca zona euro sau China.",
+    "below_ro": "Inflație sub așteptări: cresc șansele unor dobânzi mai mici, deci moneda țării respective slăbește de obicei, iar bursa locală poate urca. Pentru piețele globale efectul e de obicei mic.",
+    "learn_ro": "Verifică întâi ce monedă afectează evenimentul. Dacă nu ai nici acea monedă, nici acțiuni din acea țară, de obicei îl poți ignora."
+  },
+  {
+    "key": "jobs_other",
+    "match": [
+      "\\bemployment change\\b",
+      "\\bunemployment rate\\b",
+      "\\bclaimant count\\b",
+      "\\bjobless\\b"
+    ],
+    "currency": "ALL",
+    "importance": 1,
+    "name_ro": "Piața muncii în altă țară",
+    "what_ro": "Locuri de muncă noi, rata șomajului sau cererile de ajutor de șomaj într-o altă țară (de exemplu Canada, Australia sau Regatul Unit).",
+    "why_ro": "Piața muncii arată sănătatea economiei și influențează deciziile băncii centrale locale.",
+    "above_ro": "Atenție la sens. La șomaj, o cifră mai mare = piața muncii mai slabă, iar moneda țării respective slăbește de obicei. La locurile de muncă noi, o cifră mai mare = economie mai puternică, iar moneda se întărește de obicei. Pentru acțiunile americane, aur și Bitcoin efectul e de obicei mic.",
+    "below_ro": "La șomaj, o cifră mai mică = piața muncii mai puternică, iar moneda țării respective se întărește de obicei. La locurile de muncă noi, o cifră mai mică = economie mai slabă, iar moneda slăbește de obicei. Pentru piețele globale efectul e de obicei mic.",
+    "learn_ro": "Citește mereu numele indicatorului: la șomaj, „mai mare” e o veste rea; la locurile de muncă noi, e o veste bună."
+  },
+  {
+    "key": "gdp_other",
+    "match": [
+      "\\bgdp\\b"
+    ],
+    "currency": "ALL",
+    "importance": 1,
+    "name_ro": "Creșterea economică (PIB) în altă țară",
+    "what_ro": "Cât a crescut economia unei alte țări sau zone într-o lună sau într-un trimestru.",
+    "why_ro": "O economie puternică permite dobânzi mai mari și atrage investitori, deci susține moneda.",
+    "above_ro": "Creștere peste așteptări: moneda țării respective se întărește de obicei, iar bursa locală poate urca. Pentru acțiunile americane, aur și Bitcoin efectul e de obicei mic, cu excepția economiilor mari, ca zona euro.",
+    "below_ro": "Creștere sub așteptări: moneda țării respective slăbește de obicei, iar bursa locală poate scădea. Dacă e vorba de o economie mare, poate apăsa puțin și pe piețele globale.",
+    "learn_ro": "Prima estimare contează mai mult decât revizuirile. Două trimestre de scădere la rând sunt numite adesea recesiune tehnică."
+  },
+  {
+    "key": "retail_sales_other",
+    "match": [
+      "\\bretail sales\\b"
+    ],
+    "currency": "ALL",
+    "importance": 1,
+    "name_ro": "Vânzările cu amănuntul în altă țară",
+    "what_ro": "Cât au cheltuit consumatorii dintr-o altă țară în magazine și online, de obicei într-o lună.",
+    "why_ro": "Consumul arată cât de încrezători sunt oamenii și cât de sănătoasă e economia locală.",
+    "above_ro": "Vânzări peste așteptări: moneda țării respective se întărește de obicei, iar companiile locale de retail pot urca. Pentru acțiunile americane, aur și Bitcoin efectul e de obicei mic.",
+    "below_ro": "Vânzări sub așteptări: moneda țării respective slăbește de obicei. Pentru piețele globale efectul e de obicei mic.",
+    "learn_ro": "Datele lunare variază mult (vreme, sărbători, reduceri). Contează mai mult tendința pe câteva luni."
+  },
+  {
+    "key": "pmi_other",
+    "match": [
+      "\\bpmi\\b"
+    ],
+    "currency": "ALL",
+    "importance": 1,
+    "name_ro": "Indicii PMI în altă țară",
+    "what_ro": "Sondaje lunare printre managerii de achiziții din industrie sau servicii, într-o altă țară. Peste 50 înseamnă creștere, sub 50 contracție.",
+    "why_ro": "Sunt printre primele date despre economie în fiecare lună, deci semnale timpurii.",
+    "above_ro": "Activitate peste așteptări: moneda țării respective se întărește de obicei, iar bursa locală poate urca. Pentru acțiunile americane, aur și Bitcoin efectul e de obicei mic.",
+    "below_ro": "Activitate sub așteptări: moneda țării respective slăbește de obicei, iar bursa locală poate scădea. Pentru piețele globale efectul e de obicei mic.",
+    "learn_ro": "Uită-te dacă indicele trece peste sau sub pragul de 50: schimbarea de zonă contează mai mult decât o diferență mică față de prognoză."
+  },
+  {
+    "key": "trade_balance",
+    "match": [
+      "\\btrade balance\\b"
+    ],
+    "currency": "ALL",
+    "importance": 1,
+    "name_ro": "Balanța comercială",
+    "what_ro": "Diferența dintre exporturile și importurile unei țări într-o lună. O cifră negativă înseamnă deficit: țara importă mai mult decât exportă.",
+    "why_ro": "Exporturile mari înseamnă cerere pentru moneda țării. Cifrele contează și în discuțiile despre tarife și războaie comerciale.",
+    "above_ro": "Cifră peste așteptări = deficit mai mic sau excedent mai mare: moneda țării respective se poate întări ușor. Efectul e de obicei mic, iar pentru acțiunile americane, aur și Bitcoin aproape inexistent.",
+    "below_ro": "Cifră sub așteptări = deficit mai mare sau excedent mai mic: moneda țării respective poate slăbi ușor. Efectul e de obicei mic.",
+    "learn_ro": "La China, balanța comercială e urmărită mai atent: arată cererea globală pentru produsele chinezești și poate influența tensiunile comerciale."
+  }
+]

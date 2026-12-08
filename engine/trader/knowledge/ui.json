@@ -1,0 +1,49 @@
+{
+  "verdicts": {
+    "CUMPĂRĂ": "Semnalele care au funcționat în trecut pe acest instrument sunt majoritar pozitive, iar ținta e suficient de departe față de stop. Nu e o garanție: cumpără doar cu planul complet (intrare, stop, ținte) și cu mărimea calculată pentru riscul tău.",
+    "AȘTEAPTĂ": "Semnalele sunt amestecate sau prea slabe, ori prețul e prea aproape de o rezistență. Nu cumpăra acum: urmărește instrumentul și revino când se clarifică. Dacă îl ai deja, urmează acțiunea din „Pozițiile mele”.",
+    "VINDE": "Semnalele care au funcționat în trecut pe acest instrument sunt majoritar negative. Dacă o ai, ieși sau strânge stop-ul; nu o cumpăra acum. Pariul pe scădere (short) nu e recomandat la început.",
+    "FĂRĂ ANALIZĂ": "Nu există destul istoric de prețuri sau datele lipsesc, așa că semnalele nu pot fi verificate. Poți vedea graficul, dar aplicația nu dă un verdict; nu cumpăra pe baza lui."
+  },
+  "confidence": {
+    "ridicată": "Cel puțin trei familii diferite de semnale (de exemplu trend, momentum și volum) spun același lucru, iar măcar un semnal e „credibil”. E cel mai bun caz, dar tot nu e o garanție.",
+    "medie": "Două familii diferite de semnale sunt de acord. Merită luat în seamă, dar verifică și contextul: trendul săptămânal, știrile și evenimentele economice.",
+    "scăzută": "O singură familie de semnale susține verdictul. Tratează-l ca pe o idee de urmărit, nu ca pe o decizie."
+  },
+  "labels": {
+    "credibil": "Semnalul a apărut de destule ori în trecut, iar prețul a mers în direcția lui clar mai des decât într-o zi oarecare. E puțin probabil să fie noroc, așa că semnalul contează cel mai mult în scor.",
+    "slab": "Există un avantaj în trecut, dar dovezile sunt modeste: puține cazuri sau o diferență mică. Contează pe jumătate în scor.",
+    "zgomot": "Rezultatele din trecut nu se deosebesc de întâmplare. Semnalul e afișat, dar aproape că nu contează în scor."
+  },
+  "moods": {
+    "LINIȘTE": "Indicii bursieri principali sunt pe trend ascendent, iar indicele fricii (VIX) e scăzut. Condiții normale: urmează planul obișnuit.",
+    "PRUDENȚĂ": "Piața e nehotărâtă sau azi urmează un eveniment economic important. Fii selectiv: mai puține poziții noi, stop-uri respectate și fără intrări chiar înaintea anunțului.",
+    "PERICOL": "Bursele scad puternic sau frica e mare (VIX ridicat sau în salt). Cumpărările noi sunt riscante, iar aplicația le penalizează. Protejează pozițiile existente și ai răbdare."
+  },
+  "risk_flags": {
+    "earnings": "Compania își publică în curând rezultatele financiare. În ziua aceea prețul poate sări mult, în orice direcție, chiar peste stop. Mulți traderi evită să intre chiar înainte.",
+    "macro": "Azi sau mâine are loc un eveniment economic important pentru moneda acestui instrument, de exemplu datele de inflație sau o decizie de dobândă. Prețul poate face mișcări bruște; poți aștepta să treacă.",
+    "volatil": "Instrumentul se mișcă mult de la o zi la alta. Stop-ul trebuie pus mai departe, deci poziția trebuie să fie mai mică pentru același risc.",
+    "news": "Au apărut știri negative în ultimele două zile. Citește-le înainte să decizi: uneori prețul continuă să scadă câteva zile.",
+    "illiquid": "Se tranzacționează puțin: diferența dintre prețul de cumpărare și cel de vânzare poate fi mare, iar ieșirea la prețul dorit poate fi grea. Aplicația nu îl recomandă.",
+    "not_tradable": "E afișat doar pentru context, de exemplu un indice bursier sau VIX. Nu îl poți cumpăra direct; caută un ETF care îl urmărește.",
+    "rr": "Prețul e prea aproape de o rezistență: câștigul posibil până la prima țintă e prea mic față de risc. Așteaptă o ieșire clară peste rezistență sau o coborâre spre suport."
+  },
+  "position_actions": {
+    "PĂSTREAZĂ": "Nimic important nu s-a schimbat. Lasă poziția să lucreze și păstrează stop-ul din plan.",
+    "MUTĂ STOP-UL": "Prețul a urcat destul cât să poți ridica stop-ul la nivelul indicat. Așa protejezi o parte din câștig. Stop-ul se mută doar în sus, niciodată în jos.",
+    "IA PROFIT PARȚIAL": "Prețul a atins prima țintă. Vinde o parte din poziție, de exemplu jumătate, și mută stop-ul la prețul de intrare, ca restul să nu mai poată ajunge pe pierdere.",
+    "IEȘI": "Prețul a atins stop-ul sau semnalele s-au întors clar în jos. Vinde poziția conform planului, fără să aștepți o revenire. O pierdere mică, acceptată la timp, face parte din plan."
+  },
+  "onboarding": [
+    "Deschide zilnic ecranul „Azi”: vezi starea pieței (LINIȘTE, PRUDENȚĂ sau PERICOL) și evenimentele importante ale zilei.",
+    "Verifică „Pozițiile mele” și urmează acțiunea afișată pentru fiecare: păstrează, mută stop-ul, ia profit parțial sau ieși.",
+    "Uită-te la ideile de cumpărare din „Top”. Deschide instrumentul și citește motivele, statistica și planul.",
+    "Înainte să cumperi, verifică riscurile: rezultate financiare în curând, evenimente economice, știri negative.",
+    "Folosește calculatorul de poziție, ca să nu riști mai mult decât procentul ales din cont pe o tranzacție.",
+    "În XTB, pune stop-loss-ul chiar în momentul în care cumperi, la nivelul din plan.",
+    "Adaugă poziția în aplicație, ca să primești sfaturi și alerte pentru ea.",
+    "O dată pe săptămână, uită-te la „Scor” și citește o lecție din „Învață”."
+  ],
+  "disclaimer": "Analiză automată, cu scop educațional. Nu este consultanță financiară autorizată. Deciziile și riscul îți aparțin."
+}

@@ -1,0 +1,350 @@
+[
+  {
+    "term": "Activ de refugiu",
+    "def_ro": "Un activ spre care fug investitorii când e frică pe piață: de obicei aurul, dolarul american, francul elvețian, yenul și obligațiunile de stat americane."
+  },
+  {
+    "term": "Acțiune",
+    "def_ro": "O parte din proprietatea unei companii. Dacă firma crește și face profit, acțiunea poate valora mai mult și poate aduce dividende."
+  },
+  {
+    "term": "Acțiune fracționată",
+    "def_ro": "O bucată dintr-o acțiune. La XTB poți cumpăra, de exemplu, o zecime dintr-o acțiune scumpă, ca să respecți exact mărimea poziției calculată de aplicație."
+  },
+  {
+    "term": "After-hours",
+    "def_ro": "Tranzacționarea de după închiderea bursei americane, care închide de obicei la 23:00, ora României. Volumul e mic, iar prețul poate sări mult, mai ales după rezultate financiare."
+  },
+  {
+    "term": "Backtest",
+    "def_ro": "Testarea unei reguli de tranzacționare pe date din trecut, ca să vezi cum s-ar fi comportat. Aplicația face asta pentru fiecare semnal. Rezultatele trecute nu garantează viitorul."
+  },
+  {
+    "term": "BCE (Banca Centrală Europeană)",
+    "def_ro": "Banca centrală a zonei euro. Stabilește dobânzile pentru euro și influențează cursul EUR/USD, bursele europene și creditele din zona euro."
+  },
+  {
+    "term": "Bid/ask",
+    "def_ro": "Bid este cel mai bun preț la care cineva vrea să cumpere acum; ask este cel mai bun preț la care cineva vrea să vândă. Tu cumperi la ask și vinzi la bid."
+  },
+  {
+    "term": "BNR (Banca Națională a României)",
+    "def_ro": "Banca centrală a României. Stabilește dobânda de politică monetară, care influențează ROBOR-ul, creditele, depozitele și cursul leului."
+  },
+  {
+    "term": "Breakeven",
+    "def_ro": "Prețul la care nu câștigi și nu pierzi. Când muți stop-ul la breakeven, adică la prețul de intrare, tranzacția nu mai poate deveni o pierdere, cu excepția unui gap."
+  },
+  {
+    "term": "Breakout",
+    "def_ro": "Ieșirea prețului peste o rezistență sau sub un suport, de obicei cu volum mare. Poate porni o mișcare nouă."
+  },
+  {
+    "term": "Bull / bear",
+    "def_ro": "Piață „bull” înseamnă piață pe creștere, cu optimism. Piață „bear” înseamnă piață pe scădere, cu pesimism. Aceleași cuvinte îi descriu și pe cei care mizează pe creștere sau pe scădere."
+  },
+  {
+    "term": "Capitalizare",
+    "def_ro": "Valoarea totală a unei companii pe bursă: prețul acțiunii înmulțit cu numărul de acțiuni. Companiile mari sunt de obicei mai stabile decât cele mici."
+  },
+  {
+    "term": "CFD",
+    "def_ro": "Contract pe diferență: câștigi sau pierzi din mișcarea prețului fără să deții activul, de obicei cu levier. Avertismentele obligatorii ale brokerilor arată că majoritatea conturilor de retail pierd bani pe CFD-uri. Aplicația recomandă acțiuni și ETF-uri reale, fără levier."
+  },
+  {
+    "term": "Comision",
+    "def_ro": "Costul plătit brokerului pentru o tranzacție. Verifică tabelul de comisioane XTB: pot exista comisioane peste un anumit volum lunar și pentru conversia valutară."
+  },
+  {
+    "term": "Confirmare",
+    "def_ro": "Un semn în plus că un semnal e valabil, de exemplu închiderea zilei următoare peste maximul unei formațiuni sau volum mare la ieșirea peste o rezistență. Fără confirmare, multe semnale eșuează."
+  },
+  {
+    "term": "Consolidare",
+    "def_ro": "O perioadă în care prețul se mișcă lateral, între un suport și o rezistență. Piața „se odihnește” înainte de următoarea mișcare."
+  },
+  {
+    "term": "Cont demo",
+    "def_ro": "Un cont cu bani virtuali, oferit de broker, în care exersezi fără risc. E util ca să înveți platforma XTB înainte să folosești bani reali."
+  },
+  {
+    "term": "Conversie valutară",
+    "def_ro": "Schimbul automat de monedă când cumperi un activ în altă monedă decât cea a contului, de exemplu acțiuni în dolari dintr-un cont în lei sau euro. Brokerul percepe de obicei un comision pentru conversie."
+  },
+  {
+    "term": "Corp (al lumânării)",
+    "def_ro": "Partea groasă a lumânării, între prețul de deschidere și cel de închidere. Un corp mare arată o mișcare hotărâtă; unul mic arată ezitare."
+  },
+  {
+    "term": "Day trading",
+    "def_ro": "Stilul în care deschizi și închizi tranzacțiile în aceeași zi. Cere timp, disciplină și costuri mici. Aplicația e făcută pentru swing trading, nu pentru day trading."
+  },
+  {
+    "term": "Declarația unică",
+    "def_ro": "Formularul anual depus la ANAF în care declari veniturile pentru care nu s-a reținut impozitul. Aici intră, de exemplu, câștigurile prin brokeri care nu rețin impozitul în România. Termenul e de regulă 25 mai al anului următor; verifică regulile actuale pe site-ul ANAF sau cu un contabil."
+  },
+  {
+    "term": "Dimensiunea poziției",
+    "def_ro": "Câte acțiuni cumperi. Se calculează din suma pe care accepți s-o pierzi, împărțită la distanța dintre intrare și stop. Aplicația o calculează pentru tine."
+  },
+  {
+    "term": "Divergență",
+    "def_ro": "Situația în care prețul și un indicator, de exemplu RSI, merg în direcții diferite. Dacă prețul face un minim mai jos, dar RSI un minim mai sus, vânzătorii pot slăbi."
+  },
+  {
+    "term": "Diversificare",
+    "def_ro": "Împărțirea banilor pe mai multe instrumente, sectoare sau țări, ca o singură pierdere să nu-ți afecteze mult contul."
+  },
+  {
+    "term": "Dividend",
+    "def_ro": "O parte din profit pe care compania o plătește acționarilor, de obicei în bani. Nu toate companiile plătesc dividende."
+  },
+  {
+    "term": "Dobândă de politică monetară",
+    "def_ro": "Dobânda de referință stabilită de banca centrală (Fed, BCE, BNR). Când crește, creditele se scumpesc și economia încetinește; când scade, banii devin mai ieftini."
+  },
+  {
+    "term": "Dovish (blând)",
+    "def_ro": "Tonul „blând” al unei bănci centrale: e înclinată să scadă dobânzile sau să nu le crească. De obicei e bine pentru acțiuni și aur și slăbește moneda țării."
+  },
+  {
+    "term": "Drawdown",
+    "def_ro": "Scăderea contului de la cel mai înalt nivel până la cel mai de jos, înainte de un nou maxim. Arată cât de grea a fost cea mai proastă perioadă."
+  },
+  {
+    "term": "EPS (profit pe acțiune)",
+    "def_ro": "Profitul net al companiei împărțit la numărul de acțiuni. La rezultate, piața compară EPS-ul raportat cu estimările analiștilor."
+  },
+  {
+    "term": "ETC",
+    "def_ro": "Exchange Traded Commodity: un titlu listat la bursă care urmărește prețul unei mărfuri, de exemplu aurul. Îl cumperi ca pe o acțiune."
+  },
+  {
+    "term": "ETF",
+    "def_ro": "Un fond tranzacționat la bursă, care cumpără un coș de acțiuni sau obligațiuni, de exemplu tot indicele S&P 500. Îl cumperi ca pe o acțiune și obții diversificare dintr-o singură tranzacție."
+  },
+  {
+    "term": "Ex-dividend (data)",
+    "def_ro": "Prima zi în care cine cumpără acțiunea nu mai primește dividendul următor. În acea zi, prețul scade de obicei cu aproximativ valoarea dividendului."
+  },
+  {
+    "term": "Expectanță (speranță matematică)",
+    "def_ro": "Câștigul mediu pe tranzacție, pe termen lung, ținând cont și de pierderi. O strategie cu expectanță pozitivă poate câștiga chiar dacă pierde des. Se măsoară adesea în R."
+  },
+  {
+    "term": "Fals breakout",
+    "def_ro": "O ieșire peste rezistență sau sub suport care nu ține: prețul revine repede în interval. Prinde mulți cumpărători grăbiți; de aceea se așteaptă confirmarea la închidere."
+  },
+  {
+    "term": "Fed (Rezerva Federală)",
+    "def_ro": "Banca centrală a SUA. Deciziile ei despre dobânzi mișcă dolarul, bursele din toată lumea, aurul și Bitcoin."
+  },
+  {
+    "term": "Fitil (umbră)",
+    "def_ro": "Linia subțire de deasupra sau de sub corpul lumânării. Arată până unde a ajuns prețul în acea perioadă, fără să rămână acolo la închidere."
+  },
+  {
+    "term": "Gap",
+    "def_ro": "Un spațiu gol pe grafic: prețul se deschide mult peste sau sub închiderea anterioară, de exemplu după rezultate financiare sau știri apărute peste noapte. Un gap poate sări peste stop-ul tău."
+  },
+  {
+    "term": "Hawkish (dur)",
+    "def_ro": "Tonul „dur” al unei bănci centrale: e înclinată să crească dobânzile sau să le țină sus. De obicei întărește moneda țării și apasă pe acțiuni și aur."
+  },
+  {
+    "term": "Indice bursier",
+    "def_ro": "Un număr care arată evoluția unui grup de acțiuni, de exemplu S&P 500 (500 de companii mari din SUA) sau BET (companii mari de la București). Nu se cumpără direct, ci prin ETF-uri."
+  },
+  {
+    "term": "Inflație",
+    "def_ro": "Creșterea generală a prețurilor. Inflația mare împinge băncile centrale să crească dobânzile, iar asta apasă de obicei pe acțiuni."
+  },
+  {
+    "term": "Interval de timp (timeframe)",
+    "def_ro": "Perioada acoperită de o lumânare: o săptămână (1S), o zi (1Z), o oră (1H) sau 15 minute. Aplicația analizează pe lumânări zilnice, cu trendul săptămânal drept context."
+  },
+  {
+    "term": "Jurnal de tranzacționare",
+    "def_ro": "Notițele tale despre fiecare tranzacție: de ce ai intrat, ce ai simțit, cum s-a terminat. Dacă îl recitești, nu mai repeți aceleași greșeli."
+  },
+  {
+    "term": "Levier",
+    "def_ro": "Un împrumut de la broker care îți mărește expunerea: cu levier 1:5, 100 de lei mișcă o poziție de 500 de lei. Mărește și câștigurile, și pierderile. Nu e recomandat la început."
+  },
+  {
+    "term": "Lichiditate",
+    "def_ro": "Cât de ușor poți cumpăra sau vinde fără să miști prețul. Instrumentele lichide au volum mare și spread mic; cele nelichide pot fi greu de vândut la prețul dorit."
+  },
+  {
+    "term": "Long",
+    "def_ro": "Poziție de cumpărare: câștigi dacă prețul crește. Aplicația recomandă doar poziții long."
+  },
+  {
+    "term": "Lumânare japoneză",
+    "def_ro": "Felul de a desena prețul pe o perioadă: deschidere, maxim, minim și închidere. Lumânarea e verde (de creștere) dacă închiderea e peste deschidere și roșie (de scădere) dacă e sub."
+  },
+  {
+    "term": "Marjă",
+    "def_ro": "Banii blocați de broker ca garanție când tranzacționezi cu levier, de exemplu pe CFD-uri. Dacă pierderile cresc, poziția poate fi închisă automat."
+  },
+  {
+    "term": "Media mobilă",
+    "def_ro": "Prețul mediu din ultimele zile, recalculat zilnic, de exemplu media de 50 sau de 200 de zile. Netezește zgomotul și arată direcția trendului."
+  },
+  {
+    "term": "Mișcare măsurată",
+    "def_ro": "Un mod de a estima ținta după o figură grafică: înălțimea figurii se adaugă la punctul de ieșire. E o estimare, nu o promisiune."
+  },
+  {
+    "term": "Obligațiune",
+    "def_ro": "Un împrumut pe care îl dai unui stat sau unei companii, în schimbul unei dobânzi. Când dobânzile din piață cresc, prețul obligațiunilor existente scade."
+  },
+  {
+    "term": "Ordin la piață",
+    "def_ro": "Ordin executat imediat, la cel mai bun preț disponibil. E rapid, dar prețul obținut poate fi puțin diferit de cel afișat (slippage)."
+  },
+  {
+    "term": "Ordin limită",
+    "def_ro": "Ordin executat doar la prețul ales de tine sau la unul mai bun. Ai control asupra prețului, dar ordinul poate să nu se execute."
+  },
+  {
+    "term": "P/E (preț/profit)",
+    "def_ro": "Prețul acțiunii împărțit la profitul anual pe acțiune. Un P/E de 20 înseamnă că plătești de 20 de ori profitul anual al companiei. Un P/E mare înseamnă așteptări mari."
+  },
+  {
+    "term": "Paper trading",
+    "def_ro": "Tranzacții simulate, fără bani reali, ca să testezi o strategie. Aplicația ține un astfel de jurnal pentru recomandările ei, în ecranul „Scor”."
+  },
+  {
+    "term": "Plan de tranzacționare",
+    "def_ro": "Regulile stabilite înainte de intrare: de ce intri, unde pui stop-ul, unde sunt țintele și cât riști. Fără plan, emoțiile iau deciziile."
+  },
+  {
+    "term": "Pre-market",
+    "def_ro": "Tranzacționarea de dinainte de deschiderea bursei americane, care se deschide de obicei la 16:30, ora României. Volumul e mic, iar prețurile pot fi înșelătoare."
+  },
+  {
+    "term": "Pullback",
+    "def_ro": "O scădere temporară într-un trend ascendent, înainte ca prețul să urce din nou. Adesea e un moment mai bun de intrare decât după un salt."
+  },
+  {
+    "term": "Punct de bază",
+    "def_ro": "O sutime dintr-un procent. Când Fed crește dobânda cu 25 de puncte de bază, o crește cu 0,25%."
+  },
+  {
+    "term": "R (unitate de risc)",
+    "def_ro": "Suma pe care o riști într-o tranzacție: distanța de la intrare la stop, înmulțită cu numărul de acțiuni. Un câștig de 2R înseamnă de două ori suma riscată."
+  },
+  {
+    "term": "Randament",
+    "def_ro": "Câștigul unei investiții raportat la suma investită. La obligațiuni, randamentul e dobânda anuală efectivă; când randamentele urcă, acțiunile de creștere au adesea de suferit."
+  },
+  {
+    "term": "Raport risc/câștig",
+    "def_ro": "Cât riști până la stop față de cât poți câștiga până la țintă. De exemplu, 1:2 înseamnă că ținta e de două ori mai departe decât stop-ul: riști 1 ca să câștigi 2. Aplicația cere un raport suficient de bun înainte de a spune CUMPĂRĂ."
+  },
+  {
+    "term": "Recesiune",
+    "def_ro": "O perioadă în care economia se micșorează, de obicei cel puțin două trimestre la rând. Profiturile scad, iar bursele scad adesea înainte și în timpul ei."
+  },
+  {
+    "term": "Rezistență",
+    "def_ro": "O zonă de preț unde creșterile s-au oprit de mai multe ori, pentru că acolo apar vânzători. Dacă prețul trece clar peste ea, zona poate deveni suport."
+  },
+  {
+    "term": "Risk-off",
+    "def_ro": "Starea pieței în care investitorii fug de risc: acțiunile și criptomonedele scad, iar aurul, dolarul și obligațiunile de stat urcă."
+  },
+  {
+    "term": "Risk-on",
+    "def_ro": "Starea pieței în care investitorii acceptă riscul ca să câștige mai mult: acțiunile, mai ales cele de tehnologie, și criptomonedele urcă, iar activele de refugiu stagnează sau scad."
+  },
+  {
+    "term": "ROBOR",
+    "def_ro": "Dobânda la care băncile din România se împrumută între ele în lei. Influențează ratele la credite și depinde mult de dobânda BNR."
+  },
+  {
+    "term": "Scalping",
+    "def_ro": "Un stil foarte rapid: multe tranzacții pe zi, ținute câteva secunde sau minute, pentru câștiguri mici. Costurile și stresul sunt mari; nu e potrivit pentru începători."
+  },
+  {
+    "term": "Semnal fals",
+    "def_ro": "Un semnal care pare bun, dar nu e urmat de mișcarea așteptată. Toți indicatorii dau și semnale false; de aceea contează statistica și stop-ul."
+  },
+  {
+    "term": "Sesiune de tranzacționare",
+    "def_ro": "Intervalul în care o bursă e deschisă. Bursa de la București și cele europene se deschid dimineața, iar cea americană după-amiaza, ora României."
+  },
+  {
+    "term": "Sezonul de raportări",
+    "def_ro": "Perioada de câteva săptămâni de după fiecare trimestru, în care companiile își publică rezultatele. Atunci mișcările mari de preț sunt mai frecvente."
+  },
+  {
+    "term": "Short",
+    "def_ro": "Poziție care câștigă dacă prețul scade (vânzare în lipsă). Pierderea posibilă nu are limită. Aplicația nu recomandă short la început."
+  },
+  {
+    "term": "Slippage",
+    "def_ro": "Diferența dintre prețul la care voiai să tranzacționezi și cel obținut efectiv. Apare la mișcări rapide, la gap-uri și la instrumentele cu volum mic."
+  },
+  {
+    "term": "Spread",
+    "def_ro": "Diferența dintre prețul la care poți cumpăra (ask) și cel la care poți vinde (bid). E un cost ascuns: cu cât e mai mare, cu atât pornești mai în pierdere."
+  },
+  {
+    "term": "Stop-loss",
+    "def_ro": "Ordin care închide automat poziția dacă prețul ajunge la un nivel ales, ca să limiteze pierderea. Pune-l chiar când intri și nu-l muta mai jos."
+  },
+  {
+    "term": "Suport",
+    "def_ro": "O zonă de preț unde scăderile s-au oprit de mai multe ori, pentru că acolo apar cumpărători. Dacă prețul cade clar sub ea, zona poate deveni rezistență."
+  },
+  {
+    "term": "Supracumpărat",
+    "def_ro": "Prețul a urcat mult și repede, iar un oscilator o arată, de exemplu RSI peste 70. Nu înseamnă că va scădea imediat: în trendurile puternice, prețul poate rămâne supracumpărat mult timp."
+  },
+  {
+    "term": "Supravândut",
+    "def_ro": "Prețul a scăzut mult și repede, de exemplu RSI sub 30. Poate urma o revenire, dar nu e singur un semnal de cumpărare: în scăderile puternice, prețul poate rămâne supravândut mult timp."
+  },
+  {
+    "term": "Swap/overnight",
+    "def_ro": "Costul zilnic (rar, un câștig) pentru ținerea peste noapte a unei poziții cu levier, de exemplu pe CFD-uri. La acțiunile și ETF-urile reale, cumpărate fără levier, nu există swap."
+  },
+  {
+    "term": "Swing trading",
+    "def_ro": "Stilul în care ții o poziție câteva zile sau săptămâni, ca să prinzi o mișcare a prețului. Se bazează pe lumânări zilnice; e stilul pentru care e făcută aplicația."
+  },
+  {
+    "term": "Take-profit",
+    "def_ro": "Ordin care închide automat poziția când prețul ajunge la ținta ta de câștig."
+  },
+  {
+    "term": "Ticker (simbol)",
+    "def_ro": "Codul scurt al unui instrument pe bursă, de exemplu AAPL pentru Apple sau TLV pentru Banca Transilvania."
+  },
+  {
+    "term": "Trailing stop",
+    "def_ro": "Un stop-loss care urcă odată cu prețul, păstrând o distanță, dar nu coboară niciodată. Protejează câștigul acumulat."
+  },
+  {
+    "term": "Trend",
+    "def_ro": "Direcția generală a prețului: ascendent (maxime și minime tot mai sus), descendent (tot mai jos) sau lateral. Tranzacțiile în direcția trendului au de obicei șanse mai bune."
+  },
+  {
+    "term": "VIX (indicele fricii)",
+    "def_ro": "Un indice care măsoară cât de mari se așteaptă să fie mișcările bursei americane. Când VIX urcă brusc, investitorii se tem; aplicația îl folosește pentru starea pieței."
+  },
+  {
+    "term": "Volatilitate",
+    "def_ro": "Cât de mult și de repede se mișcă prețul. Volatilitatea mare înseamnă câștiguri și pierderi posibile mai mari; aplicația o măsoară cu ATR."
+  },
+  {
+    "term": "Volum",
+    "def_ro": "Câte acțiuni sau contracte s-au tranzacționat într-o perioadă. O mișcare cu volum mare e de obicei mai credibilă decât una cu volum mic."
+  },
+  {
+    "term": "Win rate (rata de câștig)",
+    "def_ro": "Procentul tranzacțiilor încheiate pe plus. Singur nu spune tot: contează și cât câștigi față de cât pierzi (vezi expectanța)."
+  }
+]

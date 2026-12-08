@@ -1,0 +1,414 @@
+{
+  "ema20_50_up": {
+    "explain_ro": "EMA 20 a trecut peste EMA 50: media pe termen scurt a depășit-o pe cea pe termen mediu. Arată că trendul pe termen scurt se întoarce în sus. E mai credibil când prețul e și peste EMA 200.",
+    "family": "trend"
+  },
+  "ema20_50_dn": {
+    "explain_ro": "EMA 20 a trecut sub EMA 50: trendul pe termen scurt slăbește. Dacă ai acțiunea, verifică stop-ul. Nu cumpăra acum fără alte confirmări.",
+    "family": "trend"
+  },
+  "ema200_up": {
+    "explain_ro": "Prețul a închis peste media de 200 de zile, reperul pe termen lung urmărit de mulți investitori. Poate fi începutul unui trend ascendent. Atenție: prețul revine adesea sub medie de câteva ori înainte să rămână deasupra ei.",
+    "family": "trend"
+  },
+  "ema200_dn": {
+    "explain_ro": "Prețul a închis sub media de 200 de zile. Mulți investitori văd asta ca intrarea într-o fază slabă. Dacă ai acțiunea, strânge stop-ul și nu cumpăra acum.",
+    "family": "trend"
+  },
+  "golden_cross": {
+    "explain_ro": "Media de 50 de zile (SMA 50) a trecut peste media de 200 de zile (SMA 200). E un semnal clasic de trend ascendent pe termen lung. Vine însă cu întârziere, după ce prețul a urcat deja.",
+    "family": "trend"
+  },
+  "death_cross": {
+    "explain_ro": "Media de 50 de zile (SMA 50) a trecut sub media de 200 de zile (SMA 200). E un semnal clasic de slăbiciune pe termen lung. Vine cu întârziere și uneori apare chiar aproape de un minim.",
+    "family": "trend"
+  },
+  "macd_up": {
+    "explain_ro": "MACD a trecut peste linia de semnal: impulsul se întoarce în sus. Semnalul e mai bun când apare în direcția trendului mare. Pe piețele laterale dă des semnale false.",
+    "family": "trend"
+  },
+  "macd_dn": {
+    "explain_ro": "MACD a trecut sub linia de semnal: impulsul slăbește. Dacă ai acțiunea, urmărește stop-ul. Nu e un moment bun pentru cumpărări noi.",
+    "family": "trend"
+  },
+  "macd_zero_up": {
+    "explain_ro": "MACD a trecut peste zero: media pe 12 zile a depășit media pe 26 de zile. Trendul pe termen mediu devine ascendent. E un semnal mai lent, dar mai stabil decât trecerea peste linia de semnal.",
+    "family": "trend"
+  },
+  "macd_zero_dn": {
+    "explain_ro": "MACD a trecut sub zero: media pe 12 zile a coborât sub media pe 26 de zile. Trendul pe termen mediu devine descendent. Dacă ai acțiunea, strânge stop-ul.",
+    "family": "trend"
+  },
+  "adx_up": {
+    "explain_ro": "ADX a trecut peste 25, iar +DI e peste −DI: a început un trend puternic în sus. Semnalele de trend merg de obicei mai bine în astfel de perioade. Prețul poate totuși să revină temporar.",
+    "family": "trend"
+  },
+  "adx_dn": {
+    "explain_ro": "ADX a trecut peste 25, iar −DI e peste +DI: a început un trend puternic în jos. Nu cumpăra contra unui astfel de trend. Dacă ai acțiunea, verifică stop-ul.",
+    "family": "trend"
+  },
+  "psar_up": {
+    "explain_ro": "Parabolic SAR s-a întors în sus: punctele au trecut sub preț. Trendul pe termen scurt devine ascendent. Pe piețele laterale, astfel de întoarceri sunt dese și adesea false.",
+    "family": "trend"
+  },
+  "psar_dn": {
+    "explain_ro": "Parabolic SAR s-a întors în jos: punctele au trecut deasupra prețului. Trendul pe termen scurt devine descendent. Dacă ai acțiunea, e un semn să strângi stop-ul.",
+    "family": "trend"
+  },
+  "supertrend_up": {
+    "explain_ro": "SuperTrend a devenit pozitiv: prețul a închis peste linia SuperTrend (10, 3). Trendul se întoarce în sus. Linia de sub preț poate servi drept nivel pentru stop.",
+    "family": "trend"
+  },
+  "supertrend_dn": {
+    "explain_ro": "SuperTrend a devenit negativ: prețul a închis sub linie. Trendul se întoarce în jos. Dacă ai acțiunea, strânge stop-ul sau ieși conform planului.",
+    "family": "trend"
+  },
+  "ichimoku_up": {
+    "explain_ro": "Prețul a închis peste norul Ichimoku. Asta arată de obicei trecerea într-un trend ascendent. Norul de dedesubt poate funcționa ca suport la reveniri.",
+    "family": "trend"
+  },
+  "ichimoku_dn": {
+    "explain_ro": "Prețul a închis sub norul Ichimoku. Asta arată de obicei trecerea într-un trend descendent. Nu cumpăra acum: norul de deasupra poate opri revenirile.",
+    "family": "trend"
+  },
+  "tk_up": {
+    "explain_ro": "Tenkan (linia rapidă) a trecut peste Kijun (linia lentă) în Ichimoku. Impulsul pe termen scurt se întoarce în sus. Semnalul e mai puternic când prețul e deasupra norului.",
+    "family": "trend"
+  },
+  "tk_dn": {
+    "explain_ro": "Tenkan (linia rapidă) a trecut sub Kijun (linia lentă) în Ichimoku. Impulsul pe termen scurt slăbește. Dacă prețul e și sub nor, semnalul e mai serios.",
+    "family": "trend"
+  },
+  "aroon_up": {
+    "explain_ro": "Aroon Up a trecut peste Aroon Down: maximele recente sunt mai noi decât minimele. Noile maxime încep să domine, iar trendul se poate întoarce în sus. Caută confirmare în alte semnale.",
+    "family": "trend"
+  },
+  "aroon_dn": {
+    "explain_ro": "Aroon Down a trecut peste Aroon Up: minimele recente sunt mai noi decât maximele. Noile minime domină, semn de slăbiciune. Nu cumpăra acum fără alte confirmări.",
+    "family": "trend"
+  },
+  "vortex_up": {
+    "explain_ro": "Linia VI+ a trecut peste VI−: forța mișcărilor în sus o depășește pe cea a mișcărilor în jos. Trendul se poate întoarce în sus. Pe piețele laterale, astfel de încrucișări sunt dese.",
+    "family": "trend"
+  },
+  "vortex_dn": {
+    "explain_ro": "Linia VI− a trecut peste VI+: mișcările în jos devin mai puternice. Trendul se poate întoarce în jos. Dacă ai acțiunea, urmărește stop-ul.",
+    "family": "trend"
+  },
+  "rsi_os_exit": {
+    "explain_ro": "RSI a urcat înapoi peste 30 și a ieșit din zona de supravânzare. Scăderea și-a pierdut forța, iar cumpărătorii revin. Într-un trend descendent puternic, revenirea poate fi doar temporară.",
+    "family": "momentum"
+  },
+  "rsi_ob_exit": {
+    "explain_ro": "RSI a coborât sub 70 și a ieșit din zona de supracumpărare. Creșterea rapidă obosește și poate urma o pauză sau o corecție. Dacă ai acțiunea, poți strânge stop-ul; nu cumpăra acum.",
+    "family": "momentum"
+  },
+  "rsi_50_up": {
+    "explain_ro": "RSI a trecut peste 50, linia de mijloc. Câștigurile medii din ultimele 14 zile le depășesc acum pe pierderi, deci impulsul devine pozitiv. E mai ales o confirmare, nu un motiv suficient pentru intrare.",
+    "family": "momentum"
+  },
+  "rsi_50_dn": {
+    "explain_ro": "RSI a coborât sub 50: pierderile medii din ultimele 14 zile le depășesc acum pe câștiguri. Impulsul devine negativ. Dacă ai acțiunea, fii atent la stop.",
+    "family": "momentum"
+  },
+  "stoch_up": {
+    "explain_ro": "Oscilatorul stochastic s-a întors în sus din zona de supravânzare: %K a trecut peste %D sub nivelul 20. Prețul revine de lângă minimele recente. Merge mai bine ca intrare la o revenire într-un trend ascendent.",
+    "family": "momentum"
+  },
+  "stoch_dn": {
+    "explain_ro": "Oscilatorul stochastic s-a întors în jos din zona de supracumpărare: %K a trecut sub %D peste nivelul 80. Prețul se îndepărtează de maximele recente. Dacă ai acțiunea, poți strânge stop-ul.",
+    "family": "momentum"
+  },
+  "stochrsi_up": {
+    "explain_ro": "Stoch RSI s-a întors în sus din zona joasă: %K a trecut peste %D sub 20. E un semnal rapid că impulsul se îmbunătățește. Fiind foarte sensibil, are nevoie de confirmare.",
+    "family": "momentum"
+  },
+  "stochrsi_dn": {
+    "explain_ro": "Stoch RSI s-a întors în jos din zona înaltă: %K a trecut sub %D peste 80. Impulsul pe termen scurt slăbește. E un semnal rapid și adesea zgomotos.",
+    "family": "momentum"
+  },
+  "willr_up": {
+    "explain_ro": "Williams %R a urcat peste −80 și a ieșit din zona de supravânzare. Prețul se depărtează de minimele ultimelor 14 zile. Revenirea e mai credibilă lângă un suport.",
+    "family": "momentum"
+  },
+  "willr_dn": {
+    "explain_ro": "Williams %R a coborât sub −20 și a ieșit din zona de supracumpărare. Prețul se depărtează de maximele recente. Poate urma o pauză; nu cumpăra acum.",
+    "family": "momentum"
+  },
+  "cci_up": {
+    "explain_ro": "CCI a revenit peste −100, după ce prețul fusese neobișnuit de jos față de media lui. Scăderea își pierde forța, iar prețul se poate întoarce în sus, mai ales lângă un suport.",
+    "family": "momentum"
+  },
+  "cci_dn": {
+    "explain_ro": "CCI a coborât sub +100, după ce prețul fusese neobișnuit de sus față de media lui. Creșterea obosește. Dacă ai acțiunea, urmărește stop-ul.",
+    "family": "momentum"
+  },
+  "roc_up": {
+    "explain_ro": "ROC a trecut pe pozitiv: prețul e acum mai sus decât acum 10 zile. Impulsul pe termen scurt devine pozitiv. E un semnal rapid, deci verifică și trendul.",
+    "family": "momentum"
+  },
+  "roc_dn": {
+    "explain_ro": "ROC a trecut pe negativ: prețul e acum mai jos decât acum 10 zile. Impulsul pe termen scurt devine negativ. Nu cumpăra doar pentru că prețul pare mai ieftin.",
+    "family": "momentum"
+  },
+  "ao_up": {
+    "explain_ro": "Awesome Oscillator a trecut peste zero: media pe 5 zile a prețului median a depășit-o pe cea pe 34 de zile. Impulsul devine pozitiv. Semnalul vine după ce mișcarea a început deja.",
+    "family": "momentum"
+  },
+  "ao_dn": {
+    "explain_ro": "Awesome Oscillator a trecut sub zero: impulsul pe termen scurt e acum mai slab decât cel pe termen lung. E un semn de slăbiciune. Dacă ai acțiunea, verifică stop-ul.",
+    "family": "momentum"
+  },
+  "trix_up": {
+    "explain_ro": "TRIX a trecut peste linia de semnal: media netezită de trei ori începe să urce mai repede. E un semnal lent, potrivit pentru trenduri de câteva săptămâni.",
+    "family": "momentum"
+  },
+  "trix_dn": {
+    "explain_ro": "TRIX a trecut sub linia de semnal: trendul netezit pierde din viteză. E un semnal lent, dar stabil. Dacă ai acțiunea, strânge stop-ul.",
+    "family": "momentum"
+  },
+  "kst_up": {
+    "explain_ro": "KST a trecut peste linia de semnal: viteza combinată de schimbare a prețului crește. Arată un impuls pozitiv pe termen mediu, de câteva săptămâni.",
+    "family": "momentum"
+  },
+  "kst_dn": {
+    "explain_ro": "KST a trecut sub linia de semnal: impulsul pe termen mediu slăbește. E un semnal lent. Nu e un moment bun pentru cumpărări noi.",
+    "family": "momentum"
+  },
+  "uo_up": {
+    "explain_ro": "Ultimate Oscillator a urcat peste 30 și a ieșit din zona de supravânzare. Presiunea de cumpărare, măsurată pe 7, 14 și 28 de zile, revine. Caută confirmare în preț.",
+    "family": "momentum"
+  },
+  "uo_dn": {
+    "explain_ro": "Ultimate Oscillator a coborât sub 70 și a ieșit din zona de supracumpărare. Presiunea de cumpărare scade. Poate urma o pauză; dacă ai acțiunea, urmărește stop-ul.",
+    "family": "momentum"
+  },
+  "bb_lo_reentry": {
+    "explain_ro": "Prețul a închis din nou peste banda Bollinger de jos, după ce coborâse sub ea. Scăderea exagerată se poate corecta spre media de 20 de zile. Într-un trend descendent puternic, revenirea poate fi scurtă.",
+    "family": "volatility"
+  },
+  "bb_up_reentry": {
+    "explain_ro": "Prețul a închis din nou sub banda Bollinger de sus, după ce urcase peste ea. Creșterea exagerată se poate corecta spre medie. Dacă ai acțiunea, strânge stop-ul; nu cumpăra acum.",
+    "family": "volatility"
+  },
+  "squeeze_up": {
+    "explain_ro": "În ultimele 5 zile, benzile Bollinger au fost cele mai strânse din ultimele 120 de zile, iar acum prețul a închis peste banda de sus. După perioadele liniștite vin adesea mișcări mari, iar aceasta pornește în sus.",
+    "family": "volatility"
+  },
+  "squeeze_dn": {
+    "explain_ro": "În ultimele 5 zile, benzile Bollinger au fost cele mai strânse din ultimele 120 de zile, iar acum prețul a închis sub banda de jos. Liniștea s-a rupt în jos. Dacă ai acțiunea, strânge stop-ul.",
+    "family": "volatility"
+  },
+  "keltner_up": {
+    "explain_ro": "Prețul a închis peste canalul Keltner (EMA 20 plus 2 ATR). E o mișcare neobișnuit de puternică în sus. Poate fi începutul unui trend, dar prețul s-a îndepărtat deja mult de medie, deci nu alerga după el.",
+    "family": "volatility"
+  },
+  "keltner_dn": {
+    "explain_ro": "Prețul a închis sub canalul Keltner (EMA 20 minus 2 ATR). E o scădere neobișnuit de puternică. Dacă ai acțiunea, respectă stop-ul; nu cumpăra acum.",
+    "family": "volatility"
+  },
+  "donchian_up": {
+    "explain_ro": "Prețul a închis peste cel mai mare maxim din cele 20 de zile anterioare: un nou maxim de 20 de zile. E un breakout clasic, folosit de sistemele care urmăresc trendul. Multe astfel de ieșiri eșuează, așa că ai nevoie de stop.",
+    "family": "volatility"
+  },
+  "donchian_dn": {
+    "explain_ro": "Prețul a închis sub cel mai mic minim din cele 20 de zile anterioare: un nou minim de 20 de zile. Arată slăbiciune. Dacă ai acțiunea, verifică stop-ul.",
+    "family": "volatility"
+  },
+  "obv_up": {
+    "explain_ro": "OBV a trecut peste media lui pe 20 de zile. Volumul din zilele de creștere începe să-l depășească pe cel din zilele de scădere. Creșterea are sprijin din partea cumpărătorilor.",
+    "family": "volume"
+  },
+  "obv_dn": {
+    "explain_ro": "OBV a trecut sub media lui pe 20 de zile. Volumul din zilele de scădere începe să domine. Scăderea e susținută de volum, deci fii atent dacă ai acțiunea.",
+    "family": "volume"
+  },
+  "cmf_up": {
+    "explain_ro": "Chaikin Money Flow a devenit pozitiv: în ultimele 20 de zile, zilele cu închideri aproape de maxim și volum mare au cântărit mai mult. Banii încep să intre. Contează mai mult dacă rămâne pozitiv câteva zile.",
+    "family": "volume"
+  },
+  "cmf_dn": {
+    "explain_ro": "Chaikin Money Flow a devenit negativ: în ultimele 20 de zile, zilele cu închideri aproape de minim și volum mare au cântărit mai mult. Banii încep să iasă. Fii atent dacă ai acțiunea.",
+    "family": "volume"
+  },
+  "mfi_up": {
+    "explain_ro": "MFI a urcat peste 20 și a ieșit din zona de supravânzare. Banii încep să revină după o scădere puternică. E ca un RSI care ține cont și de volum.",
+    "family": "volume"
+  },
+  "mfi_dn": {
+    "explain_ro": "MFI a coborât sub 80 și a ieșit din zona de supracumpărare. Fluxul de bani spre instrument slăbește. Poate urma o pauză; nu cumpăra acum.",
+    "family": "volume"
+  },
+  "vol_surge_up": {
+    "explain_ro": "Volumul de azi e de cel puțin două ori media din ultimele 20 de zile, pe o lumânare verde mare (cel puțin jumătate de ATR). Cumpărătorii au intrat în forță. Caută cauza: știri, rezultate sau ruperea unei rezistențe.",
+    "family": "volume"
+  },
+  "vol_surge_dn": {
+    "explain_ro": "Volumul de azi e de cel puțin două ori media din ultimele 20 de zile, pe o lumânare roșie mare (cel puțin jumătate de ATR). Vânzătorii au ieșit în forță. Dacă ai acțiunea, verifică știrile și stop-ul.",
+    "family": "volume"
+  },
+  "cdl_bull_at_support": {
+    "explain_ro": "O formațiune de lumânări de cumpărare a apărut chiar pe o zonă de suport sau foarte aproape de ea. Cumpărătorii apără nivelul. E mai credibilă decât aceeași formațiune apărută în mijlocul intervalului.",
+    "family": "candles"
+  },
+  "cdl_bear_at_resistance": {
+    "explain_ro": "O formațiune de lumânări de vânzare a apărut la o zonă de rezistență sau foarte aproape de ea. Vânzătorii apără nivelul și prețul poate fi respins. Dacă ai acțiunea, poți strânge stop-ul; nu cumpăra acum.",
+    "family": "candles"
+  },
+  "support_bounce": {
+    "explain_ro": "Prețul a coborât până în zona de suport, apoi a închis deasupra ei, pe o lumânare verde. Cumpărătorii au apărat nivelul. Stop-ul are un loc logic: puțin sub zona de suport.",
+    "family": "levels"
+  },
+  "resistance_reject": {
+    "explain_ro": "Prețul a urcat până în zona de rezistență, apoi a închis sub ea, pe o lumânare roșie. Vânzătorii au apărat nivelul. Nu cumpăra acum; dacă ai acțiunea, strânge stop-ul.",
+    "family": "levels"
+  },
+  "breakout_res": {
+    "explain_ro": "Prețul a închis peste zona de rezistență, după ce ziua anterioară închisese sub ea. Drumul în sus e mai liber până la următoarea rezistență. Uneori prețul revine să testeze nivelul spart, care devine suport.",
+    "family": "levels"
+  },
+  "breakdown_sup": {
+    "explain_ro": "Prețul a închis sub zona de suport, după ce ziua anterioară închisese deasupra ei. Nivelul care oprea scăderile a cedat. Dacă ai acțiunea, ieși sau strânge stop-ul conform planului.",
+    "family": "levels"
+  },
+  "fib_bounce": {
+    "explain_ro": "Într-o mișcare în sus, prețul a coborât până aproape de un nivel Fibonacci (38,2%, 50% sau 61,8%) și a închis deasupra lui. Revenirea s-ar putea termina aici, iar trendul ar putea continua. E mai credibil dacă nivelul coincide cu un suport.",
+    "family": "levels"
+  },
+  "fib_reject": {
+    "explain_ro": "Într-o mișcare în jos, prețul a urcat până aproape de un nivel Fibonacci (38,2%, 50% sau 61,8%) și a închis sub el. Revenirea s-ar putea termina aici, iar scăderea ar putea continua. Nu cumpăra acum.",
+    "family": "levels"
+  },
+  "high52_break": {
+    "explain_ro": "Prețul a închis peste cel mai mare maxim din ultimele 52 de săptămâni. Nu mai există investitori care au cumpărat mai sus în ultimul an și așteaptă să iasă pe zero, deci drumul poate fi mai liber. Acțiunile puternice fac adesea maxime noi, deci nu e neapărat prea târziu.",
+    "family": "levels"
+  },
+  "low52_break": {
+    "explain_ro": "Prețul a închis sub cel mai mic minim din ultimele 52 de săptămâni. Toți cei care au cumpărat în ultimul an sunt pe pierdere și pot vinde la reveniri. Nu cumpăra doar pentru că pare ieftin.",
+    "family": "levels"
+  },
+  "bos_up": {
+    "explain_ro": "Prețul a închis peste ultimul vârf confirmat, într-un trend ascendent sau lateral. Este o rupere de structură (BOS): trendul continuă în sus. Ultimul minim confirmat e un reper logic pentru stop.",
+    "family": "structure"
+  },
+  "bos_dn": {
+    "explain_ro": "Prețul a închis sub ultimul minim confirmat, într-un trend descendent sau lateral. Este o rupere de structură (BOS) în jos: scăderea continuă. Nu cumpăra acum.",
+    "family": "structure"
+  },
+  "choch_up": {
+    "explain_ro": "Prețul a închis peste ultimul vârf confirmat, deși trendul era descendent. Este o schimbare de caracter (CHoCH): primul semn că trendul s-ar putea întoarce în sus. Așteaptă confirmarea unui minim mai sus.",
+    "family": "structure"
+  },
+  "choch_dn": {
+    "explain_ro": "Prețul a închis sub ultimul minim confirmat, deși trendul era ascendent. Este o schimbare de caracter (CHoCH): primul semn că trendul s-ar putea întoarce în jos. Dacă ai acțiunea, strânge stop-ul.",
+    "family": "structure"
+  },
+  "fvg_up": {
+    "explain_ro": "S-a format un gol de valoare (FVG) în sus: minimul de azi e peste maximul de acum două zile. Mișcarea a fost atât de rapidă încât a lăsat o zonă în care aproape nu s-a tranzacționat. Arată cumpărare agresivă, iar prețul revine uneori să testeze zona.",
+    "family": "structure"
+  },
+  "fvg_dn": {
+    "explain_ro": "S-a format un gol de valoare (FVG) în jos: maximul de azi e sub minimul de acum două zile. Vânzătorii au împins prețul foarte repede. Zona golului poate funcționa ca rezistență la reveniri.",
+    "family": "structure"
+  },
+  "ob_bull": {
+    "explain_ro": "Prețul a revenit într-un order block de cumpărare (ultima lumânare roșie dinaintea unei creșteri puternice) și a închis deasupra lui. Zona, neatinsă până acum, a funcționat ca suport. Un stop logic e puțin sub bloc.",
+    "family": "structure"
+  },
+  "ob_bear": {
+    "explain_ro": "Prețul a revenit într-un order block de vânzare (ultima lumânare verde dinaintea unei scăderi puternice) și a închis sub el. Zona a funcționat ca rezistență. Nu cumpăra acum.",
+    "family": "structure"
+  },
+  "trend_turn_up": {
+    "explain_ro": "Trendul calculat de aplicație a devenit ascendent: mediile EMA 20, 50 și 200, ADX și ordinea vârfurilor și minimelor arată acum în sus. E un semnal de context, care crește încrederea în semnalele de cumpărare.",
+    "family": "structure"
+  },
+  "trend_turn_dn": {
+    "explain_ro": "Trendul calculat de aplicație a devenit descendent: mediile, ADX și ordinea vârfurilor și minimelor arată acum în jos. Cumpărările devin mai riscante. Dacă ai acțiunea, strânge stop-ul.",
+    "family": "structure"
+  },
+  "div_rsi_bull": {
+    "explain_ro": "Prețul a făcut un minim mai jos, dar RSI a făcut un minim mai sus. Scăderea își pierde forța. E o divergență pozitivă, un posibil semn de întoarcere în sus; așteaptă confirmarea prețului.",
+    "family": "divergences"
+  },
+  "div_rsi_bear": {
+    "explain_ro": "Prețul a făcut un maxim mai sus, dar RSI a făcut un maxim mai jos. Creșterea își pierde forța. E o divergență negativă: strânge stop-ul și nu cumpăra acum.",
+    "family": "divergences"
+  },
+  "div_rsi_hbull": {
+    "explain_ro": "Prețul a făcut un minim mai sus, dar RSI a făcut un minim mai jos. E o divergență ascunsă pozitivă: revenirea s-ar putea termina, iar trendul ascendent ar putea continua.",
+    "family": "divergences"
+  },
+  "div_rsi_hbear": {
+    "explain_ro": "Prețul a făcut un maxim mai jos, dar RSI a făcut un maxim mai sus. E o divergență ascunsă negativă: revenirea în sus s-ar putea termina, iar trendul descendent ar putea continua. Nu cumpăra acum.",
+    "family": "divergences"
+  },
+  "div_macd_bull": {
+    "explain_ro": "Prețul a făcut un minim mai jos, dar histograma MACD a făcut un minim mai sus. Impulsul de scădere slăbește. E o divergență pozitivă; așteaptă o confirmare în preț.",
+    "family": "divergences"
+  },
+  "div_macd_bear": {
+    "explain_ro": "Prețul a făcut un maxim mai sus, dar histograma MACD a făcut un maxim mai jos. Impulsul de creștere slăbește. Dacă ai acțiunea, strânge stop-ul.",
+    "family": "divergences"
+  },
+  "div_obv_bull": {
+    "explain_ro": "Prețul a făcut un minim mai jos, dar OBV a făcut un minim mai sus. Volumul nu mai susține scăderea, ceea ce poate fi un semn de acumulare. E un semnal timpuriu, care are nevoie de confirmare.",
+    "family": "divergences"
+  },
+  "div_obv_bear": {
+    "explain_ro": "Prețul a făcut un maxim mai sus, dar OBV a făcut un maxim mai jos. Creșterea nu mai e susținută de volum. Fii atent: poate fi un semn de distribuție (vânzare discretă).",
+    "family": "divergences"
+  },
+  "figures": {
+    "double_top": {
+      "name_ro": "Dublu vârf",
+      "explain_ro": "Prețul atinge de două ori aproape același maxim și coboară de fiecare dată, ca un „M”. Figura e confirmată când prețul închide sub linia gâtului, adică sub minimul dintre cele două vârfuri. Anunță o posibilă întoarcere în jos: dacă ai acțiunea, strânge stop-ul.",
+      "target_ro": "Ținta = linia gâtului minus distanța dintre cel mai înalt vârf și linia gâtului."
+    },
+    "double_bottom": {
+      "name_ro": "Dublu fund",
+      "explain_ro": "Prețul atinge de două ori aproape același minim și urcă de fiecare dată, ca un „W”. Figura e confirmată când prețul închide peste linia gâtului, adică peste vârful dintre cele două minime. Anunță o posibilă întoarcere în sus.",
+      "target_ro": "Ținta = linia gâtului plus distanța dintre cel mai jos minim și linia gâtului."
+    },
+    "tri_asc": {
+      "name_ro": "Triunghi ascendent",
+      "explain_ro": "Maxime aproape la același nivel (o rezistență orizontală) și minime tot mai sus. Cumpărătorii împing tot mai des în rezistență, iar ieșirea are loc de obicei în sus. Figura e confirmată de o închidere peste linia de sus; o închidere sub linia de jos e un semnal contrar.",
+      "target_ro": "Ținta = prețul de ieșire plus lățimea triunghiului la început (distanța dintre linia de sus și cea de jos la primul vârf). La o ieșire în jos, aceeași distanță se scade."
+    },
+    "tri_desc": {
+      "name_ro": "Triunghi descendent",
+      "explain_ro": "Minime aproape la același nivel (un suport orizontal) și maxime tot mai jos. Vânzătorii apasă tot mai des pe suport, iar ieșirea are loc de obicei în jos. Figura e confirmată de o închidere sub linia de jos; dacă ai acțiunea, strânge stop-ul.",
+      "target_ro": "Ținta = prețul de ieșire minus lățimea triunghiului la început. Dacă ieșirea e totuși în sus, aceeași distanță se adaugă."
+    },
+    "tri_sym": {
+      "name_ro": "Triunghi simetric",
+      "explain_ro": "Maxime tot mai jos și minime tot mai sus, care se strâng spre un vârf. Piața e în echilibru și nu a ales încă direcția. Figura e confirmată de prima închidere în afara uneia dintre linii, care arată și direcția.",
+      "target_ro": "Ținta = prețul de ieșire plus sau minus lățimea inițială a triunghiului, în direcția ieșirii."
+    },
+    "rect": {
+      "name_ro": "Dreptunghi (consolidare)",
+      "explain_ro": "Prețul oscilează între un suport și o rezistență aproape orizontale, atinse de cel puțin două ori fiecare. E o pauză în care cumpărătorii și vânzătorii sunt în echilibru. Figura e confirmată de o închidere peste rezistență sau sub suport.",
+      "target_ro": "Ținta = înălțimea dreptunghiului (rezistența minus suportul), adăugată de la punctul de ieșire, în direcția ieșirii."
+    },
+    "flag_bull": {
+      "name_ro": "Steag de cumpărare",
+      "explain_ro": "După o creștere rapidă și mare (catargul), prețul face o pauză scurtă într-un canal îngust, orizontal sau ușor înclinat în jos (steagul). Figura e confirmată când prețul închide peste marginea de sus a canalului. Trendul ascendent poate continua.",
+      "target_ro": "Ținta = prețul de ieșire plus înălțimea catargului, adică a creșterii dinaintea pauzei."
+    },
+    "flag_bear": {
+      "name_ro": "Steag de vânzare",
+      "explain_ro": "După o scădere rapidă și mare (catargul), prețul face o pauză scurtă într-un canal îngust, orizontal sau ușor înclinat în sus. Figura e confirmată când prețul închide sub marginea de jos a canalului. Scăderea poate continua: dacă ai acțiunea, strânge stop-ul.",
+      "target_ro": "Ținta = prețul de ieșire minus înălțimea catargului, adică a scăderii dinaintea pauzei."
+    },
+    "hs_top": {
+      "name_ro": "Cap și umeri",
+      "explain_ro": "Trei vârfuri: cel din mijloc (capul) e cel mai înalt, iar umerii din margini sunt aproximativ egali. Apare de obicei după o creștere. Figura e confirmată când prețul închide sub linia gâtului, care unește minimele dintre vârfuri; dacă ai acțiunea, strânge stop-ul.",
+      "target_ro": "Ținta = linia gâtului minus distanța dintre vârful capului și linia gâtului."
+    },
+    "hs_bottom": {
+      "name_ro": "Cap și umeri inversat",
+      "explain_ro": "Trei minime: cel din mijloc (capul) e cel mai jos, iar umerii din margini sunt aproximativ egali. Apare de obicei după o scădere. Figura e confirmată când prețul închide peste linia gâtului, care unește vârfurile dintre minime.",
+      "target_ro": "Ținta = linia gâtului plus distanța dintre minimul capului și linia gâtului."
+    }
+  }
+}

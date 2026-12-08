@@ -1,0 +1,22 @@
+# legacy app, kept locally only
+BTCSemnal/
+# personal / generated
+var/
+web/data/
+*.pdf
+docs/ghid-day-trading/
+Context pentru Claude.md
+*.lnk
+.superpowers/
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# secrets / tooling
+.env
+.env.*
+.dev.vars
+.wrangler/
+node_modules/
+*.egg-info/

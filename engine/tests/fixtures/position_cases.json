@@ -1,0 +1,303 @@
+[
+  {
+    "name": "hold: the plan is still valid, a null close is skipped",
+    "pos": {"symbol": "AAA", "entry": 100, "qty": 2, "date": "2026-12-01", "stop": 96, "t1": 108},
+    "inst": {
+      "atr": 2, "last": 101,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [99, 100, null, 101.5, 101]},
+      "levels": {"zones": [{"lo": 95, "hi": 96, "touches": 3, "kind": "S"}, {"lo": 108, "hi": 110, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "ridicată"}
+    },
+    "expect": {"action": "PĂSTREAZĂ", "stopNow": 96, "stopSuggested": 96.5, "target": 108, "plAbs": 2, "plPct": 1,
+               "reason_ro": "Planul e valabil. Stop la 96,00."}
+  },
+  {
+    "name": "gap: the close is below the stop; the suggestion never goes below the current stop",
+    "pos": {"symbol": "BBB", "entry": 100, "qty": 1, "date": "2026-12-01", "stop": 96, "t1": 108},
+    "inst": {
+      "atr": 2, "last": 95.5,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [101, 100, 98, 96, 95.5]},
+      "levels": {"zones": [{"lo": 90, "hi": 92, "touches": 3, "kind": "S"}, {"lo": 108, "hi": 110, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "medie"}
+    },
+    "expect": {"action": "IEȘI", "stopNow": 96, "stopSuggested": 96, "target": 108, "plAbs": -4.5, "plPct": -4.5,
+               "reason_ro": "Prețul a coborât sub stop-ul de la 96,00. Dacă stop-ul era pus la XTB, poziția s-a închis deja; altfel vinde acum."}
+  },
+  {
+    "name": "user stop touched exactly (last == stop)",
+    "pos": {"symbol": "CCC", "entry": 50, "qty": 10, "date": "2026-12-02", "stop": 48, "t1": 55},
+    "inst": {
+      "atr": 1, "last": 48,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [49, 50, 49, 48.5, 48]},
+      "levels": {"zones": [{"lo": 45, "hi": 46, "touches": 4, "kind": "S"}, {"lo": 55, "hi": 56, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "AȘTEAPTĂ", "confidence": "scăzută"}
+    },
+    "expect": {"action": "IEȘI", "stopNow": 48, "stopSuggested": 48, "target": 55, "plAbs": -20, "plPct": -4,
+               "reason_ro": "Prețul a atins stop-ul de la 48,00."}
+  },
+  {
+    "name": "analysis flipped to VINDE with medium confidence",
+    "pos": {"symbol": "DDD", "entry": 100, "qty": 1, "date": "2026-12-01", "stop": 96, "t1": 104},
+    "inst": {
+      "atr": 2, "last": 99,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [100, 101, 100, 99.5, 99]},
+      "levels": {"zones": [{"lo": 94, "hi": 95, "touches": 3, "kind": "S"}, {"lo": 104, "hi": 105, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "VINDE", "confidence": "medie"}
+    },
+    "expect": {"action": "IEȘI", "stopNow": 96, "stopSuggested": 96, "target": 104, "plAbs": -1, "plPct": -1,
+               "reason_ro": "Analiza s-a întors: VINDE."}
+  },
+  {
+    "name": "analysis flipped to VINDE with high confidence",
+    "pos": {"symbol": "DDE", "entry": 100, "qty": 3, "date": "2026-12-01", "stop": 96, "t1": 104},
+    "inst": {
+      "atr": 2, "last": 99,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [100, 101, 100, 99.5, 99]},
+      "levels": {"zones": [{"lo": 94, "hi": 95, "touches": 3, "kind": "S"}, {"lo": 104, "hi": 105, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "VINDE", "confidence": "ridicată"}
+    },
+    "expect": {"action": "IEȘI", "stopSuggested": 96, "target": 104, "plAbs": -3, "plPct": -1,
+               "reason_ro": "Analiza s-a întors: VINDE."}
+  },
+  {
+    "name": "VINDE with low confidence is not an exit",
+    "pos": {"symbol": "DDF", "entry": 100, "qty": 1, "date": "2026-12-01", "stop": 96, "t1": 104},
+    "inst": {
+      "atr": 2, "last": 99,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [100, 101, 100, 99.5, 99]},
+      "levels": {"zones": [{"lo": 94, "hi": 95, "touches": 3, "kind": "S"}, {"lo": 104, "hi": 105, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "VINDE", "confidence": "scăzută"}
+    },
+    "expect": {"action": "PĂSTREAZĂ", "stopNow": 96, "stopSuggested": 96, "target": 104,
+               "reason_ro": "Analiza arată VINDE, dar cu încredere scăzută: încă nu e semnal de ieșire. Păstrează stop-ul la 96,00."}
+  },
+  {
+    "name": "t1 reached: partial profit wins over the stop move",
+    "pos": {"symbol": "EEE", "entry": 100, "qty": 4, "date": "2026-11-30", "stop": 96, "t1": 108},
+    "inst": {
+      "atr": 2, "last": 108.5,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [100, 103, 105, 107, 108.5]},
+      "levels": {"zones": [{"lo": 97, "hi": 98, "touches": 3, "kind": "S"}, {"lo": 101, "hi": 102, "touches": 2, "kind": "S"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "ridicată"}
+    },
+    "expect": {"action": "IA PROFIT PARȚIAL", "stopNow": 96, "stopSuggested": 103.5, "target": 108, "plAbs": 34, "plPct": 8.5,
+               "reason_ro": "Ținta de la 108,00 a fost atinsă: vinde jumătate și mută stop-ul la prețul de intrare."}
+  },
+  {
+    "name": "trail move: highest close since purchase minus 2.5xATR is 3xATR above the stop",
+    "pos": {"symbol": "FFF", "entry": 100, "qty": 2, "date": "2026-12-01", "stop": 96, "t1": 112},
+    "inst": {
+      "atr": 2, "last": 106,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [99, 100, 103, 107, 106]},
+      "levels": {"zones": [{"lo": 101, "hi": 102, "touches": 3, "kind": "S"}, {"lo": 112, "hi": 114, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "medie"}
+    },
+    "expect": {"action": "MUTĂ STOP-UL", "stopNow": 96, "stopSuggested": 102, "target": 112, "plAbs": 12, "plPct": 6,
+               "reason_ro": "Mută stop-ul la 102,00."}
+  },
+  {
+    "name": "trail move set by a zone below the price (any kind counts as support)",
+    "pos": {"symbol": "GGG", "entry": 100, "qty": 1, "date": "2026-12-01", "stop": 96, "t1": 110},
+    "inst": {
+      "atr": 2, "last": 105,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [99, 100, 104, 105.5, 105]},
+      "levels": {"zones": [{"lo": 102, "hi": 103, "touches": 3, "kind": "R"}, {"lo": 110, "hi": 111, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "medie"}
+    },
+    "expect": {"action": "MUTĂ STOP-UL", "stopNow": 96, "stopSuggested": 101.5, "target": 110,
+               "reason_ro": "Mută stop-ul la 101,50."}
+  },
+  {
+    "name": "trail move capped at last - 0.5xATR after a pullback",
+    "pos": {"symbol": "HHH", "entry": 100, "qty": 1, "date": "2026-11-30", "stop": 96, "t1": 115},
+    "inst": {
+      "atr": 2, "last": 104,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [100, 110, 112, 106, 104]},
+      "levels": {"zones": [{"lo": 102.5, "hi": 103.5, "touches": 3, "kind": "S"}, {"lo": 115, "hi": 116, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "ridicată"}
+    },
+    "expect": {"action": "MUTĂ STOP-UL", "stopNow": 96, "stopSuggested": 103, "target": 115,
+               "reason_ro": "Mută stop-ul la 103,00."}
+  },
+  {
+    "name": "a trailing move of exactly 0.5xATR is enough; no zones",
+    "pos": {"symbol": "III", "entry": 50, "qty": 10, "date": "2026-12-01", "stop": 48, "t1": 54},
+    "inst": {
+      "atr": 1, "last": 51,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [49, 50, 50.2, 50.6, 51]},
+      "levels": {"zones": []},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "medie"}
+    },
+    "expect": {"action": "MUTĂ STOP-UL", "stopNow": 48, "stopSuggested": 48.5, "target": 54,
+               "reason_ro": "Mută stop-ul la 48,50."}
+  },
+  {
+    "name": "FĂRĂ ANALIZĂ, no zones: hold with its own wording",
+    "pos": {"symbol": "JJJ", "entry": 50, "qty": 10, "date": "2026-12-01", "stop": 48, "t1": 54},
+    "inst": {
+      "atr": 1, "last": 50.8,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [49, 50, 50.2, 50.6, 50.8]},
+      "levels": {"zones": []},
+      "advice": {"verdict": "FĂRĂ ANALIZĂ", "confidence": ""}
+    },
+    "expect": {"action": "PĂSTREAZĂ", "stopNow": 48, "stopSuggested": 48.3, "target": 54, "plAbs": 8, "plPct": 1.6,
+               "reason_ro": "Nu există analiză nouă pentru acest instrument. Păstrează stop-ul la 48,00."}
+  },
+  {
+    "name": "user stop above the entry is respected",
+    "pos": {"symbol": "KKK", "entry": 100, "qty": 3, "date": "2026-12-01", "stop": 101, "t1": 110},
+    "inst": {
+      "atr": 2, "last": 105,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [99, 100, 103, 105.5, 105]},
+      "levels": {"zones": [{"lo": 97, "hi": 98, "touches": 3, "kind": "S"}, {"lo": 110, "hi": 111, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "medie"}
+    },
+    "expect": {"action": "PĂSTREAZĂ", "stopNow": 101, "stopSuggested": 101, "target": 110, "plAbs": 15, "plPct": 5,
+               "reason_ro": "Planul e valabil. Stop la 101,00."}
+  },
+  {
+    "name": "position date after the last bar: earlier highs are ignored, highestClose = last",
+    "pos": {"symbol": "LLL", "entry": 100, "qty": 1, "date": "2026-12-07", "stop": 96, "t1": 108},
+    "inst": {
+      "atr": 2, "last": 101,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [99, 110, 104, 102, 101]},
+      "levels": {"zones": [{"lo": 94, "hi": 95, "touches": 3, "kind": "S"}, {"lo": 108, "hi": 109, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "ridicată"}
+    },
+    "expect": {"action": "PĂSTREAZĂ", "stopNow": 96, "stopSuggested": 96, "target": 108,
+               "reason_ro": "Planul e valabil. Stop la 96,00."}
+  },
+  {
+    "name": "missing position date: treated like no bars since purchase, highestClose = last",
+    "pos": {"symbol": "MMM", "entry": 100, "qty": 1, "date": null, "stop": 96, "t1": 108},
+    "inst": {
+      "atr": 2, "last": 101,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [99, 110, 104, 102, 101]},
+      "levels": {"zones": [{"lo": 94, "hi": 95, "touches": 3, "kind": "S"}, {"lo": 108, "hi": 109, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "ridicată"}
+    },
+    "expect": {"action": "PĂSTREAZĂ", "stopNow": 96, "stopSuggested": 96, "target": 108,
+               "reason_ro": "Planul e valabil. Stop la 96,00."}
+  },
+  {
+    "name": "invalid position date: treated like a missing one",
+    "pos": {"symbol": "MMN", "entry": 100, "qty": 1, "date": "2026-02-30", "stop": 96, "t1": 108},
+    "inst": {
+      "atr": 2, "last": 101,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [99, 110, 104, 102, 101]},
+      "levels": {"zones": [{"lo": 94, "hi": 95, "touches": 3, "kind": "S"}, {"lo": 108, "hi": 109, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "ridicată"}
+    },
+    "expect": {"action": "PĂSTREAZĂ", "stopNow": 96, "stopSuggested": 96, "target": 108,
+               "reason_ro": "Planul e valabil. Stop la 96,00."}
+  },
+  {
+    "name": "stop moved but still below the entry: the stored t1 does not follow the stop down",
+    "pos": {"symbol": "NNN", "entry": 100, "qty": 1, "date": "2026-12-01", "stop": 99, "t1": 108},
+    "inst": {
+      "atr": 2, "last": 104,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [100, 101, 102, 103, 104]},
+      "levels": {"zones": []},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "medie"}
+    },
+    "expect": {"action": "PĂSTREAZĂ", "stopNow": 99, "stopSuggested": 99, "target": 108,
+               "reason_ro": "Planul e valabil. Stop la 99,00."}
+  },
+  {
+    "name": "stop >= entry with no zones and no stored t1 (older position): no target, so no repeated partial",
+    "pos": {"symbol": "OOO", "entry": 100, "qty": 3, "date": "2026-12-01", "stop": 101},
+    "inst": {
+      "atr": 2, "last": 105,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [99, 100, 103, 105.5, 105]},
+      "levels": {"zones": []},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "medie"}
+    },
+    "expect": {"action": "PĂSTREAZĂ", "stopNow": 101, "stopSuggested": 101, "target": null,
+               "reason_ro": "Planul e valabil. Stop la 101,00."}
+  },
+  {
+    "name": "after the partial (t1 null, stop at entry): no second partial, the stop keeps trailing",
+    "pos": {"symbol": "PPP", "entry": 100, "qty": 0.5, "date": "2026-12-01", "stop": 100, "t1": null},
+    "inst": {
+      "atr": 2, "last": 110,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [100, 104, 108, 111, 110]},
+      "levels": {"zones": [{"lo": 108, "hi": 109, "touches": 3, "kind": "R"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "medie"}
+    },
+    "expect": {"action": "MUTĂ STOP-UL", "stopNow": 100, "stopSuggested": 107.5, "target": null,
+               "reason_ro": "Mută stop-ul la 107,50."}
+  },
+  {
+    "name": "t1 hit after a trailing move: the stop is already above the entry, so it stays (a stop never moves down)",
+    "pos": {"symbol": "QQQ", "entry": 100, "qty": 2, "date": "2026-11-30", "stop": 103, "t1": 108},
+    "inst": {
+      "atr": 2, "last": 108.2,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [100, 104, 106, 107, 108.2]},
+      "levels": {"zones": [{"lo": 101, "hi": 102, "touches": 3, "kind": "S"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "medie"}
+    },
+    "expect": {"action": "IA PROFIT PARȚIAL", "stopNow": 103, "stopSuggested": 103.2, "target": 108, "plAbs": 16.4, "plPct": 8.2,
+               "reason_ro": "Ținta de la 108,00 a fost atinsă: vinde jumătate. Păstrează stop-ul la 103,00."}
+  },
+  {
+    "name": "forex with a class: prices keep 4 decimals below 20",
+    "pos": {"symbol": "EURUSD=X", "entry": 1.075, "qty": 10000, "date": "2026-11-30", "stop": 1.067, "t1": 1.1},
+    "inst": {
+      "class": "forex", "atr": 0.004, "last": 1.089,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [1.08, 1.085, 1.096, 1.092, 1.089]},
+      "levels": {"zones": []},
+      "advice": {"verdict": "AȘTEAPTĂ", "confidence": "scăzută"}
+    },
+    "expect": {"action": "MUTĂ STOP-UL", "stopNow": 1.067, "stopSuggested": 1.086, "target": 1.1, "plAbs": 140,
+               "reason_ro": "Mută stop-ul la 1,0860."}
+  },
+  {
+    "name": "atr null: no stop suggestion, the other rules still apply",
+    "pos": {"symbol": "RRR", "entry": 100, "qty": 1, "date": "2026-12-01", "stop": 96, "t1": 108},
+    "inst": {
+      "atr": null, "last": 101,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [99, 100, 100.5, 101.5, 101]},
+      "levels": {"zones": [{"lo": 95, "hi": 96, "touches": 3, "kind": "S"}, {"lo": 108, "hi": 110, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "medie"}
+    },
+    "expect": {"action": "PĂSTREAZĂ", "stopNow": 96, "stopSuggested": null, "target": 108, "plAbs": 1, "plPct": 1,
+               "reason_ro": "Planul e valabil. Stop la 96,00."}
+  },
+  {
+    "name": "atr null and no stored stop: nothing to check against, ask for a stop",
+    "pos": {"symbol": "RRS", "entry": 100, "qty": 1, "date": "2026-12-01", "stop": null},
+    "inst": {
+      "atr": null, "last": 101,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [99, 100, 100.5, 101.5, 101]},
+      "levels": {"zones": [{"lo": 95, "hi": 96, "touches": 3, "kind": "S"}, {"lo": 108, "hi": 110, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "medie"}
+    },
+    "expect": {"action": "PĂSTREAZĂ", "stopNow": null, "stopSuggested": null, "target": 108,
+               "reason_ro": "Planul e valabil. Pune un stop-loss la XTB și adaugă-l aici."}
+  },
+  {
+    "name": "a zone straddling the last price is not support",
+    "pos": {"symbol": "SSS", "entry": 100, "qty": 1, "date": "2026-12-01", "stop": 96, "t1": 112},
+    "inst": {
+      "atr": 2, "last": 105,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [100, 102, 104, 106, 105]},
+      "levels": {"zones": [{"lo": 104, "hi": 106, "touches": 3, "kind": "R"}, {"lo": 97, "hi": 98, "touches": 2, "kind": "S"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "medie"}
+    },
+    "expect": {"action": "MUTĂ STOP-UL", "stopNow": 96, "stopSuggested": 101, "target": 112,
+               "reason_ro": "Mută stop-ul la 101,00."}
+  },
+  {
+    "name": "older position without t1 or stop: default 2xATR stop, t1 = the lowest zone above the entry",
+    "pos": {"symbol": "TTT", "entry": 100, "qty": 1, "date": "2026-12-01", "stop": null},
+    "inst": {
+      "atr": 2, "last": 103,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [100, 101, 102, 103, 103]},
+      "levels": {"zones": [{"lo": 94, "hi": 95, "touches": 3, "kind": "S"}, {"lo": 103.5, "hi": 104.5, "touches": 2, "kind": "R"},
+                           {"lo": 106, "hi": 107, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "medie"}
+    },
+    "expect": {"action": "MUTĂ STOP-UL", "stopNow": 96, "stopSuggested": 98, "target": 103.5,
+               "reason_ro": "Mută stop-ul la 98,00."}
+  }
+]

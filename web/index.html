@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0b0f14">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Analiza zilnică a piețelor, în română: ce să cumperi, ce să păstrezi și ce să eviți.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="TRADER">
+  <meta name="format-detection" content="telephone=no">
+  <title>TRADER</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="modulepreload" href="app.js">
+  <link rel="modulepreload" href="lib/dom.js">
+  <link rel="modulepreload" href="lib/format.js">
+  <link rel="modulepreload" href="lib/router.js">
+  <link rel="modulepreload" href="lib/api.js">
+  <link rel="modulepreload" href="lib/store.js">
+  <link rel="modulepreload" href="lib/icons.js">
+  <link rel="modulepreload" href="lib/ui.js">
+  <link rel="modulepreload" href="lib/kb.js">
+</head>
+<body>
+  <div class="app" id="app">
+    <a class="skip-link" id="skip" href="#view">Sari la conținut</a>
+    <nav class="rail" id="rail" aria-label="Navigare principală"></nav>
+    <div class="main">
+      <div class="view-wrap">
+        <div class="banners" id="banners"></div>
+        <main class="view" id="view" tabindex="-1">
+          <div class="sk-view" aria-busy="true" aria-label="Se încarcă">
+            <div class="stack gap-8">
+              <div class="skeleton sk-title" style="width:min(320px,60%)"></div>
+              <div class="skeleton sk-line" style="width:min(220px,40%)"></div>
+            </div>
+            <div class="skeleton sk-card"></div>
+            <div class="grid-2">
+              <div class="skeleton sk-card"></div>
+              <div class="skeleton sk-card"></div>
+            </div>
+          </div>
+        </main>
+        <footer class="foot" id="foot"></footer>
+      </div>
+    </div>
+    <nav class="tabbar" id="tabbar" aria-label="Navigare"></nav>
+  </div>
+  <noscript><p class="noscript">TRADER are nevoie de JavaScript. Activează-l în browser și reîncarcă pagina.</p></noscript>
+  <script src="vendor/lightweight-charts.standalone.production.js" defer></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

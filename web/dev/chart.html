@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0f14">
+<link rel="icon" href="data:,">
+<title>Grafic (dev) · TRADER</title>
+<style>
+  :root {
+    --bg:#0b0f14; --panel:#11161d; --panel-2:#161c25; --panel-3:#1d2430; --border:#232b37;
+    --text:#d6dbe3; --strong:#ffffff; --muted:#8a93a3; --faint:#5d6675;
+    --up:#26a69a; --down:#ef5350; --accent:#2962ff; --accent-bg:rgba(41,98,255,.16); --warn:#f5a623;
+    --radius:12px; --radius-sm:8px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; padding: 16px; }
+  .wrap { max-width: 1440px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  #overlays, #panes { display: contents; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+  h1 { font-size: 20px; margin: 0; color: var(--strong); }
+  .sub { color: var(--muted); font-size: 13px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .bar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .seg { display: inline-flex; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 2px; }
+  .seg button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px; cursor: pointer; min-height: 32px; }
+  .seg button[aria-pressed="true"] { background: var(--panel-3); color: var(--strong); }
+  .chip { border: 1px solid var(--border); background: var(--panel); color: var(--muted); font: inherit; font-size: 12px; padding: 5px 10px; border-radius: 999px; cursor: pointer; min-height: 30px; }
+  .chip[aria-pressed="true"] { background: var(--accent-bg); color: var(--strong); border-color: rgba(41,98,255,.5); }
+  .chip:disabled { opacity: .45; cursor: not-allowed; }
+  .chip.plain { color: var(--text); }
+  .sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px; }
+  .chart { height: 560px; position: relative; }
+  .info { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .info h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 8px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
+  dt { color: var(--muted); }
+  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .err { color: var(--down); }
+  form { display: flex; gap: 6px; }
+  input { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); border-radius: var(--radius-sm); padding: 6px 10px; font: inherit; width: 130px; }
+  a { color: #8fa8ff; }
+  .links { font-size: 12px; color: var(--muted); }
+  .links a { margin-right: 8px; }
+  @media (max-width: 899px) {
+    body { padding: 12px 16px; }
+    .chart { height: 58vh; min-height: 320px; }
+    .card.chart-card { padding: 6px; }
+    .seg button { min-height: 40px; }
+    .chip { min-height: 36px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title">Grafic</h1>
+    <span class="sub" id="subtitle">se încarcă…</span>
+    <form id="pick" autocomplete="off">
+      <input id="sym" name="s" aria-label="Simbol" placeholder="Simbol (ex. NVDA)">
+      <button class="chip plain" type="submit">Deschide</button>
+    </form>
+  </header>
+  <div class="links" id="links"></div>
+  <div class="bar" id="toolbar">
+    <div class="seg" role="group" aria-label="Interval">
+      <button type="button" data-tf="D">1Z</button>
+      <button type="button" data-tf="W">1S</button>
+    </div>
+    <span class="sep"></span>
+    <span id="overlays" class="bar"></span>
+    <span class="sep"></span>
+    <span id="panes" class="bar"></span>
+    <span class="sep"></span>
+    <button class="chip plain" type="button" id="fit">Tot istoricul</button>
+    <button class="chip plain" type="button" id="reset">Implicit</button>
+  </div>
+  <div class="card chart-card"><div id="chart" class="chart"></div></div>
+  <section class="info" id="info"></section>
+</div>
+
+<script src="../vendor/lightweight-charts.standalone.production.js"></script>
+<script type="module">
+import { createInstrumentChart } from "../lib/chart.js";
+
+const OVERLAY_LABELS = [
+  ["ema", "Medii"], ["bb", "Bollinger"], ["ichimoku", "Ichimoku"], ["supertrend", "SuperTrend"],
+  ["levels", "Niveluri"], ["fib", "Fibonacci"], ["figures", "Figuri"], ["markers", "Semnale"], ["plan", "Plan"],
+];
+const PANE_LABELS = [["rsi", "RSI"], ["macd", "MACD"]];
+const SAMPLES = ["NVDA", "SIE.DE", "AMZN", "SOL-USD", "EURUSD=X", "BTC-USD", "^GSPC", "SHEL.L"];
+
+const q = new URLSearchParams(location.search);
+const symbol = (q.get("s") || "NVDA").trim();
+const off = new Set((q.get("off") || "").split(",").filter(Boolean));
+const state = {
+  tf: q.get("tf") === "W" ? "W" : "D",
+  overlays: Object.fromEntries(OVERLAY_LABELS.map(([k]) => [k, !off.has(k)])),
+  panes: Object.fromEntries(PANE_LABELS.map(([k]) => [k, !off.has(k)])),
+};
+
+const slug = (s) => s.replace(/\^/g, "IDX_").replace(/=/g, "_");
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const fmt = (x, d = 2) => (typeof x === "number" && Number.isFinite(x)
+  ? x.toLocaleString("ro-RO", { minimumFractionDigits: d, maximumFractionDigits: d }).replace("-", "−")
+  : "—");
+const decimals = (inst) => {
+  const ref = inst.atr > 0 ? inst.atr : Math.abs(inst.last || 1) * 0.01;
+  return Math.min(6, Math.max(2, Math.ceil(-Math.log10(ref)) + 1));
+};
+const dateRo = (t) => new Date(t * 1000).toLocaleDateString("ro-RO", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
+$("sym").value = symbol;
+$("pick").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const s = $("sym").value.trim();
+  if (s) location.search = "?s=" + encodeURIComponent(s) + (state.tf === "W" ? "&tf=W" : "");
+});
+$("links").innerHTML = "Exemple: " + SAMPLES.map((s) => `<a href="?s=${encodeURIComponent(s)}">${esc(s)}</a>`).join("");
+
+function chips(host, labels, flags, onToggle) {
+  host.innerHTML = "";
+  for (const [key, label] of labels) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip";
+    b.dataset.key = key;
+    b.textContent = label;
+    b.setAttribute("aria-pressed", String(!!flags[key]));
+    b.addEventListener("click", () => {
+      flags[key] = !flags[key];
+      b.setAttribute("aria-pressed", String(flags[key]));
+      onToggle({ [key]: flags[key] });
+      syncUrl();
+    });
+    host.append(b);
+  }
+}
+
+function syncUrl() {
+  const p = new URLSearchParams({ s: symbol });
+  if (state.tf === "W") p.set("tf", "W");
+  const offList = [...OVERLAY_LABELS, ...PANE_LABELS].map(([k]) => k).filter((k) => !(state.overlays[k] ?? state.panes[k]));
+  if (offList.length) p.set("off", offList.join(","));
+  history.replaceState(null, "", "?" + p.toString());
+}
+
+function markTf() {
+  for (const b of document.querySelectorAll("[data-tf]")) b.setAttribute("aria-pressed", String(b.dataset.tf === state.tf));
+}
+
+// Overlay chips the current timeframe cannot show are disabled (handle.available(); e.g. Ichimoku on 1S).
+const AVAILABLE_KEY = { ema: "ema", bb: "bb", ichimoku: "ich", supertrend: "st" };
+function markAvailable(handle) {
+  const av = handle.available();
+  for (const b of $("overlays").children) {
+    const key = AVAILABLE_KEY[b.dataset.key];
+    const off = key !== undefined && !av[key];
+    b.disabled = off;
+    b.title = off ? (state.tf === "W" ? "Nu se poate calcula pe graficul săptămânal" : "Nu există date") : "";
+  }
+}
+
+function renderInfo(inst) {
+  const d = decimals(inst);
+  const a = inst.advice || {};
+  const p = a.plan;
+  const lv = inst.levels || {};
+  const planRows = p
+    ? [["Intrare", p.entry], ["Intrare alt.", p.entry_alt], ["Stop", p.stop], ["Țintă 1", p.t1], ["Țintă 2", p.t2]]
+        .filter(([, v]) => v != null)
+        .map(([k, v]) => `<dt>${k}</dt><dd>${fmt(v, d)}</dd>`).join("")
+      + `<dt>Câștig/risc</dt><dd>1:${fmt(p.rr1, 1)} · 1:${fmt(p.rr2, 1)}</dd><dt>Risc pe unitate</dt><dd>${fmt(p.risk_per_unit, d)} ${esc(p.currency)}</dd>`
+    : `<dt>Plan</dt><dd>fără plan (${esc(a.verdict || "—")})</dd>`;
+  const zones = (lv.zones || []).map((z) => `<dt>${z.kind === "S" ? "Suport" : "Rezistență"} · ${z.touches}</dt><dd>${fmt(z.lo, d)} – ${fmt(z.hi, d)}</dd>`).join("")
+    || "<dt>Zone</dt><dd>—</dd>";
+  const fib = lv.fib
+    ? Object.entries(lv.fib.levels).map(([k, v]) => `<dt>Fib ${k.replace(".", ",")}%</dt><dd>${fmt(v, d)}</dd>`).join("")
+    : "<dt>Fibonacci</dt><dd>—</dd>";
+  const figs = (inst.figures || []).map((f) => `<dt>${esc(f.name_ro)} (${esc(f.state)})</dt><dd>țintă ${fmt(f.target, d)}</dd>`).join("")
+    || "<dt>Figuri</dt><dd>—</dd>";
+  const marks = (inst.markers || []).slice().sort((x, y) => y.t - x.t)
+    .map((m) => `<dt>${dateRo(m.t)}</dt><dd>${esc(m.label)} (${esc(m.kind)}, ${m.dir > 0 ? "↑" : m.dir < 0 ? "↓" : "·"})</dd>`).join("")
+    || "<dt>Semnale</dt><dd>—</dd>";
+  $("info").innerHTML = `
+    <div class="card"><h2>Plan</h2><dl><dt>Verdict</dt><dd>${esc(a.verdict)}${a.score != null ? " · " + a.score : ""}</dd>
+      <dt>Ultimul preț</dt><dd>${fmt(inst.last, d)} ${esc(inst.currency)}</dd><dt>ATR</dt><dd>${fmt(inst.atr, d)}</dd>${planRows}</dl></div>
+    <div class="card"><h2>Zone</h2><dl>${zones}</dl></div>
+    <div class="card"><h2>Fibonacci</h2><dl>${fib}</dl></div>
+    <div class="card"><h2>Figuri și semnale</h2><dl>${figs}${marks}</dl></div>`;
+}
+
+async function main() {
+  let inst;
+  try {
+    const r = await fetch(`../data/inst/${encodeURIComponent(slug(symbol))}.json`, { cache: "no-cache" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    inst = await r.json();
+  } catch (e) {
+    $("subtitle").innerHTML = `<span class="err">Nu găsesc datele pentru ${esc(symbol)} (${esc(e.message)}). Rulează web/dev/make_fixtures.py.</span>`;
+    return;
+  }
+  document.title = `${inst.symbol} · grafic (dev)`;
+  $("title").textContent = `${inst.name} (${inst.symbol})`;
+  const bars = inst.bars?.t || [];
+  $("subtitle").textContent = `${inst.advice?.verdict || ""} · ${bars.length} bare zilnice · ultima ${bars.length ? dateRo(bars[bars.length - 1]) : "—"}`;
+
+  const handle = createInstrumentChart($("chart"), { overlays: state.overlays, panes: state.panes });
+  window.__chart = handle; // dev only: poke at it from the console
+  handle.setData(inst, { tf: state.tf });
+
+  chips($("overlays"), OVERLAY_LABELS, state.overlays, (f) => handle.setOverlays(f));
+  chips($("panes"), PANE_LABELS, state.panes, (f) => handle.setPanes(f));
+  for (const b of document.querySelectorAll("[data-tf]")) {
+    b.addEventListener("click", () => {
+      state.tf = b.dataset.tf;
+      markTf();
+      handle.setData(inst, { tf: state.tf });
+      markAvailable(handle);
+      syncUrl();
+    });
+  }
+  markTf();
+  markAvailable(handle);
+  $("fit").addEventListener("click", () => handle.fit());
+  $("reset").addEventListener("click", () => handle.setData(inst, { tf: state.tf }));
+  renderInfo(inst);
+  if (q.has("debug")) setTimeout(() => debug(handle), 300);
+  if (q.has("selftest")) setTimeout(() => selftest(handle, inst), 300);
+}
+
+// ?selftest=1: drive the public handle and print pass/fail per check into <pre id="selftest">.
+async function selftest(handle, inst) {
+  const results = [];
+  const check = (name, ok, got) => results.push(ok ? { name, ok: true } : { name, ok: false, got });
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const chart = handle.chart;
+  const priceSeries = () => chart.panes()[0].getSeries();
+  const candles = () => priceSeries().find((s) => s.seriesType() === "Candlestick");
+  const lineCount = () => candles().priceLines().length;
+  // indicator overlays = line series with real data (figure/divergence segments have 2 points)
+  const overlayLines = (visibleOnly) => priceSeries().filter((s) => s.seriesType() === "Line" && s.data().length > 2 && (!visibleOnly || s.options().visible)).length;
+  const plan = inst.advice?.plan;
+  const fibN = inst.levels?.fib ? Object.keys(inst.levels.fib.levels).length : 0;
+  const planN = plan ? ["entry", "entry_alt", "stop", "t1", "t2"].filter((k) => plan[k] != null).length : 0;
+  const targetN = (inst.figures || []).filter((f) => ["confirmed", "forming"].includes(f.state) && f.target != null).length;
+  const stretch = () => chart.panes().map((p) => p.getStretchFactor().toFixed(2)).join();
+  const box0 = $("chart");
+  const legendText = () => box0.querySelector(":scope > .chart-legend")?.textContent || "";
+  const av = () => JSON.stringify(handle.available());
+  const hasLines = (...keys) => keys.some((k) => (inst.overlays?.[k] || []).some((v) => v != null));
+  // figure segments drawn on the daily chart: consecutive points + neckline + line2 (null / missing: none)
+  const segN = (inst.figures || []).reduce((n, f) => n + Math.max(0, (f.points || []).length - 1)
+    + (Array.isArray(f.neckline) ? 1 : 0) + (Array.isArray(f.line2) ? 1 : 0), 0);
+  const figureSegs = () => priceSeries().filter((s) => s.seriesType() === "Line" && s.options().color === "#e0e0e0").length;
+  try {
+    handle.setOverlays(Object.fromEntries(OVERLAY_LABELS.map(([k]) => [k, true])));
+    handle.setPanes({ rsi: true, macd: true });
+    check("price lines = fib + plan + figure targets", lineCount() === fibN + planN + targetN, lineCount());
+    check("3 panes, stretch 56/22/22", stretch() === "0.56,0.22,0.22", stretch());
+    check("figure segments = points + neckline + line2", figureSegs() === segN, [figureSegs(), segN]);
+    check("role=img and an aria-label with the symbol", box0.getAttribute("role") === "img"
+      && box0.getAttribute("aria-label").startsWith(`Grafic zilnic ${inst.symbol}`), box0.getAttribute("aria-label"));
+    check("daily: available() follows the engine's series",
+      av() === JSON.stringify({ ema: hasLines("ema20", "ema50", "ema200"), bb: hasLines("bb_up", "bb_lo"),
+        ich: hasLines("ich_a", "ich_b"), st: hasLines("st") }), av());
+    check("daily legend lists the six line overlays", ["EMA", "20", "50", "200"].every((s) => legendText().includes(s))
+      && (legendText().includes("SuperTrend") || legendText().includes("ST")), legendText());
+    handle.setOverlays({ fib: false, plan: false, figures: false });
+    check("fib/plan/figures off: no price lines", lineCount() === 0, lineCount());
+    handle.setOverlays({ fib: true, plan: true, figures: true });
+    check("fib/plan/figures back on", lineCount() === fibN + planN + targetN, lineCount());
+    const before = overlayLines(true);
+    handle.setOverlays({ ema: false });
+    check("ema off hides 3 lines", overlayLines(true) === before - 3, [before, overlayLines(true)]);
+    handle.setOverlays({ ema: true });
+    handle.setPanes({ rsi: false, macd: false });
+    check("no panes: 1 pane", chart.panes().length === 1, chart.panes().length);
+    handle.setPanes({ macd: true });
+    check("macd only: MACD (3 series) in pane 1, stretch 78/22",
+      chart.panes().length === 2 && chart.panes()[1].getSeries().length === 3 && stretch() === "0.78,0.22", [chart.panes().length, stretch()]);
+    handle.setPanes({ rsi: true });
+    check("rsi + macd: RSI first", chart.panes().length === 3 && chart.panes()[1].getSeries().length === 1, chart.panes().length);
+
+    chart.panes()[1].setStretchFactor(0.4); // as if the owner dragged the RSI separator
+    handle.setData(inst, { tf: "W" });
+    await frame();
+    const weeks = candles().data().length;
+    check("weekly bars", weeks > 70 && weeks < 90, weeks);
+    // overlay series by colour; "values" = points that are not whitespace
+    const byColor = (color, width = 1.5) => priceSeries().filter((s) => s.seriesType() === "Line" && s.options().color === color && s.options().lineWidth === width);
+    const values = (list) => list.reduce((n, s) => n + s.data().filter((d) => d.value != null).length, 0);
+    const wk = {
+      ema20: values(byColor("#f5a623")), ema50: values(byColor("#2962ff")), bb: values(byColor("#5d6675", 1)),
+      st: values([...byColor("#26a69a"), ...byColor("#ef5350")]),
+      ema200: values(byColor("#b388ff")), ich: values([...byColor("rgba(38,166,154,.4)", 1), ...byColor("rgba(239,83,80,.4)", 1)]),
+      hiddenOk: [...byColor("#b388ff"), ...byColor("rgba(38,166,154,.4)", 1), ...byColor("rgba(239,83,80,.4)", 1)].every((s) => !s.options().visible),
+    };
+    check("weekly: EMA 20/50, Bollinger and SuperTrend computed; EMA 200 and Ichimoku empty and hidden",
+      wk.ema20 > 0 && wk.ema50 > 0 && wk.bb > 0 && wk.st > 0 && wk.ema200 === 0 && wk.ich === 0 && wk.hiddenOk, wk);
+    check("weekly warm-up: EMA 20 from week 20, EMA 50 from week 50, SuperTrend from week 10",
+      wk.ema20 === weeks - 19 && wk.ema50 === weeks - 49 && wk.st === weeks - 9, [weeks, wk.ema20, wk.ema50, wk.st]);
+    check("weekly: available() has no Ichimoku", av() === JSON.stringify({ ema: true, bb: true, ich: false, st: true }), av());
+    check("weekly legend: no EMA 200, no Ichimoku", !legendText().includes("200") && !legendText().includes("Ichi")
+      && legendText().includes("50"), legendText());
+    check("weekly aria-label", box0.getAttribute("aria-label").startsWith(`Grafic săptămânal ${inst.symbol}`), box0.getAttribute("aria-label"));
+    check("weekly: rsi computed from weekly closes", chart.panes()[1].getSeries()[0].data().filter((d) => d.value != null).length > 40);
+    check("dragged pane height survives 1Z -> 1S", chart.panes()[1].getStretchFactor().toFixed(2) === "0.40", stretch());
+    const lw = chart.timeScale().getVisibleLogicalRange();
+    check("weekly: all weeks visible (fewer than 104)", lw && lw.from <= 0 && lw.to >= weeks - 1, lw);
+    check("weekly: price lines kept", lineCount() === fibN + planN + targetN, lineCount());
+
+    handle.setData(inst, { tf: "D" });
+    await frame();
+    const days = candles().data().length;
+    check("daily bars", days === inst.bars.t.length, days);
+    check("dragged pane height survives 1S -> 1Z", chart.panes()[1].getStretchFactor().toFixed(2) === "0.40", stretch());
+    chart.panes()[1].setStretchFactor(0.22);
+    const ld = chart.timeScale().getVisibleLogicalRange();
+    check("daily: last 160 bars + room on the right", ld && Math.round(ld.from) === days - 160 && ld.to > days - 1, ld);
+    handle.fit();
+    await frame();
+    const lf = chart.timeScale().getVisibleLogicalRange();
+    check("fit shows everything", lf && lf.from <= 0 && lf.to >= days - 1, lf);
+
+    // Dragging the separator below the price pane: the legend's strip (the price scale's top margin) follows
+    // the pane's new height (ResizeObserver on the pane), although the chart itself keeps its size.
+    const stripTop = () => {
+      const lg = box0.querySelector(":scope > .chart-legend");
+      if (!lg || lg.style.display === "none") return 0.05;
+      return Math.min(0.3, Math.max(0.05, (6 + (lg.offsetHeight || 20) + 4) / chart.paneSize(0).height));
+    };
+    const scaleTop = () => candles().priceScale().options().scaleMargins.top;
+    chart.panes()[1].setStretchFactor(0.6);
+    await frame(); await frame(); await frame();
+    check("legend strip follows a separator drag", Math.abs(scaleTop() - stripTop()) < 0.006, [scaleTop(), stripTop()]);
+    chart.panes()[1].setStretchFactor(0.22);
+    await frame(); await frame(); await frame();
+
+    // A chart created inside a hidden container gets its default view once the container is shown.
+    const box = document.createElement("div");
+    box.style.cssText = "display:none;height:300px";
+    document.body.append(box);
+    const hidden = createInstrumentChart(box, { panes: { rsi: false } });
+    hidden.setData(inst, { tf: "D" });
+    box.style.display = "block";
+    await frame(); await frame();
+    const lh = hidden.chart.timeScale().getVisibleLogicalRange();
+    check("hidden container: default view once shown", lh && Math.round(lh.from) === days - 160, lh);
+    hidden.destroy();
+    check("destroy empties the container", box.childElementCount === 0, box.childElementCount);
+    check("destroy restores the container's position", box.style.position === "", box.style.position);
+    hidden.setData(inst, { tf: "D" }); hidden.setOverlays({ fib: false }); hidden.setPanes({ macd: true }); hidden.fit(); hidden.destroy();
+    check("calls after destroy are no-ops", true);
+    box.remove();
+  } catch (e) {
+    results.push({ name: "exception", ok: false, got: String((e && e.stack) || e) });
+  }
+  const pre = document.createElement("pre");
+  pre.id = "selftest";
+  pre.textContent = JSON.stringify({ pass: results.every((r) => r.ok), n: results.length, results });
+  document.body.append(pre);
+}
+
+// ?debug=1: dump pane sizes, visible ranges and line counts (read by headless checks via --dump-dom).
+function debug(handle) {
+  const chart = handle.chart;
+  const panes = chart.panes().map((p, i) => {
+    const series = p.getSeries();
+    const main = series.find((s) => s.seriesType() === "Candlestick") || series[0];
+    const h = chart.paneSize(i).height;
+    return {
+      i, height: h, stretch: +p.getStretchFactor().toFixed(3), series: series.map((s) => s.seriesType()),
+      top: main ? main.coordinateToPrice(0) : null, bottom: main ? main.coordinateToPrice(h) : null,
+      priceLines: series.reduce((n, s) => n + s.priceLines().length, 0),
+    };
+  });
+  const out = { inner: window.innerWidth, doc: document.documentElement.scrollWidth, width: $("chart").clientWidth, logical: chart.timeScale().getVisibleLogicalRange(), panes };
+  const pre = document.createElement("pre");
+  pre.id = "debug";
+  pre.textContent = JSON.stringify(out);
+  document.body.append(pre);
+}
+
+window.addEventListener("error", (e) => { $("subtitle").textContent = "Eroare: " + e.message; });
+window.addEventListener("unhandledrejection", (e) => { $("subtitle").textContent = "Eroare: " + (e.reason?.message || e.reason); });
+
+main();
+</script>
+</body>
+</html>

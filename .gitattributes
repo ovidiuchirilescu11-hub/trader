@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+web/vendor/** -text
+*.png binary
+*.ico binary
+*.pdf binary
+*.parquet binary
+*.woff2 binary

@@ -1,0 +1,378 @@
+{
+  "sma": {
+    "name_ro": "Media mobilă simplă (SMA)",
+    "family": "trend",
+    "what_ro": "Prețul mediu de închidere din ultimele N zile, în care fiecare zi are aceeași greutate. Aplicația folosește SMA 20, 50 și 200. Netezește zgomotul zilnic și arată direcția generală.",
+    "read_ro": "Prețul peste medie arată de obicei un trend ascendent, iar sub medie un trend descendent. O medie care urcă arată un trend sănătos. SMA 200 e reperul pe termen lung urmărit de mulți investitori.",
+    "signals_ro": "Golden cross: SMA 50 trece peste SMA 200, semn că trendul pe termen lung se întoarce în sus. Death cross: SMA 50 trece sub SMA 200, semn de slăbiciune pe termen lung.",
+    "tip_ro": "Media mobilă rămâne în urma prețului, deci semnalele ei vin cu întârziere. Pe o piață fără direcție, prețul taie media des și apar multe semnale false."
+  },
+  "ema": {
+    "name_ro": "Media mobilă exponențială (EMA)",
+    "family": "trend",
+    "what_ro": "O medie a prețurilor de închidere care dă mai multă greutate zilelor recente, deci reacționează mai repede decât SMA. Aplicația folosește EMA 20, 50 și 200 pe graficul zilnic și EMA 9 și 21 pe graficul de o oră.",
+    "read_ro": "EMA 20 arată trendul pe termen scurt, EMA 50 pe termen mediu, iar EMA 200 pe termen lung. Când EMA 20 e peste EMA 50, iar aceasta e peste EMA 200, trendul e ascendent. Ordinea inversă arată un trend descendent.",
+    "signals_ro": "EMA 20 trece peste EMA 50: trendul pe termen scurt se întoarce în sus. Prețul trece peste EMA 200: revine peste reperul pe termen lung. Trecerile în jos sunt semnale de atenție.",
+    "tip_ro": "Nu cumpăra doar pentru că prețul a atins o medie. Așteaptă o lumânare care închide clar peste ea, de preferat cu volum mai mare."
+  },
+  "macd": {
+    "name_ro": "MACD",
+    "family": "trend",
+    "what_ro": "Diferența dintre EMA 12 și EMA 26 ale prețului. Linia de semnal e EMA 9 a acestei diferențe, iar histograma arată distanța dintre cele două linii. Măsoară direcția și forța trendului.",
+    "read_ro": "MACD peste zero: media rapidă e peste cea lentă, deci trendul e ascendent. Histograma care crește arată că mișcarea accelerează. Histograma care se micșorează arată că mișcarea obosește.",
+    "signals_ro": "MACD trece peste linia de semnal: impulsul se întoarce în sus. MACD trece peste zero: trendul pe termen mediu devine ascendent. Trecerile în jos sunt semnale de slăbiciune.",
+    "tip_ro": "Pe piețele laterale, MACD taie des linia de semnal și dă semnale false. Contează mai mult o încrucișare apărută în direcția trendului mare."
+  },
+  "adx": {
+    "name_ro": "ADX (puterea trendului)",
+    "family": "trend",
+    "what_ro": "ADX 14 măsoară cât de puternic e trendul, nu încotro merge. Liniile +DI și −DI arată cine domină: cumpărătorii (+DI) sau vânzătorii (−DI).",
+    "read_ro": "Sub 20, piața e de obicei fără un trend clar. Peste 25, există un trend puternic. Un ADX care urcă arată că trendul se întărește, fie el în sus sau în jos.",
+    "signals_ro": "ADX trece peste 25, iar +DI e peste −DI: începe un trend puternic în sus. Dacă −DI e deasupra, începe un trend puternic în jos.",
+    "tip_ro": "ADX nu arată direcția. Folosește-l ca filtru: semnalele de trend merg de obicei mai bine când ADX e ridicat, iar oscilatoarele când e scăzut."
+  },
+  "psar": {
+    "name_ro": "Parabolic SAR",
+    "family": "trend",
+    "what_ro": "Puncte desenate sub sau deasupra prețului, care urmăresc trendul și se apropie de preț pe măsură ce mișcarea avansează. Aplicația folosește pasul 0,02 și maximul 0,2.",
+    "read_ro": "Punctele sub preț arată un trend ascendent, iar cele deasupra un trend descendent. Nivelul punctelor poate servi ca stop care urcă odată cu prețul.",
+    "signals_ro": "Parabolic SAR se întoarce în sus: punctele trec sub preț, iar trendul pe termen scurt devine ascendent. Întoarcerea în jos e un semnal de atenție pentru cine are acțiunea.",
+    "tip_ro": "Merge bine în trendurile clare și prost pe piețele laterale, unde se întoarce foarte des. Verifică și ADX sau trendul săptămânal."
+  },
+  "supertrend": {
+    "name_ro": "SuperTrend",
+    "family": "trend",
+    "what_ro": "O linie care urmărește prețul la o distanță de 3 ATR, calculat pe 10 zile: sub preț în trend ascendent, deasupra lui în trend descendent. Își schimbă partea doar când prețul închide dincolo de ea.",
+    "read_ro": "Linia sub preț arată un trend ascendent, iar linia deasupra prețului un trend descendent. Linia poate fi folosită ca stop care urcă odată cu prețul.",
+    "signals_ro": "SuperTrend devine pozitiv: prețul a închis peste linie și trendul se întoarce în sus. SuperTrend devine negativ: prețul a închis sub linie, semn să strângi stop-ul. Radarul urmărește aceeași întoarcere și pe graficul de 15 minute.",
+    "tip_ro": "Pentru că ține cont de volatilitate (ATR), linia stă mai departe de preț la instrumentele agitate. Pe piețele laterale apar întoarceri false."
+  },
+  "ichimoku": {
+    "name_ro": "Ichimoku (norul)",
+    "family": "trend",
+    "what_ro": "Un sistem japonez care arată trendul, suportul și rezistența dintr-o privire. Aplicația folosește setările 9, 26 și 52: Tenkan (linia rapidă), Kijun (linia lentă) și norul. Norul de azi e calculat din datele de acum 26 de zile. Linia Chikou nu e folosită, pentru că ar avea nevoie de prețuri viitoare.",
+    "read_ro": "Prețul peste nor arată un trend ascendent, sub nor un trend descendent, iar în nor o piață nehotărâtă. Un nor gros e un suport sau o rezistență puternică. Tenkan peste Kijun arată un impuls pozitiv.",
+    "signals_ro": "Prețul iese peste nor: trendul devine ascendent. Tenkan trece peste Kijun: impulsul pe termen scurt se întoarce în sus. Ieșirea sub nor și trecerea Tenkan sub Kijun sunt semnale de atenție.",
+    "tip_ro": "Un semnal Tenkan peste Kijun contează mai mult când apare deasupra norului. Sub nor, e adesea doar o revenire într-un trend descendent."
+  },
+  "aroon": {
+    "name_ro": "Aroon",
+    "family": "trend",
+    "what_ro": "Măsoară câte zile au trecut de la cel mai mare maxim și de la cel mai mic minim din ultimele 25 de zile. Aroon Up și Aroon Down merg de la 0 la 100.",
+    "read_ro": "Aroon Up aproape de 100 înseamnă că prețul a făcut de curând maxime noi. Aroon Down aproape de 100 înseamnă minime noi recente. Când ambele sunt jos, piața nu are trend.",
+    "signals_ro": "Aroon Up trece peste Aroon Down: noile maxime încep să domine, iar trendul se poate întoarce în sus. Trecerea inversă arată că domină noile minime.",
+    "tip_ro": "Aroon reacționează repede, deci dă și semnale false. Caută confirmare în trendul de pe graficul săptămânal."
+  },
+  "vortex": {
+    "name_ro": "Vortex",
+    "family": "trend",
+    "what_ro": "Compară mișcările în sus cu cele în jos din ultimele 14 zile, prin două linii: VI+ (forța cumpărătorilor) și VI− (forța vânzătorilor).",
+    "read_ro": "VI+ peste VI− arată un trend ascendent, iar VI− peste VI+ un trend descendent. Cu cât liniile sunt mai depărtate, cu atât trendul e mai clar.",
+    "signals_ro": "VI+ trece peste VI−: Vortex se întoarce pozitiv și trendul poate porni în sus. Trecerea inversă e un semnal de atenție.",
+    "tip_ro": "Liniile se încrucișează des pe piețele laterale. Folosește Vortex împreună cu ADX, care arată dacă există un trend real."
+  },
+  "linreg": {
+    "name_ro": "Panta regresiei liniare",
+    "family": "trend",
+    "what_ro": "Trage cea mai potrivită linie dreaptă prin prețurile de închidere din ultimele 20 de zile și îi măsoară înclinarea, în procente pe zi.",
+    "read_ro": "O pantă pozitivă arată că prețul urcă în medie, iar una negativă că scade. O pantă aproape de zero arată o piață fără direcție.",
+    "signals_ro": "Aplicația nu dă un semnal separat din ea. O afișează ca informație despre direcția și viteza trendului pe termen scurt.",
+    "tip_ro": "Panta descrie doar trecutul recent. O singură zi cu un salt mare o poate schimba mult, așa că privește și graficul."
+  },
+  "multi_timeframe": {
+    "name_ro": "Analiza pe mai multe intervale de timp",
+    "family": "trend",
+    "what_ro": "Aceeași piață, privită pe grafice diferite: săptămânal (1S) pentru trendul mare, zilnic (1Z) pentru semnale, o oră (1H) și 15 minute (15m) pentru momentul intrării. Bara de aliniere arată trendul pe fiecare: ↑ în sus, ↓ în jos, ↔ lateral.",
+    "read_ro": "Cele mai bune situații sunt cele în care toate intervalele arată în aceeași direcție. Trendul săptămânal are prioritate: o cumpărare contra unui trend săptămânal descendent e mai riscantă.",
+    "signals_ro": "Aplicația crește scorul când trendul săptămânal are aceeași direcție cu semnalele zilnice și îl scade când e contra. Pe 1H și 15m, radarul anunță schimbările rapide de trend, marcate „rapid, risc mai mare”.",
+    "tip_ro": "Nu decide după graficul de 15 minute, unde mișcările mici par mari. Hotărăște pe graficul zilnic și folosește intervalele mici doar pentru momentul intrării."
+  },
+  "rsi": {
+    "name_ro": "RSI (indicele forței relative)",
+    "family": "momentum",
+    "what_ro": "Compară câștigurile medii cu pierderile medii din ultimele 14 zile și dă o valoare între 0 și 100. Arată cât de puternică e mișcarea recentă.",
+    "read_ro": "Peste 70 e zona de supracumpărare: prețul a urcat mult și repede. Sub 30 e zona de supravânzare: prețul a scăzut mult și repede. 50 e linia de mijloc: peste ea domină cumpărătorii.",
+    "signals_ro": "RSI iese din supravânzare când urcă înapoi peste 30 și din supracumpărare când coboară sub 70. Trecerea peste 50 arată că impulsul devine pozitiv, iar cea sub 50 că devine negativ.",
+    "tip_ro": "Supracumpărat nu înseamnă „vinde acum”. În trendurile puternice, RSI poate sta mult timp peste 70, în timp ce prețul continuă să urce."
+  },
+  "stochastic": {
+    "name_ro": "Oscilatorul stochastic",
+    "family": "momentum",
+    "what_ro": "Arată unde a închis prețul față de intervalul dintre maximul și minimul ultimelor 14 zile, pe o scară de la 0 la 100. Linia %K e netezită pe 3 zile, iar %D e media ei pe 3 zile.",
+    "read_ro": "Peste 80, prețul închide aproape de maximele recente (supracumpărare). Sub 20, închide aproape de minime (supravânzare). Încrucișările dintre %K și %D arată schimbări de impuls.",
+    "signals_ro": "Stochastic se întoarce în sus când %K trece peste %D sub nivelul 20. Se întoarce în jos când %K trece sub %D peste nivelul 80.",
+    "tip_ro": "E foarte sensibil și dă multe semnale. Ia-le în seamă mai ales în direcția trendului mare, de exemplu la reveniri într-un trend ascendent."
+  },
+  "stochrsi": {
+    "name_ro": "Stoch RSI",
+    "family": "momentum",
+    "what_ro": "Aplică formula stochastică pe RSI 14 în loc de preț. Arată unde se află RSI față de valorile lui din ultimele 14 zile, pe o scară de la 0 la 100. Are două linii netezite, %K și %D.",
+    "read_ro": "Sub 20, RSI e aproape de minimele lui recente. Peste 80, e aproape de maxime. Se mișcă mult mai repede decât RSI.",
+    "signals_ro": "Stoch RSI se întoarce în sus când %K trece peste %D sub 20. Se întoarce în jos când %K trece sub %D peste 80.",
+    "tip_ro": "E cel mai nervos dintre oscilatoare și atinge des extremele. Nu-l folosi singur: e util pentru momentul intrării într-un trend deja confirmat."
+  },
+  "williams_r": {
+    "name_ro": "Williams %R",
+    "family": "momentum",
+    "what_ro": "Arată cât de aproape a închis prețul de maximul ultimelor 14 zile, pe o scară de la −100 la 0.",
+    "read_ro": "Între −20 și 0, prețul e aproape de maxime (supracumpărare). Între −100 și −80, e aproape de minime (supravânzare).",
+    "signals_ro": "Williams %R iese din supravânzare când urcă peste −80. Iese din supracumpărare când coboară sub −20.",
+    "tip_ro": "Seamănă mult cu oscilatorul stochastic, deci nu-l număra ca pe o confirmare separată. Aplicația limitează oricum cât pot conta împreună semnalele din aceeași familie."
+  },
+  "cci": {
+    "name_ro": "CCI (indicele canalului de mărfuri)",
+    "family": "momentum",
+    "what_ro": "Măsoară cât de departe e prețul tipic (media dintre maxim, minim și închidere) de media lui pe 20 de zile, comparat cu abaterea lui obișnuită.",
+    "read_ro": "Peste +100, prețul e neobișnuit de sus față de medie. Sub −100, e neobișnuit de jos. Între −100 și +100 e zona normală.",
+    "signals_ro": "CCI revine peste −100: scăderea își pierde forța și prețul se poate întoarce în sus. CCI coboară sub +100: creșterea obosește.",
+    "tip_ro": "Valorile extreme pot dura mult în trendurile puternice. Semnalul de revenire e mai credibil lângă un suport."
+  },
+  "roc_momentum": {
+    "name_ro": "ROC și Momentum",
+    "family": "momentum",
+    "what_ro": "Arată cât s-a schimbat prețul față de acum 10 zile: ROC în procente, Momentum în valoare absolută.",
+    "read_ro": "Peste zero, prețul e mai sus decât acum 10 zile; sub zero, e mai jos. Distanța față de zero arată viteza mișcării.",
+    "signals_ro": "ROC trece pe pozitiv: prețul a depășit nivelul de acum 10 zile și impulsul devine pozitiv. ROC trece pe negativ: impulsul devine negativ.",
+    "tip_ro": "E un indicator simplu și rapid, care schimbă des semnul pe piețele laterale. Caută confirmare în trend."
+  },
+  "ultimate_oscillator": {
+    "name_ro": "Ultimate Oscillator",
+    "family": "momentum",
+    "what_ro": "Combină presiunea de cumpărare pe trei perioade (7, 14 și 28 de zile) într-o singură valoare între 0 și 100. Perioada scurtă are cea mai mare greutate.",
+    "read_ro": "Sub 30 e supravânzare, peste 70 e supracumpărare. Pentru că folosește trei perioade, dă de obicei mai puține semnale false decât un oscilator cu o singură perioadă.",
+    "signals_ro": "Ultimate Oscillator iese din supravânzare când urcă peste 30. Iese din supracumpărare când coboară sub 70.",
+    "tip_ro": "Rămâne un oscilator: merge mai bine pe piețele care oscilează decât în trendurile foarte puternice."
+  },
+  "awesome_oscillator": {
+    "name_ro": "Awesome Oscillator (AO)",
+    "family": "momentum",
+    "what_ro": "Diferența dintre media pe 5 zile și media pe 34 de zile a prețului median (mijlocul dintre maxim și minim). Se afișează ca histogramă.",
+    "read_ro": "Peste zero, impulsul pe termen scurt e mai puternic decât cel pe termen lung, deci pozitiv. Sub zero, impulsul e negativ. Barele care cresc arată o accelerare.",
+    "signals_ro": "AO trece peste zero: impulsul devine pozitiv. AO trece sub zero: impulsul devine negativ.",
+    "tip_ro": "Trecerea prin zero vine după ce mișcarea a început deja. Nu cumpăra dacă prețul e deja departe de suport."
+  },
+  "trix": {
+    "name_ro": "TRIX",
+    "family": "momentum",
+    "what_ro": "Variația zilnică, în procente, a unei medii exponențiale pe 15 zile, netezite de trei ori. Linia de semnal e EMA 9 a lui TRIX.",
+    "read_ro": "TRIX peste zero arată un trend ascendent, sub zero un trend descendent. Netezirea triplă elimină mare parte din zgomotul zilnic.",
+    "signals_ro": "TRIX trece peste linia de semnal: impulsul se întoarce în sus. Trece sub ea: impulsul se întoarce în jos.",
+    "tip_ro": "Fiind foarte netezit, TRIX e lent: prinde trendurile mari, dar intră și iese târziu."
+  },
+  "kst": {
+    "name_ro": "KST (Know Sure Thing)",
+    "family": "momentum",
+    "what_ro": "Combină patru viteze de schimbare a prețului (pe 10, 15, 20 și 30 de zile), netezite și ponderate, într-o singură linie. Linia de semnal e media ei pe 9 zile.",
+    "read_ro": "KST peste zero arată un impuls pozitiv pe termen mediu. Direcția liniei contează mai mult decât valoarea ei.",
+    "signals_ro": "KST trece peste linia de semnal: impulsul pe termen mediu se întoarce în sus. Trece sub ea: impulsul se întoarce în jos.",
+    "tip_ro": "E gândit pentru mișcări de câteva săptămâni, nu de câteva zile. Se potrivește cu swing trading, dar nu și cu intrările rapide."
+  },
+  "atr": {
+    "name_ro": "ATR (amplitudinea medie reală)",
+    "family": "volatility",
+    "what_ro": "Cât se mișcă prețul în medie într-o zi, în ultimele 14 zile, inclusiv salturile de peste noapte (gap-urile). Se exprimă în bani sau în procente din preț (ATR%).",
+    "read_ro": "Un ATR mare înseamnă mișcări zilnice mari, deci risc mai mare. ATR nu arată direcția. Când ATR% trece de 5%, aplicația marchează instrumentul ca „volatil”.",
+    "signals_ro": "Nu dă semnale de cumpărare sau vânzare. Aplicația pune stop-ul la 1–3 ATR sub intrare și folosește ATR la gruparea zonelor de suport și rezistență.",
+    "tip_ro": "Pune stop-ul în funcție de ATR, nu la un procent fix. Un stop prea strâns față de ATR e atins de zgomotul zilnic normal."
+  },
+  "bollinger": {
+    "name_ro": "Benzile Bollinger",
+    "family": "volatility",
+    "what_ro": "O medie pe 20 de zile, cu câte o bandă la 2 abateri standard deasupra și dedesubt (abaterea standard arată cât de mult variază prețul). Benzile se lărgesc când piața e agitată și se strâng când e liniștită.",
+    "read_ro": "Prețul stă de obicei între benzi. Atingerea benzii de sus arată putere, nu neapărat un motiv de vânzare. Benzile foarte strânse anunță adesea o mișcare mare, fără să spună direcția.",
+    "signals_ro": "Revenire în benzi: prețul închide din nou peste banda de jos (semnal pozitiv) sau sub banda de sus (semnal de atenție). Ieșire după comprimare: benzile au fost cele mai strânse din ultimele 120 de zile, apoi prețul închide în afara lor.",
+    "tip_ro": "În trendurile puternice, prețul poate merge de-a lungul benzii de sus zile întregi. Nu vinde doar pentru că a atins banda."
+  },
+  "keltner": {
+    "name_ro": "Canalul Keltner",
+    "family": "volatility",
+    "what_ro": "Un canal în jurul EMA 20, cu marginile la 2 ATR deasupra și dedesubt. E mai neted decât benzile Bollinger.",
+    "read_ro": "Prețul în canal arată o mișcare normală. O închidere în afara canalului arată o mișcare neobișnuit de puternică.",
+    "signals_ro": "Ieșire peste canal: prețul închide peste marginea de sus, semn de impuls puternic în sus. Ieșire sub canal: impuls puternic în jos, semn de atenție.",
+    "tip_ro": "O ieșire din canal pe volum mic e adesea falsă. Verifică volumul relativ."
+  },
+  "donchian": {
+    "name_ro": "Canalul Donchian",
+    "family": "volatility",
+    "what_ro": "Marginea de sus e cel mai mare maxim din ultimele 20 de zile, iar cea de jos e cel mai mic minim. Arată intervalul recent al prețului.",
+    "read_ro": "Prețul lângă marginea de sus e aproape de maximele recente. Un canal care urcă arată un trend ascendent.",
+    "signals_ro": "Breakout Donchian: prețul închide peste cel mai mare maxim din cele 20 de zile anterioare. Breakdown: închide sub cel mai mic minim din aceeași perioadă.",
+    "tip_ro": "E baza unor sisteme clasice care urmăresc trendul. Multe breakout-uri eșuează, așa că pune stop-ul înainte să intri."
+  },
+  "historical_volatility": {
+    "name_ro": "Volatilitatea istorică",
+    "family": "volatility",
+    "what_ro": "Cât de mult variază mișcările zilnice ale prețului în ultimele 20 de zile, exprimat ca procent pe an.",
+    "read_ro": "O valoare mare arată că prețul sare mult de la o zi la alta, iar una mică arată o piață liniștită. Perioadele liniștite sunt adesea urmate de perioade agitate, și invers.",
+    "signals_ro": "Nu dă semnale de cumpărare sau vânzare. Te ajută să compari riscul dintre instrumente.",
+    "tip_ro": "La aceeași sumă riscată, cumpără mai puține unități dintr-un instrument volatil. Mărimea poziției se adaptează la risc, nu invers."
+  },
+  "obv": {
+    "name_ro": "OBV (volumul cumulat)",
+    "family": "volume",
+    "what_ro": "Adună volumul zilelor de creștere și scade volumul zilelor de scădere, într-o linie cumulată.",
+    "read_ro": "Un OBV care urcă arată că volumul e mai mare în zilele de creștere, deci cumpărătorii sunt activi. Contează direcția liniei, nu valoarea ei.",
+    "signals_ro": "OBV trece peste media lui pe 20 de zile: volumul începe să susțină creșterea. Trece sub medie: volumul începe să susțină scăderea.",
+    "tip_ro": "Dacă prețul urcă, dar OBV scade, creșterea are puțin sprijin. Aplicația caută și astfel de divergențe."
+  },
+  "ad_line": {
+    "name_ro": "Linia acumulare/distribuție (A/D)",
+    "family": "volume",
+    "what_ro": "Adună zilnic volumul, ponderat cu locul unde a închis prețul în intervalul zilei. O închidere aproape de maxim contează ca acumulare (cumpărare), una aproape de minim ca distribuție (vânzare).",
+    "read_ro": "Linia care urcă arată acumulare: cumpărătorii închid ziua sus. Linia care scade arată distribuție: la închidere domină vânzătorii.",
+    "signals_ro": "Nu are un semnal separat. Stă la baza indicatorului Chaikin Money Flow, care dă semnale.",
+    "tip_ro": "Ignoră salturile de preț de peste noapte (gap-urile). Folosește-o împreună cu OBV."
+  },
+  "cmf": {
+    "name_ro": "Chaikin Money Flow (CMF)",
+    "family": "volume",
+    "what_ro": "Arată dacă în ultimele 20 de zile banii au intrat sau au ieșit, pe baza locului unde închide prețul în intervalul zilei și a volumului. Valorile sunt între −1 și +1.",
+    "read_ro": "Peste zero e presiune de cumpărare, sub zero presiune de vânzare. Cu cât e mai departe de zero, cu atât presiunea e mai mare.",
+    "signals_ro": "CMF devine pozitiv: banii încep să intre. CMF devine negativ: banii încep să iasă.",
+    "tip_ro": "În jurul lui zero apar multe treceri fără importanță. Contează mai mult o valoare care rămâne clar pozitivă câteva zile."
+  },
+  "mfi": {
+    "name_ro": "MFI (indicele fluxului de bani)",
+    "family": "volume",
+    "what_ro": "Un fel de RSI care ține cont și de volum, calculat pe 14 zile, pe o scară de la 0 la 100.",
+    "read_ro": "Peste 80 e supracumpărare, sub 20 supravânzare. Pentru că include volumul, arată și cât de convinși sunt cei care cumpără sau vând.",
+    "signals_ro": "MFI iese din supravânzare când urcă peste 20. Iese din supracumpărare când coboară sub 80.",
+    "tip_ro": "Ca la RSI, valorile extreme pot dura în trendurile puternice. Caută confirmare în preț."
+  },
+  "relative_volume": {
+    "name_ro": "Volumul relativ",
+    "family": "volume",
+    "what_ro": "Volumul de azi împărțit la media volumului din cele 20 de zile anterioare. Valoarea 2 înseamnă un volum dublu față de obicei.",
+    "read_ro": "Un volum relativ mare arată un interes neobișnuit: știri, rezultate financiare sau intrarea unor investitori mari. O mișcare de preț pe volum mare e mai credibilă.",
+    "signals_ro": "Volum de cel puțin 2 ori media pe o lumânare verde mare: cumpărare puternică. Pe o lumânare roșie mare: vânzare puternică, semn de atenție.",
+    "tip_ro": "Un breakout fără volum e adesea fals. Înainte să cumperi un breakout, verifică dacă volumul a crescut."
+  },
+  "vwap": {
+    "name_ro": "VWAP (prețul mediu ponderat cu volumul)",
+    "family": "volume",
+    "what_ro": "Prețul mediu al zilei, în care fiecare preț contează după volumul tranzacționat la el. Se calculează de la începutul sesiunii, pe graficele intraday (1H, 15m).",
+    "read_ro": "Prețul peste VWAP arată că cumpărătorii controlează ziua; sub VWAP, vânzătorii. Investitorii mari îl folosesc ca reper pentru prețul „corect” al zilei.",
+    "signals_ro": "Radarul anunță când o poziție pe care o ai pierde VWAP-ul sau îl recâștigă. E o informație de moment, nu un semnal pe graficul zilnic.",
+    "tip_ro": "VWAP pornește de la zero în fiecare sesiune, deci e util doar în cursul zilei. Nu-l folosi pentru decizii de swing pe mai multe săptămâni."
+  },
+  "vw_macd": {
+    "name_ro": "MACD ponderat cu volumul",
+    "family": "volume",
+    "what_ro": "MACD calculat din medii ponderate cu volumul (pe 12 și 26 de zile), nu din mediile exponențiale obișnuite. Zilele cu volum mare contează mai mult.",
+    "read_ro": "Se citește ca MACD-ul obișnuit: peste linia de semnal impulsul e pozitiv, sub ea e negativ. Dacă îl confirmă pe MACD-ul clasic, mișcarea e susținută de volum.",
+    "signals_ro": "Nu are un semnal separat. Aplicația îl afișează ca verificare a MACD-ului clasic.",
+    "tip_ro": "Când volumul lipsește, de exemplu la forex și la unii indici bursieri, acest indicator nu se calculează."
+  },
+  "support_resistance": {
+    "name_ro": "Suport și rezistență",
+    "family": "levels",
+    "what_ro": "Zone de preț unde scăderile s-au oprit în trecut (suport) sau unde creșterile s-au oprit (rezistență). Aplicația le construiește din vârfurile și minimele clare din ultimul an, grupate în zone.",
+    "read_ro": "Cu cât o zonă a fost atinsă de mai multe ori, cu atât contează mai mult. O rezistență spartă devine adesea suport, iar un suport spart devine rezistență.",
+    "signals_ro": "Respingere de pe suport: prețul coboară în zona de suport, apoi închide deasupra ei, pe o lumânare verde. Ieșire peste rezistență: închidere peste zonă. Ruptură sub suport: închidere sub zonă, semn de atenție.",
+    "tip_ro": "Suportul și rezistența sunt zone, nu linii exacte. Pune stop-ul puțin sub zona de suport, nu fix pe ea, unde îl pun mulți alții."
+  },
+  "fibonacci": {
+    "name_ro": "Nivelurile Fibonacci",
+    "family": "levels",
+    "what_ro": "Procente din ultima mișcare mare a prețului, de cel puțin 3 ATR. Pentru reveniri: 23,6%, 38,2%, 50%, 61,8% și 78,6%. Pentru ținte dincolo de capătul mișcării: 127,2% și 161,8%.",
+    "read_ro": "După o creștere, prețul revine adesea parțial înainte să continue. Nivelurile 38,2%, 50% și 61,8% sunt zonele cele mai urmărite în care se poate opri revenirea.",
+    "signals_ro": "Revenire de pe Fibonacci: într-o mișcare în sus, prețul coboară până la nivelul de 38,2%, 50% sau 61,8% și închide deasupra lui. Respingere de la Fibonacci: același lucru, în oglindă, într-o mișcare în jos.",
+    "tip_ro": "Un nivel Fibonacci contează mai mult când coincide cu un suport sau cu o medie mobilă. Un nivel izolat e un argument slab."
+  },
+  "pivot_points": {
+    "name_ro": "Puncte pivot",
+    "family": "levels",
+    "what_ro": "Niveluri calculate din maximul, minimul și închiderea perioadei anterioare: punctul pivot P, rezistențele R1–R3 și suporturile S1–S3, plus nivelurile Camarilla. Pe graficul zilnic se folosește săptămâna trecută, iar intraday ziua trecută.",
+    "read_ro": "Prețul peste P arată o tendință pozitivă pentru perioada curentă. R1 și S1 sunt primele zone în care prețul se poate opri sau întoarce.",
+    "signals_ro": "Nu au semnale separate. Sunt desenate pe grafic ca repere pentru ținte și stop-uri.",
+    "tip_ro": "Mulți traderi urmăresc aceleași niveluri, de aceea uneori funcționează. Folosește-le ca zone aproximative, nu ca prețuri exacte."
+  },
+  "prior_levels": {
+    "name_ro": "Nivelurile perioadelor anterioare",
+    "family": "levels",
+    "what_ro": "Maximul, minimul și închiderea zilei, săptămânii și lunii anterioare, maximul și minimul ultimelor 52 de săptămâni și numerele rotunde din apropierea prețului.",
+    "read_ro": "Sunt repere urmărite de mulți participanți. Depășirea maximului săptămânii trecute arată putere, iar pierderea minimului arată slăbiciune.",
+    "signals_ro": "Nou maxim de 52 de săptămâni: prețul închide peste cel mai mare maxim din ultimul an, semn de putere. Nou minim de 52 de săptămâni: semn de slăbiciune.",
+    "tip_ro": "Numerele rotunde (de exemplu 50 sau 100) atrag multe ordine. Nu pune stop-ul exact pe un număr rotund; pune-l puțin mai departe."
+  },
+  "market_structure": {
+    "name_ro": "Structura pieței",
+    "family": "structure",
+    "what_ro": "Ordinea vârfurilor și a minimelor clare. Maxime și minime tot mai sus înseamnă trend ascendent; tot mai jos, trend descendent. Aplicația combină asta cu ordinea mediilor EMA 20, 50 și 200 și cu ADX ca să stabilească trendul.",
+    "read_ro": "Un vârf sau un minim devine sigur abia după câteva zile, când prețul s-a îndepărtat de el. Pe graficul zilnic, aplicația îl folosește abia după 5 zile, nu în ziua în care apare.",
+    "signals_ro": "Trendul devine ascendent: mediile și ordinea vârfurilor și minimelor arată acum în sus. Trendul devine descendent: arată acum în jos. Trendul săptămânal crește sau scade scorul semnalelor zilnice.",
+    "tip_ro": "Cumpără în direcția structurii: într-un trend ascendent, caută intrări la reveniri, nu după salturi mari."
+  },
+  "bos_choch": {
+    "name_ro": "BOS și CHoCH",
+    "family": "structure",
+    "what_ro": "BOS (ruperea structurii) e o închidere dincolo de ultimul vârf sau minim confirmat, în direcția trendului. CHoCH (schimbarea caracterului) e aceeași rupere, dar contra trendului.",
+    "read_ro": "Un BOS confirmă că trendul continuă. Un CHoCH e primul semn că trendul s-ar putea întoarce.",
+    "signals_ro": "BOS în sus: închidere peste ultimul vârf confirmat, într-un trend ascendent sau lateral. CHoCH în sus: aceeași închidere, dar într-un trend descendent, deci o posibilă întoarcere. Semnalele în jos sunt oglinda lor.",
+    "tip_ro": "Un CHoCH singur nu înseamnă o întoarcere sigură. Așteaptă după el și un minim mai sus înainte să consideri trendul schimbat."
+  },
+  "fvg": {
+    "name_ro": "Gol de valoare (FVG)",
+    "family": "structure",
+    "what_ro": "Un gol lăsat de o mișcare rapidă, pe trei lumânări: minimul celei de-a treia e peste maximul primei (sau invers, la scădere). În acea zonă de preț s-a tranzacționat foarte puțin.",
+    "read_ro": "Un FVG în sus arată cumpărare agresivă. Prețul revine adesea mai târziu în zona golului, care poate funcționa ca suport.",
+    "signals_ro": "Gol de valoare în sus: tocmai s-a format un gol după o mișcare puternică în sus. Gol de valoare în jos: oglinda, semn de vânzare agresivă.",
+    "tip_ro": "Nu toate golurile se umplu și nu toate țin ca suport. Folosește-le ca zone de urmărit, împreună cu alte niveluri."
+  },
+  "order_block": {
+    "name_ro": "Order block",
+    "family": "structure",
+    "what_ro": "Ultima lumânare de sens opus dinaintea unei mișcări puternice care a rupt structura. Mulți traderi cred că acolo au intrat ordine mari.",
+    "read_ro": "Un order block de cumpărare (ultima lumânare roșie dinaintea unei creșteri puternice) poate funcționa ca suport când prețul revine la el. Aplicația folosește doar blocurile neatinse de la formare.",
+    "signals_ro": "Retestarea unui order block de cumpărare: prețul coboară în zona blocului și închide deasupra ei. Retestarea unui order block de vânzare e oglinda, semn de atenție.",
+    "tip_ro": "Conceptul e popular, dar subiectiv. Aplicația îți arată cât de des a funcționat pe instrumentul tău; uită-te la statistică înainte să te bazezi pe el."
+  },
+  "divergence": {
+    "name_ro": "Divergențe",
+    "family": "divergences",
+    "what_ro": "Prețul și un indicator (RSI, histograma MACD sau OBV) merg în direcții diferite. Aplicația compară două minime sau două vârfuri confirmate, aflate la 5–60 de zile distanță, iar semnalul apare când al doilea e confirmat.",
+    "read_ro": "Divergența normală anunță o posibilă întoarcere: prețul face un minim mai jos, dar RSI face un minim mai sus, deci scăderea își pierde forța. Divergența ascunsă anunță o posibilă continuare a trendului: prețul face un minim mai sus, iar RSI un minim mai jos.",
+    "signals_ro": "Divergență pozitivă: posibilă întoarcere în sus. Divergență negativă: posibilă întoarcere în jos. Divergențele ascunse arată că trendul existent poate continua. Pentru OBV, aplicația caută doar divergențe normale.",
+    "tip_ro": "O divergență poate dura mult până să conteze. Așteaptă confirmarea prețului, de exemplu o lumânare de întoarcere sau ruperea unui nivel."
+  },
+  "double_top_bottom": {
+    "name_ro": "Dublu vârf și dublu fund",
+    "family": "figures",
+    "what_ro": "Prețul atinge de două ori aproape același nivel și se întoarce. Dublul fund (două minime) seamănă cu litera W, iar dublul vârf (două maxime) cu litera M. Linia gâtului trece prin vârful sau minimul dintre ele.",
+    "read_ro": "Figura e confirmată doar când prețul închide dincolo de linia gâtului. Până atunci e doar o posibilitate.",
+    "signals_ro": "Dublu fund confirmat: închidere peste linia gâtului. Dublu vârf confirmat: închidere sub linia gâtului, semn de atenție. Ținta e înălțimea figurii, măsurată de la linia gâtului.",
+    "tip_ro": "Nu cumpăra la al doilea minim crezând că figura e gata. Multe figuri care par „dublu fund” sunt doar o pauză într-o scădere mai lungă."
+  },
+  "triangles": {
+    "name_ro": "Triunghiuri",
+    "family": "figures",
+    "what_ro": "Prețul oscilează între două linii care se apropie. Triunghiul ascendent are rezistența orizontală și minime tot mai sus. Cel descendent are suportul orizontal și maxime tot mai jos. Cel simetric are maxime tot mai jos și minime tot mai sus.",
+    "read_ro": "Triunghiul ascendent iese de obicei în sus, cel descendent în jos, iar cel simetric în oricare direcție. Mișcarea începe la ieșirea din triunghi, nu înainte.",
+    "signals_ro": "Triunghi confirmat: prețul închide în afara liniei de sus sau de jos. Ținta e lățimea inițială a triunghiului, adăugată de la punctul de ieșire.",
+    "tip_ro": "Ieșirile false sunt frecvente. Așteaptă o închidere zilnică în afara triunghiului, de preferat cu volum mai mare."
+  },
+  "rectangle": {
+    "name_ro": "Dreptunghi (consolidare)",
+    "family": "figures",
+    "what_ro": "Prețul oscilează între un suport și o rezistență aproape orizontale, atinse de cel puțin două ori fiecare. E o pauză în care cumpărătorii și vânzătorii sunt în echilibru.",
+    "read_ro": "Cât timp prețul e în dreptunghi, piața nu a ales direcția. Ieșirea arată cine a câștigat.",
+    "signals_ro": "Dreptunghi confirmat: închidere peste rezistență (în sus) sau sub suport (în jos). Ținta e înălțimea dreptunghiului, adăugată de la ieșire.",
+    "tip_ro": "În interior, o cumpărare lângă suport are sens doar cu stop sub dreptunghi. La mijlocul dreptunghiului, raportul risc/câștig e slab."
+  },
+  "flags": {
+    "name_ro": "Steaguri",
+    "family": "figures",
+    "what_ro": "După o mișcare rapidă și mare (catargul, de cel puțin 3 ATR în cel mult 10 zile), prețul face o pauză. Timp de 5–20 de zile, se mișcă într-un canal îngust, înclinat ușor contra mișcării (steagul).",
+    "read_ro": "Steagul e o pauză, iar trendul continuă adesea în direcția catargului. Un steag care coboară prea adânc își pierde sensul.",
+    "signals_ro": "Steag de cumpărare confirmat: închidere peste marginea de sus a canalului. Steagul de vânzare e oglinda, semn de atenție. Ținta e înălțimea catargului, adăugată de la ieșire.",
+    "tip_ro": "Cele mai bune steaguri sunt scurte, cu volum în scădere în timpul pauzei. Volumul ar trebui să crească la ieșire."
+  },
+  "head_shoulders": {
+    "name_ro": "Cap și umeri",
+    "family": "figures",
+    "what_ro": "Trei vârfuri: cel din mijloc (capul) e cel mai înalt, iar cele din margini (umerii) sunt aproximativ egale. Linia gâtului unește minimele dintre ele. Varianta inversată are trei minime și apare după scăderi.",
+    "read_ro": "Cap și umeri apare de obicei la finalul unei creșteri și anunță o posibilă întoarcere în jos. Varianta inversată anunță o posibilă întoarcere în sus.",
+    "signals_ro": "Figura e confirmată când prețul închide dincolo de linia gâtului. Ținta e distanța de la cap la linia gâtului, măsurată de la linie în direcția ieșirii.",
+    "tip_ro": "Nu anticipa figura înainte de ruperea liniei gâtului: uneori umărul drept nu se termină și trendul continuă. După rupere, prețul revine uneori la linie pentru un test."
+  }
+}

@@ -1,0 +1,60 @@
+name: deep
+
+# Full analysis of the whole universe after the US close, then publish the site.
+on:
+  schedule:
+    - cron: "20 21 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trader-state
+  cancel-in-progress: false
+
+jobs:
+  deep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      PYTHONUTF8: "1"
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      KV_NAMESPACE_ID: ${{ secrets.KV_NAMESPACE_ID }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      TRADER_BASE_URL: ${{ secrets.TRADER_BASE_URL }}
+      PAGES_PROJECT: ${{ secrets.PAGES_PROJECT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: engine/pyproject.toml
+      - run: pip install -e engine
+      - uses: actions/cache@v4
+        with:
+          path: |
+            var/cache/daily
+            var/cache/yf
+          key: daily-${{ github.run_id }}
+          restore-keys: daily-
+      - run: python -m trader.jobs deep --universe full --out web/data
+      - name: Publish the guide PDF when present
+        run: if [ -f docs/ghid.pdf ]; then cp docs/ghid.pdf web/ghid.pdf; fi
+      # /data must never go out while the project is "fail open" (then a used-up Functions quota serves files
+      # without the password). Checked before the deploy, and again after it in case the deploy changed it.
+      - name: Check the project is fail closed
+        run: python tools/cloud.py check
+      - run: npx --yes wrangler@4 pages deploy web --project-name "$PAGES_PROJECT" --branch main --commit-dirty=true
+      - name: Check the project is still fail closed
+        run: python tools/cloud.py check
+      # Fails the job when the deployed site answers without the password wall (e.g. functions/ left out).
+      # Never skipped: an empty TRADER_BASE_URL makes the script exit 2, so a missing secret fails loudly.
+      - name: Smoke-test the password wall
+        env:
+          TRADER_BASE_URL: ${{ secrets.TRADER_BASE_URL }}
+        run: node tools/smoke_deploy.mjs "$TRADER_BASE_URL"
