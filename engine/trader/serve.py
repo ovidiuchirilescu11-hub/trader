@@ -190,6 +190,14 @@ def _path_parts(path: str) -> list[str] | None:
     return None if any(_bad_part(p) for p in parts) else parts
 
 
+def _is(target: Path, check) -> bool:
+    """``check(target)``, False when the file system refuses the question (e.g. a name too long for Linux)."""
+    try:
+        return check(target)
+    except OSError:
+        return False
+
+
 def _safe_join(base: Path, parts: list[str]) -> Path | None:
     """``base/parts`` resolved, or None when it would land outside ``base`` (symlinks and junctions included)."""
     try:
@@ -663,7 +671,7 @@ class _Handler(BaseHTTPRequestHandler):
         else:
             base, rest = self.server.web_dir, parts
         target = _safe_join(base, rest)
-        if target is not None and target.is_dir():
+        if target is not None and _is(target, Path.is_dir):
             if parts and not path.endswith("/"):
                 # '/dev' -> '/dev/', or the page's relative links would resolve against the parent folder. Built from
                 # the cleaned segments so that '//dev' can never turn into a link to another host.
@@ -671,7 +679,7 @@ class _Handler(BaseHTTPRequestHandler):
                 self._start(301, "text/plain; charset=utf-8", 0, location=location)
                 return
             target = _safe_join(base, [*rest, "index.html"])
-        if target is None or not target.is_file():
+        if target is None or not _is(target, Path.is_file):
             raise _Reject(404, "Nu există")
         ctype = _MIME.get(target.suffix.lower(), "application/octet-stream")
         try:

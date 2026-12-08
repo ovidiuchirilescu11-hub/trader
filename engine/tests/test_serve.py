@@ -469,7 +469,10 @@ def test_a_link_out_of_the_web_folder_is_not_followed(server):
         status, _, body = raw(base, "/j/secret.txt")
         assert status == 404 and b"top secret" not in body
     finally:
-        os.rmdir(link)                      # removes the link itself, never what it points to
+        if os.path.islink(link):
+            os.unlink(link)                 # a symlink (POSIX): removes the link itself
+        else:
+            os.rmdir(link)                  # a junction (Windows): removes the link itself, never what it points to
 
 
 @pytest.mark.parametrize("name, ctype, text", [
