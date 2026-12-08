@@ -1,7 +1,7 @@
-name = "TRADER_PAGES_PROJECT"
+name = "trader-qmgh"
 pages_build_output_dir = "web"
 compatibility_date = "2026-12-01"
 
 [[kv_namespaces]]
 binding = "TRADER_KV"
-id = "TRADER_KV_ID"
+id = "1d5d337f381b40d58ac185c30ef3caf7"

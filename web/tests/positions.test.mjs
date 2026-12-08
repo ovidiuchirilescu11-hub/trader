@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
   advisePosition, positionT1, ACTIONS, fxRate, convert, riskSize, floor2, priceDecimals, fmtPrice, roundPrice, inputNum,
-  qtyWithUnits, parseNum, isoDateRo, searchInstruments, adviceExplain, positionsCount, positionsStatus,
+  qtyWithUnits, parseNum, isoDateRo, searchInstruments, adviceExplain, positionsCount, positionsStatus, defaultStop,
 } from "../lib/positions.js";
 
 // Shared with the Python port (engine/trader/positions.py, M3): keep both implementations identical.
@@ -58,6 +58,22 @@ test("a VINDE flip wins over a reached t1", () => {
   assert.equal(r.reason_ro, "Analiza s-a întors: VINDE.");
 });
 
+test("VINDE without a confidence level is not an exit, and its text does not call the confidence low", () => {
+  const c = byName("VINDE without a confidence level");
+  const unknown = "Analiza arată VINDE, dar fără un nivel de încredere: încă nu e semnal de ieșire.";
+  for (const advice of [{ verdict: "VINDE", confidence: "" }, { verdict: "VINDE", confidence: null }, { verdict: "VINDE" },
+    { verdict: "VINDE", confidence: "foarte mare" }, { verdict: "VINDE", confidence: 5 }]) {
+    const r = advisePosition(c.pos, { ...c.inst, advice });
+    assert.equal(r.action, "PĂSTREAZĂ", JSON.stringify(advice));
+    assert.equal(r.reason_ro, `${unknown} Păstrează stop-ul la 96,00.`, JSON.stringify(advice));
+  }
+  const noStop = advisePosition({ ...c.pos, stop: null }, { ...c.inst, atr: null, advice: { verdict: "VINDE" } });
+  assert.equal(noStop.reason_ro, `${unknown} Pune un stop-loss la XTB și adaugă-l aici.`);
+  // only a low confidence is called low
+  const low = advisePosition(c.pos, { ...c.inst, advice: { verdict: "VINDE", confidence: "scăzută" } });
+  assert.equal(low.reason_ro, "Analiza arată VINDE, dar cu încredere scăzută: încă nu e semnal de ieșire. Păstrează stop-ul la 96,00.");
+});
+
 test("missing advice or levels do not break the rules", () => {
   const c = byName("3xATR above the stop");
   const r = advisePosition(c.pos, { atr: c.inst.atr, last: c.inst.last, bars: c.inst.bars });
@@ -96,6 +112,31 @@ test("unusable inputs give null instead of a misleading action", () => {
   assert.equal(r.action, "PĂSTREAZĂ");
   assert.equal(r.plAbs, null);
   near(r.plPct, 1, "plPct");
+});
+
+// ---- the default stop ------------------------------------------------------------------------
+
+test("defaultStop: 2 x ATR under the entry; null without ATR, or when that would not be above zero", () => {
+  assert.equal(defaultStop(100, 2), 96);
+  near(defaultStop(1, 0.49), 0.02, "just above zero");
+  assert.equal(defaultStop(1, 0.5), null); // exactly zero
+  assert.equal(defaultStop(1, 0.6), null); // 1 - 2 x 0.6 = -0.2
+  for (const [entry, atr] of [[null, 2], [0, 2], [100, null], [100, 0], [100, -1]]) assert.equal(defaultStop(entry, atr), null);
+});
+
+test("no stored stop and an ATR of half the entry or more: no stop at or below zero is quoted, a stop is asked for", () => {
+  const pos = { symbol: "X", entry: 1, qty: 100, date: "2026-12-01", stop: null, t1: 2 };
+  const inst = { class: "crypto", atr: 0.6, last: 1.1, bars: { t: [1796083200], c: [1.1] }, levels: { zones: [] }, advice: { verdict: "CUMPĂRĂ", confidence: "medie" } };
+  for (const atr of [0.5, 0.6, 2]) {
+    const r = advisePosition(pos, { ...inst, atr });
+    assert.equal(r.action, "PĂSTREAZĂ", `atr ${atr}`);
+    assert.equal(r.stopNow, null, `atr ${atr}`);
+    assert.equal(r.reason_ro, "Planul e valabil. Pune un stop-loss la XTB și adaugă-l aici.", `atr ${atr}`);
+  }
+  const low = advisePosition(pos, { ...inst, advice: { verdict: "VINDE", confidence: "scăzută" } });
+  assert.equal(low.reason_ro, "Analiza arată VINDE, dar cu încredere scăzută: încă nu e semnal de ieșire. Pune un stop-loss la XTB și adaugă-l aici.");
+  // a stored stop is still the stop
+  assert.equal(advisePosition({ ...pos, stop: 0.9 }, inst).reason_ro, "Planul e valabil. Stop la 0,9000.");
 });
 
 // ---- t1 at save time (v3) --------------------------------------------------------------------

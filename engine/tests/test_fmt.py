@@ -1,8 +1,14 @@
 """Shared Romanian formatting (trader.fmt): the same rules as web/lib/format.js, so alerts, the consultant's sentences
 and the radar's texts show the same numbers as the app. Cases marked "format.js" are the ones web/tests/format.test.mjs
-pins; the rest document the edges of the same rules."""
+pins; the rest document the edges of the same rules. A differential run has node execute the real format.js
+(format_oracle.mjs) on a few thousand prices, computed values and near-ties: num, pct, money and price must write
+exactly the same text. Skipped when node is not installed, except in CI, where that fails."""
 from __future__ import annotations
 
+import json
+import math
+import random
+import subprocess
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -11,6 +17,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from conftest import require_node
 from trader import fmt
 from trader.fmt import date_ro, is_num, money, num, pct, price, rr
 
@@ -43,6 +50,15 @@ def test_is_num_accepts_finite_numbers(x):
                                float("-inf"), np.float64("nan"), [], {}, (1,), object(), 10 ** 400, pd.NA])
 def test_is_num_rejects_everything_else(x):
     assert is_num(x) is False
+
+
+@pytest.mark.parametrize("x", [np.timedelta64(5, "s"), np.timedelta64(5, "us"), np.timedelta64("NaT", "s"),
+                               np.timedelta64(5, "ns"), np.timedelta64("NaT", "ns"), np.datetime64("2026-12-07"),
+                               np.datetime64("2026-12-07T00:00:00.000000000")])
+def test_a_numpy_time_is_not_a_number_and_never_raises(x):
+    # numpy registers timedelta64 as an integer, yet float() refuses most units and reads nanoseconds as a bare count
+    assert is_num(x) is False
+    assert num(x) == price(x, "crypto") == pct(x) == money(x, "EUR") == rr(x) == date_ro(x) == "—"
 
 
 # ------------------------------------------------------------------------------------------ num
@@ -149,6 +165,15 @@ def test_price_accepts_numpy_numbers():
     assert price(np.float32(1.08734), "forex") == "1,0873"
 
 
+@pytest.mark.parametrize("cls", [0, 0.0, False, [], {}])
+def test_a_class_that_is_not_text_is_still_a_class_as_in_the_app(cls):
+    # format.js reads only null and "" as no class; anything else takes the rule of any other class (four significant
+    # digits below 1), so 0.05 gets 5 decimals, where no class gives it the 4 of the magnitude rule
+    assert price(0.05, cls) == "0,05000" and price(-0.05, cls) == "−0,05000" and price(0.0123, cls) == "0,01230"
+    assert price(0.099, cls) == "0,09900" and price(0.5, cls) == "0,5000" and price(5.347, cls) == "5,35"
+    assert price(0.05) == price(0.05, None) == price(0.05, "") == "0,0500"
+
+
 @pytest.mark.parametrize("cls", [None, "", "forex", "crypto"])
 def test_price_gives_a_dash_for_non_numbers(cls):
     for bad in (None, float("nan"), float("inf"), "1.5", True, 10 ** 400):
@@ -235,6 +260,33 @@ def test_rr_is_one_unit_risked_to_win_x(x, expected):
 
 def test_rr_with_numpy():
     assert rr(np.float64(2.165)) == "1:2,2"
+
+
+# ------------------------------------------------------------------------------------------ rounding as the app does it
+
+@pytest.mark.parametrize("x,d,expected", [
+    # a computed value one float step under a tie: its shortest text, shifted and read back as a double, lands on the
+    # tie and goes up, as in the app (rounding the decimal text exactly would end in the digit below)
+    (24.65 - 2 * 0.9275, 2, "22,80"), (22.794999999999998, 2, "22,80"), (444.84499999999997, 2, "444,85"),
+    (1.4649999999999999, 2, "1,47"), (56.449999999999996, 1, "56,5"), (-22.794999999999998, 2, "−22,80"),
+    # JS writes these with an exponent ("5e-7"), a text that cannot be shifted: format.js rounds the binary value then,
+    # which is a little under the tie
+    (5e-7, 6, "0,000000"), (1.5e-7, 7, "0,0000001"), (-5e-7, 6, "0,000000"),
+    # too large for 2 exact decimals: the digits of the double (1234567890123456.75), as toFixed writes them, not
+    # those of its shortest text (1234567890123456.8)
+    (1234567890123456.78, 2, "1.234.567.890.123.456,75"),
+])
+def test_num_rounds_the_way_the_app_does(x, d, expected):
+    assert num(x, d) == expected
+
+
+def test_every_formatter_rounds_the_way_the_app_does():
+    assert price(22.794999999999998, "stock_us") == price(24.65 - 2 * 0.9275) == "22,80"
+    assert price(483.47499999999997, "stock_us") == "483,48"
+    assert money(369.97499999999997, "USD") == "$369,98" and money(-369.97499999999997, "EUR") == "−369,98 €"
+    assert money(22.794999999999998, "USD", "stock_us") == "$22,80"
+    assert pct(83.91 - 31.46, 1) == "+52,5%" and pct(31.46 - 83.91, 1) == "−52,5%"         # ±52.449999999999996
+    assert rr((15.62 - 12.66) / (12.66 - 11.06)) == "1:1,9"                                   # 1.8499999999999999
 
 
 # ------------------------------------------------------------------------------------------ date_ro
@@ -368,3 +420,75 @@ def test_a_sequence_of_days_never_skips_or_repeats():
     start = datetime(2026, 1, 1, 12, tzinfo=UTC)
     names = [date_ro(start + timedelta(days=i)) for i in range(365)]
     assert len(set(names)) == 365 and names[0] == "joi, 1 ianuarie 2026" and names[-1] == "joi, 31 decembrie 2026"
+
+
+# ------------------------------------------------------------------------------------------ the real format.js
+
+ORACLE = Path(__file__).parent / "format_oracle.mjs"
+CLASSES = [None, "", "stock_us", "stock_eu", "stock_ro", "etf", "index", "commodity", "forex", "crypto"]
+ODD_CLASSES = [0, False, [], {}, "FOREX"]          # JSON a class could hold by mistake: still a class in format.js
+CURRENCIES = ["EUR", "RON", "USD", "GBP", "GBp", "CHF", None]
+NUM_DECIMALS = (0, 1, 2, 4, 5, 6)              # what the app asks num for, itself or through price
+PCT_DECIMALS = (0, 1, 2)
+# ties, float steps around them, exponent notation in JS (below 1e-6) and doubles too large for exact decimals
+EDGES = [0, -0.0, 1.005, 2.675, 0.125, 0.045, 1.45, 8.345, 999.999, 0.99999, 19.99995, 22.794999999999998,
+         444.84499999999997, 1.4649999999999999, 56.449999999999996, 9.9e-7, 1e-6, 1.5e-6, 3.5e-6, 5e-7, 1.5e-7,
+         2 ** -20, 1e-7, 1e-300, 1234567890123456.78, 4503599627370495.5, 1e15, 1e20, 123456789012345680000.0,
+         999999999999999868928.0]
+
+
+def _typed(rng: random.Random) -> float:
+    """A price as typed or read from data, with 2 to 4 decimals: from a cent to an index level."""
+    return float(f"{10 ** rng.uniform(-2, 4.7):.{rng.randint(2, 4)}f}")
+
+
+def _coin(rng: random.Random) -> float:
+    """A cheap coin: 3 to 6 significant digits below 1."""
+    return float(f"{10 ** rng.uniform(-6, 0):.{rng.randint(3, 6)}g}")
+
+
+def _computed(rng: random.Random) -> list[float]:
+    """What the engine and the app compute from prices: a stop 2 x ATR under the entry, a 2R0 target, trailing stops,
+    the value and the profit of a quantity, a percent change, a risk/reward ratio."""
+    entry, last, stop, atr = _typed(rng), _typed(rng), _typed(rng), _typed(rng) / 50
+    qty = rng.choice([1, 2, 3, 10, 34, 0.5, 1.29, _typed(rng)])
+    return [entry - 2 * atr, entry + 2 * (entry - stop), last - 2.5 * atr, last - 0.5 * atr, stop - 0.25 * atr,
+            entry * qty, (last - entry) * qty, (last / entry - 1) * 100, last - entry, entry * atr,
+            (last - entry) / (entry - stop) if entry != stop else 0.0]
+
+
+def _near_ties(rng: random.Random) -> list[float]:
+    """A tie at d decimals (k.5 x 10^-d, read from its text), the doubles one and two steps under it and one over."""
+    d = rng.choice(NUM_DECIMALS)
+    tie = float(f"{rng.randint(0, 10 ** rng.randint(1, 7))}.5e-{d}")
+    under = math.nextafter(tie, 0.0)
+    return [tie, under, math.nextafter(under, 0.0), math.nextafter(tie, math.inf)]
+
+
+def _values(rng: random.Random) -> list[float]:
+    xs = list(EDGES)
+    for _ in range(250):
+        xs += [_typed(rng), _coin(rng), *_computed(rng), *_near_ties(rng)]
+    return xs + [-x for x in rng.sample(xs, len(xs) // 5)]
+
+
+def test_trader_fmt_writes_every_number_as_web_lib_format_js_does():
+    node = require_node()
+    rng = random.Random(20261208)
+    calls = []
+    for x in _values(rng):
+        calls += [["num", x, d] for d in NUM_DECIMALS] + [["pct", x, d] for d in PCT_DECIMALS]
+        calls += [["money", x, rng.choice(CURRENCIES)], ["price", x, rng.choice([*CLASSES, *ODD_CLASSES])]]
+    # every class, odd ones included, from 0.01 up to 0.1 (excluded): no class gives 4 decimals there, any other 5
+    calls += [["price", x, cls] for cls in [*CLASSES, *ODD_CLASSES] for x in (0.05, -0.05, 0.0123, 0.099, 0.01, 0.1)]
+    payload = json.dumps(calls, allow_nan=False)
+    calls = json.loads(payload)                                          # Python reads exactly what node reads
+
+    done = subprocess.run([node, str(ORACLE)], input=payload, capture_output=True, text=True, encoding="utf-8",
+                          timeout=120, check=False)
+    assert done.returncode == 0, done.stderr[-3000:]
+    expected = json.loads(done.stdout)
+    assert len(expected) == len(calls) > 50_000
+    got = [getattr(fmt, name)(*args) for name, *args in calls]
+    wrong = [(call, g, w) for call, g, w in zip(calls, got, expected) if g != w]
+    assert not wrong, f"{len(wrong)} of {len(calls)} texts differ from format.js, the first ones: {wrong[:5]}"

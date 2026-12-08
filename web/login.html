@@ -198,15 +198,16 @@
   <main class="wrap">
     <section class="card" aria-labelledby="title">
       <svg class="logo" viewBox="0 0 512 512" width="64" height="64" aria-hidden="true" focusable="false">
-        <rect width="512" height="512" rx="112" fill="#0b0f14"/>
-        <rect x="4" y="4" width="504" height="504" rx="108" fill="none" stroke="#ffffff" stroke-opacity=".09" stroke-width="8"/>
-        <path d="M92 418 420 296" stroke="#2962ff" stroke-width="16" stroke-linecap="round"/>
-        <path d="M160 196V362" stroke="#ef5350" stroke-width="20" stroke-linecap="round"/>
-        <rect x="123" y="234" width="74" height="96" rx="12" fill="#ef5350"/>
-        <path d="M256 146V316" stroke="#26a69a" stroke-width="20" stroke-linecap="round"/>
-        <rect x="219" y="178" width="74" height="106" rx="12" fill="#26a69a"/>
-        <path d="M352 90V260" stroke="#26a69a" stroke-width="20" stroke-linecap="round"/>
-        <rect x="315" y="118" width="74" height="108" rx="12" fill="#26a69a"/>
+        <defs>
+          <radialGradient id="tr-bg" cx="256" cy="-60" r="640" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#101c3a"/><stop offset="1" stop-color="#0b0f14"/></radialGradient>
+          <linearGradient id="tr-ink" x1="0" y1="104" x2="0" y2="412" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e1e7ee"/></linearGradient>
+          <linearGradient id="tr-up" x1="0" y1="279" x2="0" y2="408" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2ebaac"/><stop offset="1" stop-color="#1e9288"/></linearGradient>
+          <linearGradient id="tr-rim" x1="0" y1="0" x2="0" y2="256" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff" stop-opacity=".16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+        </defs>
+        <rect width="512" height="512" rx="96" fill="url(#tr-bg)"/>
+        <rect x="3" y="3" width="506" height="506" rx="93" fill="none" stroke="url(#tr-rim)" stroke-width="6"/>
+        <path fill="url(#tr-ink)" d="M95 104L335 104A16 16 0 0 1 351 120L351 184A16 16 0 0 1 335 200L247 200L247 380A32 32 0 0 1 183 380L183 200L95 200A16 16 0 0 1 79 184L79 120A16 16 0 0 1 95 104Z"/>
+        <path fill="url(#tr-up)" d="M373.99 286.5L431.15 385.5A15 15 0 0 1 418.16 408L303.84 408A15 15 0 0 1 290.85 385.5L348.01 286.5A15 15 0 0 1 373.99 286.5Z"/>
       </svg>
       <h1 id="title">TRADER</h1>
       <p class="sub">Analiza piețelor, pe înțelesul tău</p>

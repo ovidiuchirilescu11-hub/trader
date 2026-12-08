@@ -1,0 +1,48 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<rss version="2.0">
+  <channel>
+    <copyright>Copyright (c) 2026 Yahoo Inc. All rights reserved.</copyright>
+    <description>Latest Financial News for AAPL</description>
+    <image>
+      <height>45</height>
+      <link>http://finance.yahoo.com/q/h?s=AAPL</link>
+      <title>Yahoo! Finance: AAPL News</title>
+      <url>https://s.yimg.com/rz/stage/p/yahoo_finance_en-US_h_p_finance_2.png</url>
+      <width>144</width>
+    </image>
+    <item>
+      <guid isPermaLink="false">a8bd1137-319b-460c-88fe-bc9b8714ca10</guid>
+      <link>https://finance.yahoo.com/markets/stocks/article/is-apple-the-new-coca-cola-wall-street-analyst-gives-tech-stock-a-surprising-new-label-122250096.html?.tsrc=rss</link>
+      <pubDate>Mon, 07 Dec 2026 12:22:50 +0000</pubDate>
+      <title>Is Apple the new Coca-Cola? Wall Street analyst gives tech stock a surprising new label.</title>
+    </item>
+    <item>
+      <guid isPermaLink="false">98fc0d82-0eea-43a1-b4d8-802927ab9848</guid>
+      <link>https://finance.yahoo.com/video/why-john-morgan-spends-700m-110000112.html?.tsrc=rss</link>
+      <pubDate>Mon, 07 Dec 2026 11:00:00 +0000</pubDate>
+      <title>Why John Morgan spends $700M a year on advertising his law firm</title>
+    </item>
+    <item>
+      <guid isPermaLink="false">b386e161-9479-3def-8c9c-600dc4e064b4</guid>
+      <link>https://finance.yahoo.com/media-advertising/articles/us-department-state-reportedly-concerned-104701324.html?.tsrc=rss</link>
+      <pubDate>Mon, 07 Dec 2026 10:47:01 +0000</pubDate>
+      <title>Update: US Department of State Reportedly Concerned Over UK Government Proposal to Extend BBC Licensing Fee to Streaming Platforms</title>
+    </item>
+    <item>
+      <guid isPermaLink="false">217b4cc7-73a2-3f36-b802-f3effd195a4e</guid>
+      <link>https://finance.yahoo.com/markets/stocks/articles/zacks-industry-outlook-highlights-dell-072000974.html?.tsrc=rss</link>
+      <pubDate>Mon, 07 Dec 2026 07:20:00 +0000</pubDate>
+      <title>Zacks Industry Outlook Highlights Dell and Apple</title>
+    </item>
+    <item>
+      <guid isPermaLink="false">d4acea29-1b3a-33a3-ae4c-623d93454d92</guid>
+      <link>https://www.fool.com/coverage/better-buy/2026/12/06/apple-vs-asml-which-stock-is-a-better-buy-for-2027/?.tsrc=rss</link>
+      <pubDate>Sun, 06 Dec 2026 19:18:19 +0000</pubDate>
+      <title>Apple vs. ASML: Which Stock Is a Better Buy for 2027?</title>
+    </item>
+    <language>en-US</language>
+    <lastBuildDate>Mon, 07 Dec 2026 14:14:14 +0000</lastBuildDate>
+    <link>http://finance.yahoo.com/q/h?s=AAPL</link>
+    <title>Yahoo! Finance: AAPL News</title>
+  </channel>
+</rss>

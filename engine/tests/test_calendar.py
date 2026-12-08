@@ -102,6 +102,77 @@ REAL_MAPPING = [
     ("CPI y/y", "GBP", "uk_cpi"), ("CPI y/y", "CNY", "cn_cpi"), ("CPI Flash Estimate y/y", "EUR", "eu_cpi"),
     ("Cash Rate", "AUD", "rba_rate"), ("Overnight Rate", "CAD", "boc_rate"),
     ("RBA Press Conference", "AUD", "central_bank_speech"), ("OPEC Meetings", "ALL", "opec_meeting"),
+    # the wrong matches of the M3 calendar review, now on the entry that explains them
+    ("German Prelim CPI m/m", "EUR", "de_cpi"), ("German Final CPI m/m", "EUR", "cpi_other"),
+    ("French Final CPI m/m", "EUR", "cpi_other"), ("Spanish Flash CPI y/y", "EUR", "cpi_other"),
+    ("Italian Prelim CPI m/m", "EUR", "cpi_other"), ("Core CPI Flash Estimate y/y", "EUR", "eu_cpi"),
+    ("Final Core CPI y/y", "EUR", "eu_cpi"),
+    ("Advance GDP q/q", "USD", "us_gdp"), ("GDP q/y", "CNY", "cn_gdp"), ("GDP m/m", "GBP", "gdp_other"),
+    ("ADP Weekly Employment Change", "USD", "us_adp_weekly"),
+    ("Flash Manufacturing PMI", "USD", "us_flash_pmi"), ("Flash Services PMI", "USD", "us_flash_pmi"),
+    ("Chicago PMI", "USD", "us_chicago_pmi"), ("Final Manufacturing PMI", "USD", "us_final_pmi"),
+    ("Final Services PMI", "USD", "us_final_pmi"), ("ISM Manufacturing PMI", "USD", "us_ism_manufacturing"),
+    ("ISM Manufacturing Prices", "USD", "us_ism_manufacturing_prices"), ("Core CPI y/y", "GBP", "uk_core_cpi"),
+    # events the knowledge base did not explain before
+    ("10-y Bond Auction", "USD", "us_bond_auction"), ("30-y Bond Auction", "USD", "us_bond_auction"),
+    ("Revised Nonfarm Productivity q/q", "USD", "us_productivity"),
+    ("Prelim Nonfarm Productivity q/q", "USD", "us_productivity"),
+    ("Revised Unit Labor Costs q/q", "USD", "us_unit_labor_costs"), ("Natural Gas Storage", "USD", "us_natgas_storage"),
+    ("API Weekly Statistical Bulletin", "USD", "us_api_crude"), ("NFIB Small Business Index", "USD", "us_nfib"),
+    ("Federal Budget Balance", "USD", "us_budget"), ("Consumer Credit m/m", "USD", "us_consumer_credit"),
+    ("Employment Cost Index q/q", "USD", "us_eci"), ("Empire State Manufacturing Index", "USD", "us_empire_state"),
+    ("Philly Fed Manufacturing Index", "USD", "us_philly_fed"),
+    ("President Trump Speaks", "USD", "us_president_speech"),
+    ("German Industrial Production m/m", "EUR", "de_industrial_production"),
+    ("Italian Industrial Production m/m", "EUR", "it_industrial_production"),
+    ("German Factory Orders m/m", "EUR", "de_factory_orders"), ("Sentix Investor Confidence", "EUR", "eu_sentix"),
+    ("Eurogroup Meetings", "EUR", "eu_eurogroup"), ("ECOFIN Meetings", "EUR", "eu_ecofin"),
+    ("Italian 10-y Bond Auction", "EUR", "it_bond_auction"),
+    ("Industrial Production m/m", "GBP", "uk_industrial_production"),
+    ("Manufacturing Production m/m", "GBP", "uk_manufacturing_production"),
+    ("Consumer Inflation Expectations", "GBP", "uk_inflation_expectations"),
+    ("Average Earnings Index 3m/y", "GBP", "uk_average_earnings"), ("10-y Bond Auction", "GBP", "uk_bond_auction"),
+    ("Average Cash Earnings y/y", "JPY", "jp_wages"), ("PPI y/y", "JPY", "jp_ppi"),
+    ("Household Spending y/y", "JPY", "jp_household_spending"), ("Tankan Manufacturing Index", "JPY", "jp_tankan"),
+    ("30-y Bond Auction", "JPY", "jp_bond_auction"),
+    ("New Loans", "CNY", "cn_new_loans"), ("M2 Money Supply y/y", "CNY", "cn_m2"),
+    ("Foreign Currency Reserves", "CHF", "ch_fx_reserves"), ("Building Permits m/m", "CAD", "ca_building_permits"),
+    # review round 1: more wrong matches, and real titles that had no entry or only a generic one
+    ("Prelim UoM Inflation Expectations", "USD", "us_uom_inflation_expectations"),
+    ("Revised UoM Inflation Expectations", "USD", "us_uom_inflation_expectations"),
+    ("Revised UoM Consumer Sentiment", "USD", "us_consumer_sentiment"),
+    ("Monetary Policy Report Hearings", "GBP", "central_bank_speech"),
+    ("BOE Monetary Policy Report", "GBP", "boe_rate"), ("Monetary Policy Summary", "GBP", "boe_rate"),
+    ("MPC Official Bank Rate Votes", "GBP", "boe_rate"),
+    ("ZEW Economic Sentiment", "EUR", "eu_zew"), ("German ZEW Economic Sentiment", "EUR", "de_zew"),
+    ("Spanish Manufacturing PMI", "EUR", "pmi_other"), ("Italian Services PMI", "EUR", "pmi_other"),
+    ("French Flash Services PMI", "EUR", "eu_pmi"), ("German Final Manufacturing PMI", "EUR", "eu_pmi"),
+    ("Final Services PMI", "EUR", "eu_pmi"),
+    ("FOMC Member Powell Speaks", "USD", "fed_speakers"), ("Fed Chair Powell Testifies", "USD", "fed_chair"),
+    ("ECB President-Designate Hernandez de Cos Speaks", "EUR", "ecb_president_designate"),
+    ("ECB President Lagarde Speaks", "EUR", "ecb_press"),
+    ("Richmond Manufacturing Index", "USD", "us_richmond_fed"),
+    ("Advance GDP Price Index q/q", "USD", "us_gdp_price_index"),
+    ("Final GDP Price Index q/q", "USD", "us_gdp_price_index"),
+    ("Industrial Production m/m", "USD", "us_industrial_production"),
+    ("Industrial Production m/m", "EUR", "industrial_production_other"),
+    ("French Industrial Production m/m", "EUR", "industrial_production_other"),
+    ("Industrial Production y/y", "CNY", "industrial_production_other"),
+    ("Prelim Industrial Production m/m", "JPY", "industrial_production_other"),
+    ("German 10-y Bond Auction", "EUR", "bond_auction_other"), ("Spanish 10-y Bond Auction", "EUR", "bond_auction_other"),
+    ("10-y Bond Auction", "JPY", "bond_auction_other"), ("30-y Bond Auction", "GBP", "bond_auction_other"),
+    ("German Unemployment Change", "EUR", "jobs_other"), ("Spanish Unemployment Change", "EUR", "jobs_other"),
+    ("Tokyo Core CPI y/y", "JPY", "jp_cpi"), ("National Core CPI y/y", "JPY", "jp_cpi"),
+    ("1-y Loan Prime Rate", "CNY", "cn_lpr"), ("5-y Loan Prime Rate", "CNY", "cn_lpr"),
+    ("Wage Price Index q/q", "AUD", "au_wages"), ("Inflation Expectations q/q", "NZD", "nz_inflation_expectations"),
+    ("Annual Budget Release", "GBP", "uk_budget"), ("Autumn Forecast Statement", "GBP", "uk_budget"),
+    ("Treasury Sec Yellen Speaks", "USD", "us_treasury_secretary"),
+    ("S&P/CS Composite-20 HPI y/y", "USD", "us_housing"),
+    # review round 2: central-bank minutes have their own entry, not the speech one
+    ("BOC Summary of Deliberations", "CAD", "central_bank_minutes"),
+    ("Monetary Policy Meeting Minutes", "AUD", "central_bank_minutes"),
+    ("ECB Monetary Policy Meeting Accounts", "EUR", "central_bank_minutes"),
+    ("BOJ Summary of Opinions", "JPY", "central_bank_minutes"),
 ]
 
 
@@ -109,6 +180,65 @@ REAL_MAPPING = [
 def test_match_event_on_the_real_knowledge_file(title, cur, key):
     entry = cal.match_event(cal.load_events(), title, cur)
     assert entry is not None and entry["key"] == key
+
+
+# (ForexFactory title, currency, a key it must NOT map to): the wrong matches the M3 calendar review found.
+# A wrong explanation is worse than none.
+REAL_NOT_MAPPING = [
+    ("German Final CPI m/m", "EUR", "de_cpi"), ("German Final CPI m/m", "EUR", "eu_cpi"),
+    ("French Final CPI m/m", "EUR", "eu_cpi"), ("French Prelim CPI m/m", "EUR", "eu_cpi"),
+    ("Spanish Flash CPI y/y", "EUR", "eu_cpi"), ("Italian Prelim CPI m/m", "EUR", "eu_cpi"),
+    ("Advance GDP Price Index q/q", "USD", "us_gdp"), ("Advance GDP Price Index q/q", "USD", "gdp_other"),
+    ("Prelim GDP Price Index q/q", "USD", "us_gdp"), ("Final GDP Price Index y/y", "JPY", "gdp_other"),
+    ("Final GDP Price Index y/y", "CNY", "cn_gdp"),                    # probes the Chinese entry's own pattern
+    ("ADP Weekly Employment Change", "USD", "us_adp"),
+    ("Chicago PMI", "USD", "us_flash_pmi"), ("Final Manufacturing PMI", "USD", "us_flash_pmi"),
+    ("Final Services PMI", "USD", "us_flash_pmi"), ("ISM Manufacturing Prices", "USD", "us_ism_manufacturing"),
+    ("Core CPI y/y", "GBP", "uk_cpi"),
+    ("Vice President Vance Speaks", "USD", "us_president_speech"),     # probes the anchor at the start
+    # review round 1
+    ("Prelim UoM Inflation Expectations", "USD", "us_consumer_sentiment"),
+    ("Revised UoM Inflation Expectations", "USD", "us_consumer_sentiment"),
+    ("Monetary Policy Report Hearings", "GBP", "boe_rate"),            # a hearing in parliament, not a decision
+    ("ZEW Economic Sentiment", "EUR", "de_zew"),                       # the euro-area figure
+    ("Spanish Manufacturing PMI", "EUR", "eu_pmi"), ("Italian Services PMI", "EUR", "eu_pmi"),
+    ("FOMC Member Powell Speaks", "USD", "fed_chair"),
+    ("ECB President-Designate Hernandez de Cos Speaks", "EUR", "ecb_press"),
+    ("Industrial Production m/m", "USD", "industrial_production_other"),   # the US is not "another country"
+    ("Assist Treasury Sec Kashkari Speaks", "USD", "us_treasury_secretary"),
+    ("BOJ Core CPI y/y", "JPY", "jp_cpi"),                             # the BoJ's own measure also drops energy
+    # review round 2
+    ("Monetary Policy Meeting Minutes", "AUD", "central_bank_speech"),  # minutes are not a speech
+]
+
+
+@pytest.mark.parametrize("title,cur,wrong", REAL_NOT_MAPPING)
+def test_match_event_never_gives_the_wrong_explanations_found_in_review(title, cur, wrong):
+    entry = cal.match_event(cal.load_events(), title, cur)
+    assert entry is None or entry["key"] != wrong
+
+
+def test_final_pmis_are_low_importance():
+    assert {e["key"]: e["importance"] for e in cal.load_events()}.get("us_final_pmi") == 1
+
+
+# Events the feed never gives a forecast. Their texts say so and name what the number is compared with, instead of
+# "above/below expectations" with nothing in the app to compare against.
+NO_FORECAST = {
+    "us_api_crude": "nu apar cifre",                   # API sells its data: the row has no numbers at all
+    "ch_fx_reserves": "Nu are prognoză",
+    "us_uom_inflation_expectations": "Nu are prognoză",
+    "nz_inflation_expectations": "Nu are prognoză",
+    "uk_inflation_expectations": "Nu are prognoză",
+    "us_adp_weekly": "Nu are prognoză",
+}
+
+
+@pytest.mark.parametrize("key,says", NO_FORECAST.items())
+def test_entries_of_events_without_a_forecast_say_what_the_number_is_compared_with(key, says):
+    entry = {e["key"]: e for e in cal.load_events()}.get(key)
+    assert entry is not None and says in entry["what_ro"]
+    assert "decât se aștepta" not in entry["above_ro"] + entry["below_ro"]
 
 
 # crafted list: the generic "ALL" entry deliberately comes FIRST in the file
@@ -149,7 +279,8 @@ def reference_match_event(events, title, currency):
 
 def test_match_event_agrees_with_the_reference_lookup_on_every_saved_title_and_currency():
     events = cal.load_events()
-    titles = {r["title"] for r in load_fixture("ff_week.json")} | {t for t, _, _ in REAL_MAPPING}
+    titles = ({r["title"] for r in load_fixture("ff_week.json")} | {t for t, _, _ in REAL_MAPPING}
+              | {t for t, _, _ in REAL_NOT_MAPPING})
     currencies = {e["currency"] for e in events} | {"USD", "EUR", "GBP", "JPY", "AUD", "NZD", "CAD", "CHF", "CNY",
                                                     "All", "XXX"}
     assert len(titles) > 90 and len(currencies) >= 11
@@ -245,10 +376,10 @@ def test_fetch_week_keeps_impact_two_or_more_or_a_knowledge_match(ff_raw, week):
 
 def test_fetch_week_golden_count_for_the_saved_week():
     # Pins the filter on the saved week with the current knowledge base: 26 High/Medium events (all explained)
-    # plus 29 Low events that match an entry. Extending events.json can change it: re-check, then update.
+    # plus 56 Low events that match an entry. Extending events.json can change it: re-check, then update.
     raw = load_fixture("ff_week.json")
     assert len(raw) == 103
-    assert len(cal.fetch_week(fake_fetch(raw))) == 55
+    assert len(cal.fetch_week(fake_fetch(raw))) == 82
 
 
 def test_fetch_week_converts_the_feed_offset_to_utc(week):
@@ -316,6 +447,19 @@ def test_fetch_week_explains_events_from_the_knowledge_base(week):
     assert find(week, "CPI m/m", "USD")["kb"] == "us_cpi"
     assert find(week, "Core CPI y/y", "USD")["kb"] == "us_core_cpi"
     assert find(week, "CPI y/y", "CNY")["kb"] == "cn_cpi"                            # a non-US CPI, Low impact, kept
+
+
+def test_fetch_week_gives_the_saved_week_the_right_explanations(week):
+    kb = {(e["title"], e["cur"]): e["kb"] for e in week}
+    assert kb[("German Final CPI m/m", "EUR")] == "cpi_other"         # not the German flash entry
+    assert kb[("French Final CPI m/m", "EUR")] == "cpi_other"         # not the euro-area entry
+    assert {e["kb"] for e in week if e["title"] == "ADP Weekly Employment Change"} == {"us_adp_weekly"}
+    assert ("Final GDP Price Index y/y", "JPY") not in kb             # the deflator is not growth: Low, unexplained
+    assert kb[("30-y Bond Auction", "JPY")] == "jp_bond_auction"
+    assert kb[("30-y Bond Auction", "USD")] == "us_bond_auction"
+    assert kb[("Building Permits m/m", "CAD")] == "ca_building_permits"   # the US housing entry stays US-only
+    assert kb[("ECB President-Designate Hernandez de Cos Speaks", "EUR")] == "ecb_president_designate"
+    assert kb[("ECB President Lagarde Speaks", "EUR")] == "ecb_press"   # one ECB president in the week, not two
 
 
 def test_fetch_week_maps_crafted_nfp_and_non_us_cpi_titles():

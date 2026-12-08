@@ -19,7 +19,7 @@
 // behind lib/purge.js, which the logout flow calls.
 //
 // Deploys need no change here; bump VERSION only to drop everything saved on the devices.
-// New files under web/lib/ or web/views/ must be added to SHELL (web/tests/sw.test.mjs checks).
+// New files under web/lib/, web/views/ or web/icons/ must be added to SHELL (web/tests/sw.test.mjs checks).
 
 const VERSION = "v1";
 const CACHE = `trader-shell-${VERSION}`;
@@ -63,6 +63,7 @@ const SHELL = [
   "/icons/favicon-32.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
+  "/icons/maskable-192.png",
   "/icons/maskable-512.png",
   "/icons/apple-touch-icon.png",
   "/manifest.webmanifest",

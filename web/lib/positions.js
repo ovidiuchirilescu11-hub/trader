@@ -88,9 +88,14 @@ function highestCloseSince(bars, date, last) {
 
 const validZones = (zones) => (Array.isArray(zones) ? zones : []).filter((z) => z && isNum(z.lo) && isNum(z.hi));
 
-/** The default stop when the owner gives none: 2 x ATR below the entry (null without ATR). */
+/**
+ * The default stop when the owner gives none: 2 x ATR below the entry. Null without ATR, and
+ * when that would not be above zero (an ATR of half the entry or more).
+ */
 export function defaultStop(entry, atr) {
-  return isPos(entry) && isPos(atr) ? entry - 2 * atr : null;
+  if (!isPos(entry) || !isPos(atr)) return null;
+  const stop = entry - 2 * atr;
+  return stop > 0 ? stop : null;
 }
 
 /**
@@ -118,7 +123,8 @@ export function positionT1({ entry, stop, zones, planT1 } = {}) {
  *   inst: instrument JSON (schema v1): class, atr, last, bars{t,c}, levels.zones, advice{verdict, confidence}
  * -> {action, stopNow, stopSuggested, target, plAbs, plPct, reason_ro}; target is t1. Null when
  *    the position has no entry price or the instrument no last price. Without ATR there is no
- *    stop suggestion (stopSuggested null); without a stored stop or ATR, stopNow is null.
+ *    stop suggestion (stopSuggested null). Without a stored stop, stopNow is defaultStop(): null
+ *    without ATR or when 2 x ATR is not under the entry, and the advice then asks for a stop.
  */
 export function advisePosition(pos, inst) {
   if (!pos || !inst) return null;
@@ -169,7 +175,9 @@ export function advisePosition(pos, inst) {
     action = "PĂSTREAZĂ";
     const keep = stopNow != null ? `Păstrează stop-ul la ${px(stopNow)}.` : "Pune un stop-loss la XTB și adaugă-l aici.";
     if (verdict === "FĂRĂ ANALIZĂ") reason = `Nu există analiză nouă pentru acest instrument. ${keep}`;
-    else if (verdict === "VINDE") reason = `Analiza arată VINDE, dar cu încredere scăzută: încă nu e semnal de ieșire. ${keep}`;
+    // VINDE with high or medium confidence is an exit (above); a low one, or none at all, is not a signal yet
+    else if (verdict === "VINDE" && confidence === "scăzută") reason = `Analiza arată VINDE, dar cu încredere scăzută: încă nu e semnal de ieșire. ${keep}`;
+    else if (verdict === "VINDE") reason = `Analiza arată VINDE, dar fără un nivel de încredere: încă nu e semnal de ieșire. ${keep}`;
     else reason = stopNow != null ? `Planul e valabil. Stop la ${px(stopNow)}.` : `Planul e valabil. ${keep}`;
   }
 

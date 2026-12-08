@@ -72,6 +72,18 @@
                "reason_ro": "Analiza arată VINDE, dar cu încredere scăzută: încă nu e semnal de ieșire. Păstrează stop-ul la 96,00."}
   },
   {
+    "name": "VINDE without a confidence level is not an exit, and is not called low",
+    "pos": {"symbol": "DDG", "entry": 100, "qty": 1, "date": "2026-12-01", "stop": 96, "t1": 104},
+    "inst": {
+      "atr": 2, "last": 99,
+      "bars": {"t": [1795996800, 1796083200, 1796169600, 1796256000, 1796342400], "c": [100, 101, 100, 99.5, 99]},
+      "levels": {"zones": [{"lo": 94, "hi": 95, "touches": 3, "kind": "S"}, {"lo": 104, "hi": 105, "touches": 2, "kind": "R"}]},
+      "advice": {"verdict": "VINDE", "confidence": ""}
+    },
+    "expect": {"action": "PĂSTREAZĂ", "stopNow": 96, "stopSuggested": 96, "target": 104, "plAbs": -1, "plPct": -1,
+               "reason_ro": "Analiza arată VINDE, dar fără un nivel de încredere: încă nu e semnal de ieșire. Păstrează stop-ul la 96,00."}
+  },
+  {
     "name": "t1 reached: partial profit wins over the stop move",
     "pos": {"symbol": "EEE", "entry": 100, "qty": 4, "date": "2026-11-30", "stop": 96, "t1": 108},
     "inst": {
@@ -299,5 +311,17 @@
     },
     "expect": {"action": "MUTĂ STOP-UL", "stopNow": 96, "stopSuggested": 98, "target": 103.5,
                "reason_ro": "Mută stop-ul la 98,00."}
+  },
+  {
+    "name": "no stored stop and an ATR of half the entry or more: no default stop at or below zero, ask for a stop",
+    "pos": {"symbol": "UUU", "entry": 1, "qty": 100, "date": "2026-12-01", "stop": null, "t1": 2},
+    "inst": {
+      "class": "crypto", "atr": 0.6, "last": 1.1,
+      "bars": {"t": [1796083200], "c": [1.1]},
+      "levels": {"zones": []},
+      "advice": {"verdict": "CUMPĂRĂ", "confidence": "medie"}
+    },
+    "expect": {"action": "PĂSTREAZĂ", "stopNow": null, "stopSuggested": 0, "target": 2, "plAbs": 10, "plPct": 10,
+               "reason_ro": "Planul e valabil. Pune un stop-loss la XTB și adaugă-l aici."}
   }
 ]

@@ -5,6 +5,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import vm from "node:vm";
+import { inflateSync } from "node:zlib";
+import { LOGO } from "../lib/icons.js";
 
 const WEB = new URL("../", import.meta.url);
 const read = (rel) => readFileSync(new URL(rel, WEB), "utf8");
@@ -173,9 +175,9 @@ test("every precached file exists in web/", () => {
   }
 });
 
-test("every file under web/lib/ and web/views/ is precached", () => {
+test("every file under web/lib/, web/views/ and web/icons/ is precached", () => {
   const shell = new Set(loadWorker().get("SHELL"));
-  for (const path of [...filesUnder("lib/"), ...filesUnder("views/")]) {
+  for (const path of [...filesUnder("lib/"), ...filesUnder("views/"), ...filesUnder("icons/")]) {
     assert.ok(shell.has(path), `web${path} is not precached: add "${path}" to SHELL in web/sw.js`);
   }
 });
@@ -519,11 +521,110 @@ test("the 15-minute shell refresh is remembered across worker restarts", async (
 });
 
 // ---- manifest and icons -------------------------------------------------------------------------
+// The app icon is the "T-triangle" monogram, drawn by tools/make_icons.py: a white T that is also a
+// hammer candle, next to the green buy triangle, on a dark tile.
 
 function pngSize(rel) {
   const b = readFileSync(new URL(rel, WEB));
   assert.equal(b.subarray(1, 4).toString("latin1"), "PNG", `${rel} is a PNG`);
   return [b.readUInt32BE(16), b.readUInt32BE(20), b[25]];
+}
+
+/** Decodes an 8-bit RGB/RGBA PNG (what tools/make_icons.py writes) -> {w, h, px: RGBA bytes}. */
+function decodePng(buf) {
+  assert.equal(buf.subarray(0, 8).toString("latin1"), "\x89PNG\r\n\x1a\n", "PNG signature");
+  let ihdr;
+  const idat = [];
+  for (let pos = 8; pos < buf.length;) {
+    const len = buf.readUInt32BE(pos);
+    const kind = buf.toString("latin1", pos + 4, pos + 8);
+    if (kind === "IHDR") ihdr = buf.subarray(pos + 8, pos + 8 + len);
+    else if (kind === "IDAT") idat.push(buf.subarray(pos + 8, pos + 8 + len));
+    else if (kind === "IEND") break;
+    pos += 12 + len;
+  }
+  const [w, h, depth, type, interlace] = [ihdr.readUInt32BE(0), ihdr.readUInt32BE(4), ihdr[8], ihdr[9], ihdr[12]];
+  assert.ok(depth === 8 && (type === 2 || type === 6) && interlace === 0, "8-bit RGB or RGBA, not interlaced");
+  const bpp = type === 6 ? 4 : 3;
+  const stride = w * bpp;
+  const raw = inflateSync(Buffer.concat(idat));
+  assert.equal(raw.length, h * (stride + 1), "image data size");
+  const px = Buffer.alloc(w * h * 4, 255);
+  let prev = Buffer.alloc(stride);
+  for (let y = 0; y < h; y++) {
+    const filter = raw[y * (stride + 1)];
+    assert.ok(filter <= 4, `PNG filter ${filter}`);
+    const row = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
+    for (let i = 0; i < stride; i++) {
+      const a = i >= bpp ? row[i - bpp] : 0;
+      const b = prev[i];
+      const c = i >= bpp ? prev[i - bpp] : 0;
+      const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c);
+      row[i] = (row[i] + [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][filter]) & 255;
+    }
+    for (let x = 0; x < w; x++) row.copy(px, (y * w + x) * 4, x * bpp, x * bpp + bpp);
+    prev = row;
+  }
+  return { w, h, px };
+}
+
+/** The frames of an .ico file: [{size, png}] (PNG-compressed frames, as tools/make_icons.py writes them). */
+function icoFrames(rel) {
+  const ico = readFileSync(new URL(rel, WEB));
+  assert.deepEqual([ico.readUInt16LE(0), ico.readUInt16LE(2)], [0, 1], `${rel} is an icon file`);
+  return Array.from({ length: ico.readUInt16LE(4) }, (_, i) => {
+    const d = 6 + 16 * i;
+    const [w, h, bytes, offset] = [ico[d] || 256, ico[d + 1] || 256, ico.readUInt32LE(d + 8), ico.readUInt32LE(d + 12)];
+    assert.equal(w, h, `${rel}: square frames`);
+    return { size: w, png: ico.subarray(offset, offset + bytes) };
+  });
+}
+
+/** The design tokens of web/styles.css (:root), e.g. TOKENS["--bg"] === "#0b0f14". */
+const TOKENS = Object.fromEntries([...read("styles.css").match(/:root\s*\{([^}]*)\}/)[1].matchAll(/(--[\w-]+):\s*([^;]+);/g)]
+  .map((m) => [m[1], m[2].trim()]));
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const hex = (c) => `#${c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`;
+/** Colour `top` at opacity `alpha` composited over `under` (RGB arrays). */
+const over = (top, alpha, under) => top.map((v, k) => v * alpha + under[k] * (1 - alpha));
+
+/** Every colour of the icon: the app's tokens and the few shades derived from them. */
+const PALETTE = (() => {
+  const [r, g, b, alpha] = TOKENS["--accent-bg"].match(/[\d.]+/g).map(Number);
+  return {
+    tile: TOKENS["--bg"],
+    glow: hex(over([r, g, b], alpha, rgb(TOKENS["--bg"]))), // the tile's top glow: --accent-bg over --bg
+    ink: TOKENS["--strong"], // the T
+    inkLow: "#e1e7ee", // the T's wick tip, a whisper darker
+    up: TOKENS["--up"], // the buy triangle
+    upTop: "#2ebaac", // its gradient, centred on --up
+    upLow: "#1e9288",
+  };
+})();
+
+/** The art of an SVG, element by element: gradients (with their stops) and shapes, whitespace-normalised. */
+const parts = (svg) => [...svg.matchAll(/<(linearGradient|radialGradient)\b[\s\S]*?<\/\1>|<(?:rect|path|circle|ellipse|line|polyline|polygon)\b[^>]*\/>/g)]
+  .map((m) => m[0].replace(/>\s+</g, "><").replace(/\s+/g, " "));
+const viewBox = (svg) => svg.match(/<svg\b[^>]*\sviewBox="([^"]*)"/)[1];
+/** All the markup inside an <svg> element, without its <title>, whitespace-normalised. */
+const inner = (svg) => svg.slice(svg.indexOf(">", svg.indexOf("<svg")) + 1, svg.lastIndexOf("</svg>"))
+  .replace(/<title>[\s\S]*?<\/title>/, "").replace(/>\s+</g, "><").replace(/\s+/g, " ").trim();
+/** The only elements the icon art uses: gradients and plain shapes. A wrapper or a reference (a <g> with a
+ * transform, opacity or filter, <use>, <mask>, <clipPath>, <filter>, <image>) changes the picture where
+ * parts() cannot see it. */
+const ART_TAGS = new Set(["svg", "title", "defs", "linearGradient", "radialGradient", "stop", "rect", "path"]);
+const tags = (svg) => [...svg.matchAll(/<([A-Za-z][\w:.-]*)/g)].map((m) => m[1]);
+/** What the <svg> element itself may carry: size and labels. An opacity, filter, transform or style there
+ * changes the art as well. */
+const SVG_ATTRS = new Set(["xmlns", "class", "viewBox", "width", "height", "aria-hidden", "focusable", "role", "aria-label"]);
+const svgAttrs = (svg) => [...svg.match(/^<svg\b([^>]*)>/)[1].matchAll(/([^\s=]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?/g)]
+  .map((m) => m[1]);
+
+/** The logo inlined in login.html / 404.html (their first <svg>). */
+function inlineLogo(file) {
+  const html = read(file);
+  const start = html.indexOf("<svg");
+  return html.slice(start, html.indexOf("</svg>", start) + "</svg>".length);
 }
 
 test("manifest: valid JSON with the app's identity, and icons that exist at their sizes", () => {
@@ -536,10 +637,14 @@ test("manifest: valid JSON with the app's identity, and icons that exist at thei
   assert.equal(m.display, "standalone");
   assert.equal(m.background_color, "#0b0f14");
   assert.equal(m.theme_color, "#0b0f14");
-  assert.ok(m.icons.some((i) => i.purpose === "maskable"), "a maskable icon");
+  assert.deepEqual(m.icons.map((i) => `${i.purpose} ${i.sizes}`).sort(),
+    ["any 192x192", "any 512x512", "maskable 192x192", "maskable 512x512"], "any and maskable, each at 192 and 512");
   for (const icon of m.icons) {
-    const [w, h] = pngSize(icon.src.slice(1));
+    const [w, h, colorType] = pngSize(icon.src.slice(1));
     assert.equal(`${w}x${h}`, icon.sizes, icon.src);
+    assert.equal(icon.type, "image/png", icon.src);
+    // any: the rounded tile with transparent corners (RGBA); maskable: full-bleed and opaque (RGB)
+    assert.equal(colorType, icon.purpose === "maskable" ? 2 : 6, `${icon.src}: colour type`);
   }
 });
 
@@ -548,10 +653,91 @@ test("icon files: apple-touch-icon is 180x180 without alpha, favicons exist", ()
   assert.deepEqual([w, h, colorType], [180, 180, 2], "180x180 RGB (no transparency)");
   assert.deepEqual(pngSize("icons/favicon-32.png").slice(0, 2), [32, 32]);
   for (const f of ["icons/icon.svg", "icons/favicon.svg"]) assert.match(read(f), /^<svg[^>]+viewBox=/);
-  const ico = readFileSync(new URL("../launcher/trader.ico", WEB));
-  assert.equal(ico.readUInt16LE(2), 1, "icon file");
-  const sizes = Array.from({ length: ico.readUInt16LE(4) }, (_, i) => ico[6 + 16 * i] || 256);
-  assert.deepEqual(sizes, [16, 24, 32, 48, 64, 128, 256]);
+});
+
+test("icon art: the T-triangle monogram, in the app's own colours", () => {
+  assert.equal(PALETTE.glow, "#101c3a", "the glow is --accent-bg over --bg");
+  assert.equal(hex(rgb(PALETTE.upTop).map((v, k) => (v + rgb(PALETTE.upLow)[k]) / 2)), PALETTE.up, "the triangle's gradient is centred on --up");
+  const allowed = new Set(Object.values(PALETTE));
+  const art = {
+    "icons/icon.svg": read("icons/icon.svg"),
+    "icons/favicon.svg": read("icons/favicon.svg"),
+    "lib/icons.js LOGO": LOGO,
+    "login.html logo": inlineLogo("login.html"),
+    "404.html logo": inlineLogo("404.html"),
+  };
+  for (const [name, svg] of Object.entries(art)) {
+    assert.deepEqual(tags(svg).filter((t) => !ART_TAGS.has(t)), [],
+      `${name}: only gradients and plain shapes (no <g>, <use>, <mask>, <clipPath>, <filter>, <image>)`);
+    assert.deepEqual(svgAttrs(svg).filter((a) => !SVG_ATTRS.has(a)), [], `${name}: the <svg> element itself only sizes and labels the art`);
+    const colours = [...svg.matchAll(/\b(?:fill|stroke|stop-color)="([^"]+)"/g)].map((m) => m[1].toLowerCase())
+      .filter((c) => c !== "none" && !c.startsWith("url(#"));
+    assert.ok(colours.length > 0, `${name}: colours`);
+    for (const c of colours) assert.ok(allowed.has(c), `${name}: ${c} is not one of the icon's colours`);
+  }
+  const icon = art["icons/icon.svg"];
+  const stops = (id) => [...icon.match(new RegExp(`<(linear|radial)Gradient id="${id}"[\\s\\S]*?</\\1Gradient>`))[0]
+    .matchAll(/stop-color="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(stops("tr-bg"), [PALETTE.glow, PALETTE.tile], "the tile: --bg, lit from the top by --accent-bg");
+  assert.deepEqual(stops("tr-ink"), [PALETTE.ink, PALETTE.inkLow], "the T: white");
+  assert.deepEqual(stops("tr-up"), [PALETTE.upTop, PALETTE.upLow], "the triangle: --up");
+  assert.deepEqual([...icon.matchAll(/<path fill="url\(#tr-(\w+)\)"/g)].map((m) => m[1]), ["ink", "up"], "the T, then the triangle");
+});
+
+test("favicon.svg: the flat vector mark on the 16 px grid, never a pixel-hinted grid", () => {
+  const fav = read("icons/favicon.svg");
+  assert.match(fav, /^<svg[^>]+viewBox="0 0 16 16"/);
+  assert.doesNotMatch(fav, /crispEdges/i, "crispEdges shows stair steps in 2x tabs");
+  assert.deepEqual([...fav.matchAll(/<path fill="(#\w+)"/g)].map((m) => m[1]), [PALETTE.ink, PALETTE.up], "a --strong T and an --up triangle");
+});
+
+test("maskable icons keep the art inside the 80 % safe circle", () => {
+  for (const n of [192, 512]) {
+    const { w, px } = decodePng(readFileSync(new URL(`icons/maskable-${n}.png`, WEB)));
+    assert.equal(w, n);
+    let brightest = 0;
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        if (Math.hypot(x + 0.5 - n / 2, y + 0.5 - n / 2) <= 0.4 * n) continue;
+        const i = (y * n + x) * 4;
+        brightest = Math.max(brightest, px[i], px[i + 1], px[i + 2]);
+      }
+    }
+    assert.ok(brightest < 70, `maskable-${n}.png: only the tile outside the safe circle (brightest ${brightest})`);
+  }
+});
+
+test("trader.ico: the hand-tuned grids at 16/24/32/48 px, pixel for pixel; the rounded tile at 64/128/256", () => {
+  const frames = icoFrames("../launcher/trader.ico");
+  assert.deepEqual(frames.map((f) => f.size), [16, 24, 32, 48, 64, 128, 256]);
+  const grids = JSON.parse(readFileSync(new URL("../tools/icon_grids.json", WEB), "utf8"));
+  assert.deepEqual(Object.keys(grids), ["16", "24", "32", "48"]);
+  const LEVEL = { W: 1, V: 0.75, w: 0.5, v: 0.25, G: 1, H: 0.75, g: 0.5, h: 0.25 };
+  for (const { size: n, png } of frames) {
+    const { w, h, px } = decodePng(png);
+    assert.deepEqual([w, h], [n, n], `${n} px frame`);
+    assert.equal(px[3], 0, `${n} px frame: transparent corner (rounded tile)`);
+    assert.equal(px[((n >> 1) * n + (n >> 1)) * 4 + 3], 255, `${n} px frame: opaque centre`);
+    if (!grids[n]) continue;
+    // Never a resampled render: every glyph pixel is the grid's colour at the grid's coverage, over
+    // the tile (which fades from --accent-bg over --bg at the top to --bg at the bottom).
+    for (let y = 0; y < n; y++) {
+      const tile = over(rgb(PALETTE.tile), (y + 0.5) / n, rgb(PALETTE.glow));
+      for (let x = 0; x < n; x++) {
+        const c = grids[n][y][x];
+        const got = [...px.subarray((y * n + x) * 4, (y * n + x) * 4 + 4)];
+        if (c === ".") {
+          assert.ok(Math.max(...got.slice(0, 3)) < 100, `${n} px (${x},${y}): tile only, got ${got}`);
+          continue;
+        }
+        const want = over(rgb("WVwv".includes(c) ? PALETTE.ink : PALETTE.up), LEVEL[c], tile);
+        const off = Math.max(255 - got[3], ...want.map((v, k) => Math.abs(got[k] - v)));
+        assert.ok(off <= 2, `${n} px (${x},${y}) '${c}': got ${got}, want ${want.map(Math.round)}`);
+      }
+    }
+  }
+  assert.ok(frames.find((f) => f.size === 32).png.equals(readFileSync(new URL("icons/favicon-32.png", WEB))),
+    "favicon-32.png is the hand-tuned 32 px frame, byte for byte");
 });
 
 // ---- login and 404 pages --------------------------------------------------------------------------
@@ -600,15 +786,27 @@ test("login.html and 404.html stay on the type scale and radii of the design sys
   }
 });
 
-test("the logo inlined in login.html and 404.html matches icons/icon.svg", () => {
-  const shapes = (svg) => [...svg.matchAll(/<(?:rect|path)\b[^>]*\/>/g)].map((m) => m[0].replace(/\s+/g, " "));
-  const icon = shapes(read("icons/icon.svg"));
-  assert.ok(icon.length >= 8, "icon.svg shapes");
-  const login = read("login.html");
-  const logo = login.slice(login.indexOf('<svg class="logo"'), login.indexOf("</svg>", login.indexOf('<svg class="logo"')));
-  assert.deepEqual(shapes(logo), icon, "login.html logo: paste the shapes from web/icons/icon.svg");
-  const page404 = read("404.html");
-  assert.deepEqual(shapes(page404.slice(page404.indexOf("<svg"), page404.indexOf("</svg>"))), icon, "404.html logo");
+test("the logo inlined in login.html and 404.html is icons/icon.svg: same view, gradients and shapes", () => {
+  const icon = read("icons/icon.svg");
+  const art = parts(icon);
+  assert.equal(art.length, 8, "icon.svg: four gradients, the tile, its rim, the T and the triangle");
+  assert.match(inlineLogo("login.html"), /^<svg class="logo"/, "login.html: the logo is the page's first <svg>");
+  for (const file of ["login.html", "404.html"]) {
+    const logo = inlineLogo(file);
+    assert.equal(viewBox(logo), viewBox(icon), `${file} logo: viewBox`);
+    assert.deepEqual(parts(logo), art, `${file} logo: paste the gradients and shapes from web/icons/icon.svg`);
+    assert.equal(inner(logo), inner(icon), `${file} logo: icon.svg's markup as it is, with nothing around or between its elements`);
+  }
+});
+
+test("the in-app logo (lib/icons.js LOGO) is the mark of icons/icon.svg, without the tile", () => {
+  const icon = read("icons/icon.svg");
+  const mark = parts(icon).filter((p) => !p.startsWith("<rect") && !/ id="[\w-]+-(?:bg|rim)"/.test(p));
+  assert.equal(mark.length, 4, "the T and the triangle, with their gradients");
+  assert.deepEqual(parts(LOGO), mark, "LOGO: paste the T and the triangle (and their gradients) from web/icons/icon.svg");
+  const tileless = inner(icon).replace(/<(radialGradient|linearGradient) id="[\w-]+-(?:bg|rim)"[\s\S]*?<\/\1>|<rect\b[^>]*\/>/g, "");
+  assert.equal(inner(LOGO), tileless, "LOGO: icon.svg's markup without the tile, with nothing around or between its elements");
+  assert.match(LOGO, /^<svg class="logo" viewBox="64 64 384 384" [^>]*aria-hidden="true"/);
 });
 
 test("404.html is static, self-contained and in Romanian", () => {

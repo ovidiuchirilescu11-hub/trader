@@ -1,0 +1,64 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<rss xmlns:metadata="http://search.cnbc.com/rss/2.0/modules/siteContentMetadata" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:content="http://purl.org/rss/1.0/modules/content/" version="2.0">
+  <channel>
+    <atom:link rel="self" type="application/rss+xml" href="https://www.cnbc.com/id/10000664/device/rss/rss.html"/>
+    <language>en-us</language>
+    <ttl>60</ttl>
+    <title>Finance</title>
+    <feed_asset>
+      <id>10000664</id>
+      <type>franchise</type>
+      <subtype>section</subtype>
+      <seo>https://www.cnbc.com/finance/</seo>
+    </feed_asset>
+    <lastBuildDate>Mon, 07 Dec 2026 02:26 GMT</lastBuildDate>
+    <pubDate>Mon, 07 Dec 2026 02:26 GMT</pubDate>
+    <link>https://www.cnbc.com/finance/</link>
+    <description><![CDATA[Latest investing news and finance headlines straight from Wall Street.]]></description>
+    <item>
+      <link>https://www.cnbc.com/2026/12/07/china-wealth-succession-common-prosperity.html</link>
+      <guid isPermaLink="false">108562173</guid>
+      <metadata:type>cnbcnewsstory</metadata:type>
+      <metadata:id>108562173</metadata:id>
+      <metadata:sponsored>false</metadata:sponsored>
+      <title>China’s $3 trillion succession-planning test for Beijing’s ‘common prosperity’</title>
+      <pubDate>Mon, 07 Dec 2026 00:52:54 GMT</pubDate>
+    </item>
+    <item>
+      <link>https://www.cnbc.com/2026/12/05/baaja-permitting-law-energy-data-centers.html</link>
+      <guid isPermaLink="false">108564640</guid>
+      <metadata:type>cnbcnewsstory</metadata:type>
+      <metadata:id>108564640</metadata:id>
+      <metadata:sponsored>false</metadata:sponsored>
+      <title>Trump just signed a law to speed up energy projects. What it means for consumers and businesses</title>
+      <pubDate>Sat, 05 Dec 2026 16:58:33 GMT</pubDate>
+    </item>
+    <item>
+      <link>https://www.cnbc.com/2026/12/04/odds-jensen-huang-departs-nvidia-again-rise-after-testimony.html</link>
+      <guid isPermaLink="false">108564733</guid>
+      <metadata:type>cnbcnewsstory</metadata:type>
+      <metadata:id>108564733</metadata:id>
+      <metadata:sponsored>false</metadata:sponsored>
+      <title>Odds that Jensen Huang departs Nvidia again rise after congressional testimony</title>
+      <pubDate>Fri, 04 Dec 2026 22:49:18 GMT</pubDate>
+    </item>
+    <item>
+      <link>https://www.cnbc.com/2026/12/04/china-golf-course-shutdown.html</link>
+      <guid isPermaLink="false">108560541</guid>
+      <metadata:type>cnbcnewsstory</metadata:type>
+      <metadata:id>108560541</metadata:id>
+      <metadata:sponsored>false</metadata:sponsored>
+      <title>Top Chinese golf courses shut abruptly in 'biggest scale' crackdown</title>
+      <pubDate>Fri, 04 Dec 2026 05:17:33 GMT</pubDate>
+    </item>
+    <item>
+      <link>https://www.cnbc.com/2026/12/03/foundation-mike-leblanc-loan-dispute.html</link>
+      <guid isPermaLink="false">108563825</guid>
+      <metadata:type>cnbcnewsstory</metadata:type>
+      <metadata:id>108563825</metadata:id>
+      <metadata:sponsored>false</metadata:sponsored>
+      <title>Robot startup Foundation CEO fires co-founder Mike LeBlanc after dispute over $4.6M loan</title>
+      <pubDate>Fri, 04 Dec 2026 02:13:48 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

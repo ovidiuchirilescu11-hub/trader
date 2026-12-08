@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!--
+  Hand-made test feed (not a real response), shaped like a Google News search RSS: every title ends in
+  " - Publisher" and most items carry a <source> element. Companies and publishers are fictional.
+-->
+<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/">
+  <channel>
+    <generator>NFE/5.0</generator>
+    <title>"Acme stock" - Google News</title>
+    <link>https://news.google.com/search?q=Acme+stock&amp;hl=en-US&amp;gl=US&amp;ceid=US:en</link>
+    <language>en-US</language>
+    <lastBuildDate>Mon, 07 Dec 2026 14:00:00 GMT</lastBuildDate>
+    <description>Google News</description>
+    <item>
+      <title>Acme Corp lifts annual outlook after record quarter - Example Wire</title>
+      <link>https://news.google.com/rss/articles/CBMiACME0001?oc=5</link>
+      <guid isPermaLink="false">CBMiACME0001</guid>
+      <pubDate>Mon, 07 Dec 2026 13:10:00 GMT</pubDate>
+      <description>&lt;a href="https://news.google.com/rss/articles/CBMiACME0001?oc=5" target="_blank"&gt;Acme Corp lifts annual outlook after record quarter&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color="#6f6f6f"&gt;Example Wire&lt;/font&gt;</description>
+      <source url="https://wire.example.test">Example Wire</source>
+    </item>
+    <item>
+      <title>Acme Corp - maker of anvils - faces regulator probe - The Daily Ledger</title>
+      <link>https://news.google.com/rss/articles/CBMiACME0002?oc=5</link>
+      <guid isPermaLink="false">CBMiACME0002</guid>
+      <pubDate>Mon, 07 Dec 2026 11:45:00 GMT</pubDate>
+      <description>&lt;a href="https://news.google.com/rss/articles/CBMiACME0002?oc=5" target="_blank"&gt;Acme Corp - maker of anvils - faces regulator probe&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color="#6f6f6f"&gt;The Daily Ledger&lt;/font&gt;</description>
+      <source url="https://ledger.example.test">The Daily Ledger</source>
+    </item>
+    <item>
+      <title>Acme shares slide on weak guidance - Barron&apos;s</title>
+      <link>https://news.google.com/rss/articles/CBMiACME0003?oc=5</link>
+      <guid isPermaLink="false">CBMiACME0003</guid>
+      <pubDate>Sun, 06 Dec 2026 20:05:00 GMT</pubDate>
+      <description>&lt;a href="https://news.google.com/rss/articles/CBMiACME0003?oc=5" target="_blank"&gt;Acme shares slide on weak guidance&lt;/a&gt;&amp;nbsp;&amp;nbsp;&lt;font color="#6f6f6f"&gt;Barron&apos;s&lt;/font&gt;</description>
+      <source url="https://barrons.example.test">Barron&apos;s</source>
+    </item>
+    <item>
+      <title>Acme announces share buyback - Example Wire</title>
+      <link>https://news.google.com/rss/articles/CBMiACME0004?oc=5</link>
+      <guid isPermaLink="false">CBMiACME0004</guid>
+      <pubDate>Sun, 06 Dec 2026 15:30:00 GMT</pubDate>
+      <description>No source element on this one.</description>
+    </item>
+    <item>
+      <title>Acme CFO to step down - Example Wire Business</title>
+      <link>https://news.google.com/rss/articles/CBMiACME0005?oc=5</link>
+      <guid isPermaLink="false">CBMiACME0005</guid>
+      <pubDate>Sat, 05 Dec 2026 09:00:00 GMT</pubDate>
+      <description>The title suffix is not the same text as the source element.</description>
+      <source url="https://wire.example.test">Example Wire</source>
+    </item>
+    <item>
+      <title>Acme shares rise in early trading</title>
+      <link>https://news.google.com/rss/articles/CBMiACME0006?oc=5</link>
+      <guid isPermaLink="false">CBMiACME0006</guid>
+      <pubDate>Fri, 04 Dec 2026 14:20:00 GMT</pubDate>
+      <description>No publisher suffix on this one.</description>
+      <source url="https://wire.example.test">Example Wire</source>
+    </item>
+  </channel>
+</rss>

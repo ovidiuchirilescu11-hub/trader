@@ -88,14 +88,16 @@ export function icon(name, { size = 20, cls = "", label } = {}) {
   return el;
 }
 
-/** App mark: dark rounded square, three rising candles (red, green, green) above a blue trend line. */
-export const LOGO = `<svg class="logo" viewBox="0 0 32 32" width="36" height="36" aria-hidden="true" focusable="false">
-<rect x=".5" y=".5" width="31" height="31" rx="8.5" fill="#0b0f14" stroke="#2a3341"/>
-<path d="M6 26.5 26 19" stroke="#2962ff" stroke-width="1.6" stroke-linecap="round"/>
-<path d="M10 13v11" stroke="#ef5350" stroke-width="1.3" stroke-linecap="round"/>
-<rect x="7.8" y="15.5" width="4.4" height="6" rx="1" fill="#ef5350"/>
-<path d="M16 10v11" stroke="#26a69a" stroke-width="1.3" stroke-linecap="round"/>
-<rect x="13.8" y="12" width="4.4" height="6.5" rx="1" fill="#26a69a"/>
-<path d="M22 6.5v11" stroke="#26a69a" stroke-width="1.3" stroke-linecap="round"/>
-<rect x="19.8" y="8.5" width="4.4" height="6.5" rx="1" fill="#26a69a"/>
+/**
+ * App mark: the icon's T-triangle monogram without its tile (it sits on the rail's --panel). A white
+ * T that is also a hammer candle, next to the green buy triangle. The gradients and shapes are
+ * web/icons/icon.svg's, verbatim (tools/make_icons.py draws them; web/tests/sw.test.mjs checks).
+ */
+export const LOGO = `<svg class="logo" viewBox="64 64 384 384" width="36" height="36" aria-hidden="true" focusable="false">
+<defs>
+<linearGradient id="tr-ink" x1="0" y1="104" x2="0" y2="412" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e1e7ee"/></linearGradient>
+<linearGradient id="tr-up" x1="0" y1="279" x2="0" y2="408" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2ebaac"/><stop offset="1" stop-color="#1e9288"/></linearGradient>
+</defs>
+<path fill="url(#tr-ink)" d="M95 104L335 104A16 16 0 0 1 351 120L351 184A16 16 0 0 1 335 200L247 200L247 380A32 32 0 0 1 183 380L183 200L95 200A16 16 0 0 1 79 184L79 120A16 16 0 0 1 95 104Z"/>
+<path fill="url(#tr-up)" d="M373.99 286.5L431.15 385.5A15 15 0 0 1 418.16 408L303.84 408A15 15 0 0 1 290.85 385.5L348.01 286.5A15 15 0 0 1 373.99 286.5Z"/>
 </svg>`;

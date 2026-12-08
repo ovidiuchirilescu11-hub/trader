@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Hand-made test feed (not a real response): no item carries a date, and the titles hold HTML, entities
+  (single and double encoded, as WordPress feeds produce them) and stray whitespace.
+  Two items have no usable title and must be skipped; one item has no link.
+-->
+<rss version="2.0">
+  <channel>
+    <title>Crafted feed without dates</title>
+    <link>https://feed.example.test/</link>
+    <description>Test fixture</description>
+    <item>
+      <title><![CDATA[<b>Acme</b> lifts outlook &amp; <i>raises</i> dividend]]></title>
+      <link>https://news.example.test/acme-outlook</link>
+    </item>
+    <item>
+      <title>Oil jumps &lt;span class="hot"&gt;5%&lt;/span&gt; as OPEC&#8217;s cut bites</title>
+      <link>https://news.example.test/oil-opec</link>
+    </item>
+    <item>
+      <title>Bitcoin&amp;#8217;s rally meets ETF flows &amp;amp; profit-taking</title>
+      <link>https://news.example.test/btc-rally</link>
+    </item>
+    <item>
+      <title>
+          Globex   shares
+          slide    on   weak&amp;nbsp;guidance
+      </title>
+      <link>https://news.example.test/globex-guidance</link>
+    </item>
+    <item>
+      <title>Headline without a link</title>
+    </item>
+    <item>
+      <title><![CDATA[<br/>]]></title>
+      <link>https://news.example.test/tags-only</link>
+    </item>
+    <item>
+      <title></title>
+      <link>https://news.example.test/empty-title</link>
+    </item>
+  </channel>
+</rss>
