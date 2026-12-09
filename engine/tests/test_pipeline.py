@@ -1540,3 +1540,84 @@ def test_the_command_line_runs_offline_and_prints_utf8(tmp_path):
     assert len(latest["instruments"]) == 40 and len(latest["errors"]) >= 40
     assert (out / "kb" / "registry.json").exists()
     assert "INFO trader.jobs: deep: pass 1 done" in stderr and "__main__" not in stderr
+
+
+# ------------------------------------------------------------------------------- the score scale: saved totals, rescore
+
+def test_a_full_run_saves_the_totals_of_the_analysed_instruments(tmp_path, monkeypatch, var_folder):
+    """`deep --rescore` tunes SCORE_SCALE on what the last full run saved: the pass-2 total of every analysed
+    instrument, with its class, tradability and liquidity, and no row for one without an analysis."""
+    universe = [stock("T0"), stock("T1"), Instrument("^GSPC", "S&P 500", "index", "INDEX", "USD", "US", False),
+                stock("T2"), stock("GONE")]
+    monkeypatch.setattr(jobs, "load_universe", lambda mode: universe)
+    monkeypatch.setattr(jobs, "PriceStore", a_store_without("GONE"))
+    jobs.deep("full", out_dir=tmp_path, workers=1, refresh=False, now=NOW)
+    saved = strict_json(var_folder / jobs.TOTALS_FILE)
+    latest = strict_json(tmp_path / "latest.json")
+    shown = {r["s"]: r for r in latest["instruments"]}
+    rows = {r["s"]: r for r in saved["rows"]}
+    assert saved["generated_at"] == latest["generated_at"] and saved["scale"] == config.SCORE_SCALE
+    assert sorted(rows) == ["T0", "T1", "T2", "^GSPC"]                         # GONE has no data, so no row
+    assert all(consultant.score_of(r["t"]) == shown[s]["sc"] for s, r in rows.items())     # what the score came from
+    assert (rows["T0"]["c"], rows["T0"]["tr"]) == ("stock_us", True) and rows["^GSPC"]["tr"] is False
+    assert all(isinstance(r["lq"], bool) for r in rows.values())
+
+
+def test_only_a_published_full_run_saves_its_totals(tmp_path, monkeypatch, var_folder):
+    monkeypatch.setattr(jobs, "load_universe", lambda mode: [stock(f"T{i}") for i in range(5)])
+    monkeypatch.setattr(jobs, "PriceStore", QuickStore)
+    jobs.deep("mini", out_dir=tmp_path, workers=1, refresh=False, now=NOW)
+    assert not (var_folder / jobs.TOTALS_FILE).exists()                # a smaller universe would not do to tune on
+    jobs.deep("full", out_dir=tmp_path, workers=1, refresh=False, now=NOW)
+    before = (var_folder / jobs.TOTALS_FILE).read_bytes()
+    assert len(strict_json(var_folder / jobs.TOTALS_FILE)["rows"]) == 5
+    monkeypatch.setattr(jobs, "PriceStore", RefusingStore)             # Yahoo refuses everything: the analysis stays
+    assert jobs.deep("full", out_dir=tmp_path, workers=1, refresh=False, now=NOW)["kept_previous"] is True
+    assert (var_folder / jobs.TOTALS_FILE).read_bytes() == before
+
+
+def test_rescore_counts_the_verdicts_of_each_scale_and_the_share_of_liquid_tradable_buys():
+    def row(total, tradable=True, liquid=True):
+        return {"s": "X", "c": "stock_us", "t": total, "tr": tradable, "lq": liquid}
+
+    rows = [row(0.10), row(0.02), row(0.0), row(-0.10), row(0.10, liquid=False), row(0.10, tradable=False),
+            row(None)]                                                  # a row without a total is left out
+    table = {r["scale"]: r for r in jobs.rescore(rows, (0.03, 0.10))}
+    # 0.02 is a buy at 0.03 (score 79) and a wait at 0.10 (score 60); the two buys that are not liquid and tradable
+    # are counted as verdicts but not in the share
+    assert table[0.03] == {"scale": 0.03, "buy": 4, "wait": 1, "sell": 1, "liquid_tradable": 4, "liquid_buy": 2,
+                           "share": 0.5}
+    assert table[0.10] == {"scale": 0.10, "buy": 3, "wait": 2, "sell": 1, "liquid_tradable": 4, "liquid_buy": 1,
+                           "share": 0.25}
+    assert jobs.rescore([], (0.06,)) == [{"scale": 0.06, "buy": 0, "wait": 0, "sell": 0, "liquid_tradable": 0,
+                                          "liquid_buy": 0, "share": 0.0}]
+    assert jobs.RESCORE_SCALES == (0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1)
+
+
+def test_rescore_reads_the_saved_totals_and_downloads_and_analyses_nothing(tmp_path, monkeypatch, capsys, var_folder):
+    def refuse(*_a, **_k):
+        raise AssertionError("--rescore must not download, analyse or write anything")
+
+    monkeypatch.setattr(jobs, "PriceStore", refuse)
+    monkeypatch.setattr(jobs, "load_universe", refuse)
+    monkeypatch.setattr(jobs, "deep", refuse)
+    command = ["deep", "--rescore", "--out", str(tmp_path / "data")]
+    assert jobs.main(command) == jobs.FAILED_EXIT                      # nothing saved yet
+    assert "no saved totals" in last_summary(capsys)["error"]
+    # 21 instruments, all liquid and tradable: one total far over any scale, one that is a buy up to 0.06 (score 66)
+    # and a wait from 0.07 (score 64), and 19 neutral ones: 2/21 = 9.5% up to 0.06, 1/21 = 4.8% from 0.07
+    totals = [0.2, 0.02] + [0.0] * 19
+    (var_folder / jobs.TOTALS_FILE).write_text(json.dumps({
+        "generated_at": "2026-12-08T22:00:00Z", "scale": 0.06,
+        "rows": [{"s": f"T{i}", "c": "stock_us", "t": t, "tr": True, "lq": True} for i, t in enumerate(totals)]}),
+        "utf-8")
+    assert jobs.main(command) == 0
+    result = last_summary(capsys)["rescore"]
+    assert result["generated_at"] == "2026-12-08T22:00:00Z" and result["scale"] == 0.06 and result["analysed"] == 21
+    assert [r["scale"] for r in result["scales"]] == list(jobs.RESCORE_SCALES)
+    assert {r["scale"]: r["liquid_buy"] for r in result["scales"]} == {s: 2 if s <= 0.06 else 1
+                                                                       for s in jobs.RESCORE_SCALES}
+    assert result["in_range"] == [0.03, 0.04, 0.05, 0.06]
+    assert not (tmp_path / "data").exists()                            # no output folder was made
+    (var_folder / jobs.TOTALS_FILE).write_text("{not json", "utf-8")
+    assert jobs.main(command) == jobs.FAILED_EXIT and "no saved totals" in last_summary(capsys)["error"]

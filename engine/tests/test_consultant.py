@@ -45,6 +45,12 @@ def test_score_mapping():
     assert score_of(-10.0) == 0
 
 
+def test_score_of_takes_the_scale_given_and_the_configured_one_by_default():
+    # a wider scale reads the same total as a weaker signal: 0.02 is 50 + 50 tanh(0.667) = 79 at 0.03, 60 at 0.10
+    assert score_of(0.02, 0.03) == 79 and score_of(0.02, 0.10) == 60
+    assert score_of(0.02) == score_of(0.02, config.SCORE_SCALE)
+
+
 def test_plan_invariants():
     sup = Zone(low=95.0, high=97.0, touches=3, last_pos=10)
     res = Zone(low=115.0, high=117.0, touches=2, last_pos=20)

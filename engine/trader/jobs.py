@@ -27,9 +27,14 @@ store, and the matching rows of ``scan:plans``; see ``deep`` for what the nightl
    on an instrument file, and one that cannot be written is logged without stopping the rest), then
    ``<out>/inst/<slug>.json`` and, last, ``<out>/latest.json``, so a reader that sees the new summary finds the new
    instruments. An instrument of the universe that got no new file loses its old one, which would show the last
-   run's verdict and plan as today's (a full run also drops the files of instruments that left the universe);
+   run's verdict and plan as today's (a full run also drops the files of instruments that left the universe). A full
+   run also saves the pass-2 totals of the analysed instruments to ``var/last_totals.json`` (TOTALS_FILE);
 8. a summary: ``{"instruments", "analysed", "buy", "sell", "errors", "failed", "kept_previous", "mood", "top",
    "seconds"}``.
+
+``deep --rescore`` downloads and analyses nothing: from the saved totals it prints, for each of the RESCORE_SCALES, the
+verdicts the score alone would give and the share of the liquid tradable instruments that score as a buy (the one
+SCORE_SCALE is tuned on, see ``rescore``).
 
 With a ``Live`` (the command line gives one unless ``--no-refresh``, the offline run) the job also, before pass 2, reads
 the earnings of the US stocks (``calendar.earnings_window``, 28 days) and the high-impact events of today and tomorrow
@@ -73,7 +78,7 @@ import pandas as pd
 
 from trader import config, daily, fmt, fsutil, notify, output, paper, pipeline, sessions
 from trader import store as kv
-from trader.consultant import BUY, NO_ANALYSIS
+from trader.consultant import BUY, NO_ANALYSIS, score_of
 from trader.data import calendar as cal
 from trader.data import live as live_data
 from trader.data import prices
@@ -82,7 +87,8 @@ from trader.store import StoreError
 from trader.universe import Instrument, load_universe, slug, static_instruments
 
 __all__ = ["MARKET_SYMBOLS", "FX_SYMBOLS", "MAX_FAILED_SHARE", "FAILED_EXIT", "STORE_FAILED_EXIT", "Live",
-           "build_calendar", "plan_row", "crypto_groups", "deep", "crypto", "radar", "main", "too_many_failures"]
+           "build_calendar", "plan_row", "crypto_groups", "deep", "rescore", "crypto", "radar", "main",
+           "too_many_failures", "TOTALS_FILE", "RESCORE_SCALES"]
 
 log = logging.getLogger("trader.jobs")     # not __name__: under `python -m` that is "__main__", outside "trader"
 
@@ -101,6 +107,9 @@ STALE_TMP_SECONDS = 6 * 3600    # such a folder this old belongs to a run that w
 NO_DATA = "date inexistente"
 NOT_CLOSED = "nicio zi de tranzacționare încheiată încă"
 STALLED = "analiza nu s-a terminat (procesul de lucru s-a oprit)"
+TOTALS_FILE = "last_totals.json"    # under config.VAR: the pass-2 totals of the last full scan, for `deep --rescore`
+RESCORE_SCALES = tuple(round(0.03 + 0.01 * k, 2) for k in range(8))     # 0.03, 0.04, ... 0.10
+RESCORE_SHARE = (0.05, 0.10)    # the share of liquid tradable instruments scoring as a buy that SCORE_SCALE aims for
 
 
 def default_workers() -> int:
@@ -243,6 +252,40 @@ def _write_kb(out_dir: Path, stats: Mapping) -> None:
     except Exception as exc:
         log.error("deep: the knowledge base in %s was not updated (%s: %s)", Path(out_dir) / "kb",
                   type(exc).__name__, exc)
+
+
+def _write_totals(done: Sequence[tuple], generated_at: str) -> None:
+    """Save the pass-2 totals of a full scan to config.VAR / TOTALS_FILE, so that SCORE_SCALE can be tuned with
+    ``deep --rescore`` without downloading or analysing anything again. One row per analysed instrument:
+    {"s": symbol, "c": class, "t": total, "tr": tradable, "lq": liquid}. A failure is logged and the run goes on."""
+    rows = [{"s": inst.symbol, "c": inst.cls, "t": advice.total, "tr": bool(inst.tradable), "lq": bool(liquid)}
+            for inst, _last, advice, liquid, *_ in done if advice.verdict != NO_ANALYSIS]
+    try:
+        fsutil.write_json_atomic(Path(config.VAR) / TOTALS_FILE,
+                                 {"generated_at": generated_at, "scale": config.SCORE_SCALE, "rows": rows})
+    except Exception as exc:
+        log.warning("deep: the totals were not saved (%s: %s)", type(exc).__name__, exc)
+
+
+def rescore(rows: Iterable[Mapping], scales: Iterable[float] = RESCORE_SCALES) -> list[dict]:
+    """The calibration table of SCORE_SCALE from saved totals (`_write_totals` rows), one row per scale:
+    {"scale", "buy", "wait", "sell", "liquid_tradable", "liquid_buy", "share"}.
+
+    buy, wait and sell count the verdicts the score alone gives (score >= BUY_SCORE: CUMPĂRĂ, <= SELL_SCORE: VINDE);
+    the plan's risk/reward gate, which turns some of those buys into AȘTEAPTĂ, is not replayed, as a plan exists only
+    for the buys of the scale the run used. share is liquid_buy / liquid_tradable, the number SCORE_SCALE is tuned on
+    (RESCORE_SHARE); 0 when no instrument is liquid and tradable."""
+    totals = [(float(r["t"]), bool(r.get("tr")) and bool(r.get("lq"))) for r in rows if fmt.is_num(r.get("t"))]
+    table = []
+    for scale in scales:
+        scored = [(score_of(t, scale), eligible) for t, eligible in totals]
+        buys = [eligible for score, eligible in scored if score >= config.BUY_SCORE]
+        sells = sum(score <= config.SELL_SCORE for score, _ in scored)
+        liquid_tradable = sum(eligible for _, eligible in scored)
+        table.append({"scale": scale, "buy": len(buys), "wait": len(scored) - len(buys) - sells, "sell": sells,
+                      "liquid_tradable": liquid_tradable, "liquid_buy": sum(buys),
+                      "share": round(sum(buys) / liquid_tradable, 4) if liquid_tradable else 0.0})
+    return table
 
 
 # ------------------------------------------------------------------------------- live: store, calendar, Telegram
@@ -771,6 +814,8 @@ def deep(universe_mode: str = "full", out_dir: Path = config.WEB_DATA, workers: 
         if not keep:
             stats = pipeline.class_stats(pool, pipeline.base_pools(passes))
             _write_kb(out_dir, stats)
+            if universe_mode == "full":             # a smaller universe's totals would not do to tune the scale
+                _write_totals(done, generated_at)
         rows, candidates = [], []
         for inst, last, advice, liquid, earnings_date, checked, file in done:
             if not keep:
@@ -909,7 +954,26 @@ TELEGRAM_HELP = ("trimite pe Telegram și de pe acest calculator (doar pentru pr
                  "iar local nu se trimite nimic)")
 
 
+def _rescore_command(args: argparse.Namespace) -> tuple[dict, int]:
+    """``deep --rescore``: the calibration table (`rescore`) of the totals the last full scan saved. Exits with
+    FAILED_EXIT when there are none (or they cannot be read)."""
+    path = Path(config.VAR) / TOTALS_FILE
+    try:
+        saved = json.loads(fsutil.read_bytes(path).decode("utf-8"))
+        rows = list(saved["rows"])
+        table = rescore(rows)
+    except (OSError, ValueError, LookupError, TypeError, AttributeError) as exc:
+        return {"job": "deep", "error": f"no saved totals to rescore in {path} ({_problem(exc)}): "
+                                        f"run `deep --universe full` first"}, FAILED_EXIT
+    low, high = RESCORE_SHARE
+    return {"job": "deep", "rescore": {"generated_at": saved.get("generated_at"), "scale": saved.get("scale"),
+                                       "analysed": len(rows), "scales": table,
+                                       "in_range": [r["scale"] for r in table if low <= r["share"] <= high]}}, 0
+
+
 def _deep_command(args: argparse.Namespace) -> tuple[dict, int]:
+    if args.rescore:        # nothing is downloaded, analysed or written: no store, no Telegram
+        return _rescore_command(args)
     live = None
     if args.refresh:        # --no-refresh is the offline run: no calendar, no store, no Telegram, nothing sent
         live = Live(kv.from_env(), _telegram(args.telegram), os.environ.get("TRADER_BASE_URL", "").strip())
@@ -928,6 +992,7 @@ def _radar_command(args: argparse.Namespace) -> tuple[dict, int]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """``python -m trader.jobs deep [--universe full|mini|fx_crypto] [--out DIR] [--workers N] [--no-refresh]``,
+    ``python -m trader.jobs deep --rescore`` (the calibration table of the saved totals: see `rescore`),
     ``python -m trader.jobs crypto [--workers N] [--no-refresh]`` and ``python -m trader.jobs radar``.
     Prints the summary as one JSON line, the last line of standard output. Exits with FAILED_EXIT when more than
     MAX_FAILED_SHARE of the universe failed (the previous analysis was kept, or there was none as good to keep), and with
@@ -950,6 +1015,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                            help="doar prețurile din cache, fără descărcare (rulare offline: fără calendar, fără "
                                 "magazin, fără Telegram)")
     deep_args.add_argument("--telegram", action="store_true", help=TELEGRAM_HELP)
+    deep_args.add_argument("--rescore", action="store_true",
+                           help="nu descarcă și nu analizează nimic: din totalurile salvate de ultima rulare completă "
+                                "(var/last_totals.json) arată, pentru scările 0,03 ... 0,10, verdictele și cota "
+                                "instrumentelor lichide cu scor de cumpărare")
     crypto_args = jobs.add_parser("crypto", help="analiza crypto, forex și mărfuri, scrisă în magazin (grupurile inst:grp)")
     crypto_args.add_argument("--workers", type=int, default=None, help="procese de lucru (implicit: nucleele - 1)")
     crypto_args.add_argument("--no-refresh", dest="refresh", action="store_false",

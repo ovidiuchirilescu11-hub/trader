@@ -21,7 +21,11 @@ SHRINK_K = 20                  # pseudo-count toward the class pool
 CREDIBLE_N_EFF = 10            # non-overlapping occurrences (n_thin) a signal needs to be "credibil"
 CREDIBLE_T = 2.0               # Welch t needed for "credibil" (with a positive edge)
 WEAK_T = 1.0                   # Welch t needed for "slab" (with a positive edge)
-SCORE_SCALE = 0.06             # absolute tanh scale; tuned once on the first full run
+# Absolute tanh scale, tuned once on the first full run (2026-12-09, 2039 analysed, 1965 liquid and tradable) and
+# frozen: the share of the liquid tradable instruments scoring >= BUY_SCORE was 13.9% at 0.03, 11.4% at 0.04, 9.9% at
+# 0.05, 8.5% at 0.06, 7.7% at 0.07, 7.1% at 0.08, 6.5% at 0.09 and 6.1% at 0.10. The target is 5-10%; 0.07 is the one
+# nearest the middle of the band. `python -m trader.jobs deep --rescore` redoes the table from the saved totals.
+SCORE_SCALE = 0.07
 BUY_SCORE = 65
 SELL_SCORE = 35
 MIN_RR_T1 = 1.5

@@ -237,9 +237,10 @@ def combine(contribs: Iterable[Contribution], ctx: Context) -> float:
     return total
 
 
-def score_of(total: float) -> int:
-    """round(50 + 50 * tanh(total / SCORE_SCALE)): 50 is neutral, 0 and 100 are the extremes."""
-    return round(50 + 50 * math.tanh(total / config.SCORE_SCALE))
+def score_of(total: float, scale: float | None = None) -> int:
+    """round(50 + 50 * tanh(total / scale)): 50 is neutral, 0 and 100 are the extremes. `scale` is
+    config.SCORE_SCALE unless given (the rescore job tries other scales on the totals a run saved)."""
+    return round(50 + 50 * math.tanh(total / (config.SCORE_SCALE if scale is None else scale)))
 
 
 def make_plan(close: float, atr: float, support: Zone | None, resistance: Zone | None, zones_above: Sequence[Zone],
