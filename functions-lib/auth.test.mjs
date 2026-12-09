@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash, createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import {
   sha256hex,
   timingSafeEqual,
@@ -470,6 +471,59 @@ test("validateState does not echo huge keys back", () => {
   const msg = validateState({ ["k".repeat(5000)]: 1 });
   assert.equal(typeof msg, "string");
   assert.ok(msg.length < 200);
+});
+
+// ---------------------------------------------------------------- optional owner settings and the position vehicle
+// One fixture drives the three validators: this one (cloud), web/lib/statecheck.js and engine/trader/serve.py.
+
+const OWNER_CASES = JSON.parse(readFileSync(new URL("../engine/tests/fixtures/owner_state_cases.json", import.meta.url)));
+const settingsDoc = (settings) => ({ v: 1, settings, positions: [], stars: [] });
+
+test("validateState accepts every valid optional-settings case of the shared fixture", () => {
+  for (const settings of OWNER_CASES.settings_valid) {
+    assert.equal(validateState(settingsDoc(settings)), null, JSON.stringify(settings));
+  }
+});
+
+test("validateState rejects every invalid optional-settings case and names the key", () => {
+  for (const { settings, key } of OWNER_CASES.settings_invalid) {
+    const msg = validateState(settingsDoc(settings));
+    assert.equal(typeof msg, "string", JSON.stringify(settings));
+    assert.ok(msg.includes(`settings.${key}`), `${JSON.stringify(settings)} -> ${msg}`);
+  }
+});
+
+test("validateState checks the optional position vehicle", () => {
+  for (const vehicle of OWNER_CASES.vehicle_valid) assert.equal(validateState(withPosition({ vehicle })), null, vehicle);
+  for (const vehicle of OWNER_CASES.vehicle_invalid) {
+    assert.match(validateState(withPosition({ vehicle })) ?? "", /vehicle/, JSON.stringify(vehicle));
+  }
+});
+
+test("the optional-settings and vehicle messages are the spec's", () => {
+  const msg = (settings) => validateState(settingsDoc(settings));
+  assert.equal(msg({ cfd_ok: 1 }), "settings.cfd_ok trebuie să fie true sau false");
+  assert.equal(msg({ max_lev: 3 }), "settings.max_lev trebuie să fie 1, 1,5 sau 2");
+  assert.equal(
+    msg({ acc_ccys: [] }),
+    "settings.acc_ccys trebuie să fie o listă de 1–8 monede diferite dintre EUR, USD, RON, GBP, CHF, PLN, SEK, NOK",
+  );
+  assert.equal(msg({ first_trade: "2026-02-29" }), "settings.first_trade trebuie să fie o dată AAAA-LL-ZZ");
+  assert.equal(msg({ cfd_ok_at: "2026-1-05" }), "settings.cfd_ok_at trebuie să fie o dată AAAA-LL-ZZ");
+  assert.equal(validateState(withPosition({ vehicle: "CFD" })), "positions[0]: vehicle trebuie să fie real sau cfd");
+});
+
+test("the dates are real calendar days, years 0001–9999 as in Python's date.fromisoformat", () => {
+  for (const day of ["2024-02-29", "2026-12-31", "0001-01-01", "0099-12-31", "9999-12-31"]) {
+    assert.equal(validateState(settingsDoc({ first_trade: day })), null, day);
+  }
+  const notDays = [
+    "2026-02-29", "2026-04-31", "2026-00-10", "2026-12-00", "0000-01-01", "2026-12-08T00:00:00Z", " 2026-12-08", "2026-12-08\n",
+    "+02026-12-08", "20261208", "2026-W50-2", "２０２６-１２-０８", "٢٠٢٦-١٢-٠٨",
+  ];
+  for (const day of notDays) {
+    assert.match(validateState(settingsDoc({ cfd_ok_at: day })) ?? "", /settings\.cfd_ok_at/, JSON.stringify(day));
+  }
 });
 
 // ---------------------------------------------------------------- responses

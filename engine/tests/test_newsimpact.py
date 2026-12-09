@@ -4,6 +4,7 @@ from __future__ import annotations
 import json
 import re
 import time
+from pathlib import Path
 
 import pytest
 
@@ -114,6 +115,265 @@ def test_categorize_cuts_absurdly_long_titles_instead_of_crawling():
     assert ni.categorize("cuts " * 20) is None
     long_title = "Nvidia beats estimates " + "and sales " * 5000
     assert ni.categorize(long_title)["cat"] == "earnings_beat"
+
+
+# --------------------------------------------------------------------------- fixes from the categoriser reviews
+# docs/superpowers/plans/2026-12-08-kb-fixes.md, "news_categories.json (categoriser)", items 1-18. The headlines are
+# real (the plan, the 142 categorised rows of the review and the reviewers' corpus of about 6,000 titles) unless marked
+# "made up"; those follow the wording the plan names. None is no category.
+
+FIXED_HEADLINES = [
+    # 1. legal_win: the verb acts on a lawsuit, charges or a probe (at most 3 words between, no "as" or "after" in
+    #    them), "ends/closes" only a probe, and "case" only a legal one: "the case for a Fed hike" is no lawsuit.
+    ("Boeing shares dropped as FAA widens probe into 737 Max output", "regulator_probe"),               # made up
+    ("FAA widens probe into Boeing 737 Max; shares closed lower", "regulator_probe"),                     # made up
+    ("Microsoft shares closed lower after EU opens antitrust investigation into Teams", "regulator_probe"),  # made up
+    ("Gold drops as the case for a Fed hike grows", "rate_hike"),                                         # made up
+    ("Treasury yields ended higher as the case for a Fed hike grows", "rate_hike"),                       # made up
+    ("Pratt & Whitney changes contracts as European Commission closes antitrust investigation - Air Data News",
+     "legal_win"),
+    ("US DOJ drops Viatris unit Mylan from industry-wide antitrust probe - Reuters", "legal_win"),
+    ("Judge dismisses Visa investor suit over DOJ antitrust probe - Daily Journal", "legal_win"),
+    ("Michigan Climate Antitrust Case Against Oil Majors Dismissed - Lawyer Monthly", "legal_win"),
+    ("New York City lawsuit against Exxon, BP, Shell over climate change dismissed - Reuters", "legal_win"),
+    ("Utah drops criminal charges against Kalshi founders after company suspended operations in state", "legal_win"),
+    # 2. inflation_hot: at most 4 words between the inflation word and the hot verb, none of them a cooling word, and
+    #    a title that says inflation cools is no hot-inflation title.
+    ("US inflation cools in November but core prices remain sticky", "inflation_cool"),               # made up
+    ("CPI cools to 2.4% as stocks jump", "inflation_cool"),                                           # made up, plan
+    ("Inflation data due Friday as oil prices jump", None),                                           # made up
+    ("The Week Ahead: Fed Decision, CPI and Broadcom Test Stock Market Rebound - FXEmpire", None),
+    ("Fed’s preferred inflation gauge accelerated to 3.8% in October, raising the 2027 stakes for the central bank",
+     "inflation_hot"),
+    ("Euro zone inflation eases from three-year high — but rate hike still looms", "inflation_cool"),
+    ("Inflation eases less than expected in October", "inflation_hot"),                               # made up
+    # 3. jobs_weak: a short gap, and no falling unemployment
+    ("US labor market regains ground as job growth surges, unemployment rate falls to 4.1% - Reuters", "jobs_strong"),
+    ("October Jobs Report: US Adds 165,000 Jobs as Unemployment Falls Slightly to 4.1% - IndustryWeek", "jobs_strong"),
+    ("Jobless claims fall as continuing claims rise to highest since 2021", "jobs_strong"),           # made up
+    ("US Employers Unexpectedly Cut 6,000 Jobs, Unemployment Falls - Bloomberg.com", "jobs_weak"),
+    ("November US Jobs Report: 6,000 Fall in Payrolls, Sharply Below Forecasts - Morningstar", "jobs_weak"),
+    ("After rise in unemployment, Colorado sees sharp drop in job growth - Denver Gazette", "jobs_weak"),
+    ("A Surprisingly Weak November Jobs Report Follows A Surprisingly Strong One Last Month - Jared Bernstein | "
+     "Substack", "jobs_weak"),
+    ("European markets: UK unemployment rises; Germany kicks off Uniper privatization - CNBC", "jobs_weak"),
+    # 4. analyst_mixed: upgrades and downgrades in one title
+    ("Meta upgraded, Zillow downgraded: Wall Street's top analyst calls - Yahoo Finance", "analyst_mixed"),
+    ("SA analyst upgrades/downgrades: TSLA, COST, CRWV, ASAN", "analyst_mixed"),
+    ("Tuesday’s analyst upgrades and downgrades - The Globe and Mail", "analyst_mixed"),
+    ("IMF upgrades US growth forecast, downgrades China", None),                                      # made up
+    ("Nvidia stock leads chip sector lower as Micron gets a downgrade", "analyst_downgrade"),
+    # 5. ceo_new: "as new CEO", not "as CEO tells"
+    ("Walmart hikes outlook as CEO tells CNBC retailer aims to keep prices low despite soaring fuel costs",
+     "guidance_raised"),
+    ("Nissan cuts sales forecast again on China woes as CEO outlines plan to fight back", "guidance_cut"),
+    ("Vertex Pharmaceuticals Stocks Climb 3.02% as CEO Calls FDA Questions Addressable", None),
+    ("Home Depot names Richard McPhail as new CEO, beats earnings expectations", "ceo_new"),
+    ("Former Intel executive returns as interim CEO", "ceo_new"),                                      # made up
+    ("Chris Figee to leave KPN and join ASM as CFO", "ceo_new"),
+    # 6. ceo_exit: "resigns/steps down ... as CEO", "fires/ousts ... CEO"
+    ("Jensen Huang resigns as Nvidia CEO after alleged affairs", "ceo_exit"),
+    ("Tim Cook to step down as Apple CEO after 15-year tenure - NBC Bay Area", "ceo_exit"),
+    ("Jensen Huang Has Been Ousted as Nvidia CEO", "ceo_exit"),
+    ("Accenture fires Americas CEO after discovering undisclosed relationship", "ceo_exit"),
+    ("OpenAI board fires Sam Altman as CEO", "ceo_exit"),                                             # made up
+    ("Intel ousts CEO Pat Gelsinger after board loses confidence", "ceo_exit"),                      # made up
+    # 7. acquirer: advice to buy, buybacks, "bought deal" share sales, people and funds buying shares; called-off
+    #    deals are deal_off, which comes before acquisition_target and acquirer.
+    ("Intel Stock Is Up 48% This Year. Is It Too Late to Buy?", None),
+    ("1 Reason to Buy Visa Stock as Holiday Shopping Hits a Record", None),
+    ("Cerebras Stock Surges on Nvidia Deal. Is It Too Late to Buy the Stock?", None),
+    ("Cathie Wood, Dan Loeb and Another Famous Investor Own Block. Here’s Who Bought Recently", None),
+    ("10 Big Funds Bought American Express Last Quarter, While 6 Sold. Who’s Right?", None),
+    ("Trump acquired stock in companies like Walt Disney, JPMorgan, and Netflix, even as he threatened them publicly - "
+     "Yahoo Finance", None),
+    ("Visa CEO: Unlike PayPal and Square, we won't block gun purchases unless it becomes illegal - CNBC", None),
+    ("Cathie Wood’s ARK Invest Buys AMD Shares Worth Over $7M: Advanced Micro Devices Expands Into Physical AI With "
+     "Robotec Deal", "investor_stake_up"),
+    ("Cathie Wood Just Bought $9 Million of SpaceX", "investor_stake_up"),
+    ("Weekly Recap: Australia mandates LNG reserves and Shell buys back shares", "buyback"),
+    ("Shell (SHEL) bought 767,277 shares for cancellation on the LSE at an average £36.8509 on Nov. 30.", "buyback"),
+    ("Bird Announces Closing of $253 Million Bought Deal Public Offering of Common Shares and the Exercise in Full of "
+     "Over-Allotment Option", "share_offering"),
+    ("Enbridge Announces CDN$2.6 Billion Bought-Deal Offering of Common Shares", "share_offering"),
+    ("Bitcoin hovers below $50K as Tesla stock slides after SpaceX merger talks collapse", "deal_off"),
+    ("Kalshi traders caught holding ‘worthless’ Tesla-SpaceX merger tickets after deal talks fail", "deal_off"),
+    ("A 65-Year-Old Who Bought 1,000 Tesla Shares at $243 Just Watched Elon Musk’s Tesla-SpaceX Merger Collapse Send "
+     "It Down 9%. Here’s What’s Left of His $168,000 Gain", "deal_off"),
+    ("23 hours a day trading, Musk merger off the table, Nvidia's long and rocky road ahead", "deal_off"),
+    ("Tesla-SpaceX merger off, more issues for Nvidia, OpenAI slowdown hurts Microsoft", "deal_off"),
+    ("Tesla, SpaceX suddenly end mega-merger talks over valuation deadlock", "deal_off"),
+    ("Tesla and SpaceX end talks on potential record-setting merger - Yahoo Finance", "deal_off"),
+    ("Solstice, Element terminate $14.5 billion merger deal after shareholder feedback - Reuters", "deal_off"),
+    ("Judge blocks Nexstar-Tegna deal, throwing $6.2-billion merger into doubt - Los Angeles Times", "deal_off"),
+    ("Netflix Drops Its Deal to Acquire Warner Bros.: What Lies Ahead? - Yahoo Finance", "deal_off"),
+    ("Warner Bros. Board Rebuffs Paramount’s Latest Buyout Offer - The New York Times", "deal_off"),
+    ("Puig plunges after Estée Lauder tie-up talks terminated; European stocks rise - CNBC", "deal_off"),
+    ("Tesla Received Its First Rating Downgrade Following the Collapse of the Deal with SpaceX", "analyst_downgrade"),
+    ("TSLA Stock Turns Green Overnight: Tesla’s Price Tag Reportedly Stalled SpaceX Merger — ARK Sees Talks Resuming "
+     "After Earnings", "acquirer"),
+    ("Switzerland’s Lindt Would Like to Buy Berkshire’s See’s Candies. Could It Happen?", "acquirer"),
+    ("Polyrizon to acquire 51% stake in Arrow Aviation in $17.2M deal; shares up", "acquirer"),
+    # 8. earnings: "eps" is an earnings word, previews are no results, "Top Analyst Forecasts" is no beat
+    ("Toll Brothers stock sinks 9% on EPS miss despite revenue beat", "earnings_miss"),
+    ("GameStop set to report earnings amid collectibles surge and eBay bet", None),
+    ("SailPoint faces earnings test: Can AI pipeline drive ARR beat?", None),
+    ("Academy Sports earnings on deck: Can gun sales surge fuel a guidance raise?", None),
+    ("AutoZone faces earnings test as CFO shakeup meets DIY headwinds", None),
+    ("Will Nvidia Beat Estimates Again This Quarter?", None),                                         # made up, plan
+    ("Rambus To Rally Around 74%? Here Are 10 Top Analyst Forecasts For Monday", None),
+    ("Toll Brothers earnings missed by $0.74, revenue topped estimates", "earnings_miss"),
+    ("UiPath Q3 Earnings & Revenues Beat Estimates, Stock Declines 8.5%", "earnings_beat"),
+    ("Nvidia earnings top estimates as data-center sales soar", "earnings_beat"),                    # made up
+    # 9. regulator_probe: "scrutiny" needs a regulator or a government in the title
+    ("Toll Brothers faces earnings test as luxury margins come under scrutiny", None),
+    ("Nvidia’s Future Is One of Unrelenting Scrutiny - The New York Times", None),
+    ("AMD is under scrutiny over China, but analysts say it’s not another Nvidia", "regulator_probe"),
+    ("CIA chief applauds Nvidia scrutiny - Politico", "regulator_probe"),
+    # 10. fine_penalty: "to pay $X" only with a fine, a settlement or damages nearby
+    ("YouTube to pay $415 million to air the Oscars in a multiyear deal", None),
+    ("Italy ski pass operators to pay €30 million compensation to skiers after antitrust probe - Reuters",
+     "fine_penalty"),
+    ("Meta to pay $725 million in damages", "fine_penalty"),                                          # made up
+    # 11. insider_selling: EVP and SVP; a cancelled sale program is no sale
+    ("Richardson Electronics evp Gregory Peloquin sells $630,624 in stock", "insider_selling"),
+    ("Nvidia SVP sells $2 million of stock", "insider_selling"),                                      # made up
+    ("CoreWeave CEO Intrator tells CNBC he has canceled his planned share sale program", None),
+    ("Life Time stock drops 3% after announcing share offering", "share_offering"),
+    # 12. a "rating cut" is a downgrade; "cutting" and "raising" a price target
+    ("Zoetis stock rating cut by Morgan Stanley on growth uncertainty, price target raised to $87",
+     "analyst_downgrade"),
+    ("We’re cutting our Salesforce price target after good, but not perfect guidance", "price_target_cut"),
+    ("Goldman is raising its Nvidia price target to $250", "price_target_raised"),                   # made up
+    ("S&P lowers Carter’s rating to ’BB’, cites demographic and competitive pressures", None),
+    # 13. dividend_raised takes "payout"; "now ... raising" (or a buyback now) is no dividend cut
+    ("Disney Suspended Its Dividend in 2020. Now It’s Raising the Payout by 33%", "dividend_raised"),
+    ("3M Cut Its Dividend in 2024. Now a $6 Billion Buyback Signals a New Chapter - 24/7 Wall St.", "buyback"),
+    ("Eni boosts payout after profit doubles, shares near 20-year highs - Reuters", "dividend_raised"),
+    # 14. guidance_raised: "guidance upgrade"
+    ("Hapag-Lloyd Shares Jump After Second 2026 Guidance Upgrade", "guidance_raised"),
+    ("Funding Circle Shares Jump After FY2026 Guidance Upgrade", "guidance_raised"),
+    ("Soitec Shares Jump After Guidance Upgrade on Strong AI Demand", "guidance_raised"),
+    ("Telus Shares Rise After Morgan Stanley Upgrade", "analyst_upgrade"),
+    # 15. crypto_crackdown: only an authority rejects or denies
+    ("Bitcoin rejected at $100,000 as sellers return", None),                                         # made up, plan
+    ("Bitcoin denied breakout above $70,000 again", None),                                            # made up
+    ("SEC rejects spot bitcoin ETF applications", "crypto_crackdown"),                               # made up
+    ("Bitcoin ETF application denied by SEC", "crypto_crackdown"),                                   # made up
+    # 16. acquisition_target: "buyout deal for X" is said of the buyer
+    ("Charter Communications announces buyout deal for Liberty Broadband at terms above its previous proposal",
+     "acquirer"),
+    ("Moncler launches takeover bid for Burberry", "acquirer"),                                       # made up
+    ("Burberry receives takeover bid from Moncler", "acquisition_target"),                           # made up
+    ("ADT to Go Private in $15.3 Billion Acquisition Deal", "acquisition_target"),
+    # 18. price-target moves without the word "price"
+    ("Citi Just Cut Its Nvidia Target to $190 From $240. It Still Sees 45% Upside", "price_target_cut"),
+    ("Morgan Stanley Cut Its Citigroup Target to $154 From $164. Can the Stock Still Climb 32%?", "price_target_cut"),
+    ("UBS Just Cut Its Oklo Target From $41 to $26", "price_target_cut"),
+    ("Morgan Stanley Raises Its General Motors Target to $112. Is It Still Too Low?", "price_target_raised"),
+    ("Evercore ISI Lifts Its Block Target to $110. Is Even That Too Low?", "price_target_raised"),
+]
+
+
+@pytest.mark.parametrize("headline,expected", FIXED_HEADLINES)
+def test_the_reviewed_categoriser_fixes(headline, expected):
+    got = ni.categorize(headline)
+    assert (got["cat"] if got else None) == expected
+
+
+@pytest.mark.parametrize("title", ["ECB cuts inflation target", "Ford cuts 2026 profit target",
+                                   "Company raises 2027 sales target", "Kraft Heinz Raises Its Synergy Target"])
+def test_a_target_that_is_no_price_target_moves_no_price_target(title):
+    price_targets = [c for c in ni.load_categories() if c["key"].startswith("price_target_")]
+    assert ni.categorize(title, price_targets) is None
+
+
+# 17. Romanian headlines (ZF.ro style; made up, except the ones marked real). Each is also tested written with cedilla
+# letters (as ZF.ro sends them) and without diacritics.
+RO_HEADLINES = [
+    ("BNR a menținut dobânda de politică monetară la 6,50% pe an", "rate_hold"),
+    ("BNR lasă dobânda cheie neschimbată la 6,50%", "rate_hold"),
+    ("Consiliul de administrație al BNR a decis menținerea ratei dobânzii de politică monetară la 6,50% pe an",
+     "rate_hold"),
+    ("Dobânda de politică monetară rămâne la 6,50%", "rate_hold"),
+    ("Banca Națională a României a redus dobânda de politică monetară la 6,25% pe an", "rate_cut"),
+    ("BNR a decis reducerea ratei dobânzii de politică monetară la 6,25%", "rate_cut"),
+    ("BNR a majorat dobânda de politică monetară la 7% pe an", "rate_hike"),
+    ("BNR menține dobânda la 6,5% deși inflația a urcat la 9,9%", "rate_hold"),       # the decision, not the inflation
+    ("Black Friday la Banca Transilvania: Dobânzi speciale la credite, bani înapoi pe card și premii pentru clienți - "
+     "Wall-Street.ro", "romania_market"),                                                                   # real
+    ("Ministerul Finanțelor a împrumutat luni 1 mld. lei prin două licitații de titluri de stat, la dobânzi medii de "
+     "6,74% și 7,13% pe an", None),                                                                         # real
+    ("BNR: dobânzile la creditele noi au crescut în octombrie", None),                # banks' rates, no BNR decision
+    ("Rata anuală a inflației a urcat la 9,88% în august", "inflation_hot"),
+    ("Inflația a accelerat la 8,6% în septembrie", "inflation_hot"),
+    ("Inflația a scăzut la 8,2% în noiembrie", "inflation_cool"),
+    ("Inflația a crescut mai puțin decât se aștepta", "inflation_cool"),
+    ("Inflația scade, dar prețurile la alimente au crescut", "inflation_cool"),
+    ("Romgaz majorează dividendul cu 20%", "dividend_raised"),
+    ("Petrom propune un dividend special de 0,09 lei pe acțiune", "dividend_raised"),
+    ("Transgaz nu va plăti dividende anul acesta", "dividend_cut"),
+    ("Electrica reduce dividendul la 0,1 lei pe acțiune", "dividend_cut"),
+    ("Hidroelectrica nu reduce dividendul", "romania_market"),
+    ("Ömer Tetik, CEO, Banca Transilvania: Un dividend special nu este posibil anul acesta. Pentru achiziția unei - "
+     "Ziarul Financiar", "romania_market"),                                                                 # real
+    ("Electrica a trecut pe pierdere în trimestrul al treilea", "earnings_miss"),
+    ("Conpet a raportat o pierdere netă de 12 mil. lei la nouă luni", "earnings_miss"),
+    ("Profitul Romgaz a scăzut cu 20% în primele nouă luni", "earnings_miss"),
+    ("Alro și-a redus pierderea netă la 10 mil. lei", None),
+    ("Banca Transilvania: profit +17,7% | SNN: profit -33,6% | MedLife: pierdere de 24,83 mil. lei - "
+     "https://www.goldring.ro/ro", "romania_market"),                                                       # real
+    ("Profitul net al Grupului Banca Transilvania a crescut cu 17,7%, la 3,85 miliarde de lei, în primele nouă luni - "
+     "Financial Intelligence", "romania_market"),                                                           # real
+    ("Bursa a închis ședința cu pierderi de 1,2%", "romania_market"),
+]
+CEDILLA = str.maketrans({0x218: 0x15E, 0x219: 0x15F, 0x21A: 0x162, 0x21B: 0x163})       # comma below -> cedilla
+NO_DIACRITICS = str.maketrans("ăâîșțĂÂÎȘȚ", "aaistAAIST")
+
+
+@pytest.mark.parametrize("headline,expected", RO_HEADLINES)
+def test_romanian_headlines_in_comma_below_cedilla_and_plain_letters(headline, expected):
+    raw = {c["key"]: c for c in json.loads((KB / "news_categories.json").read_text(encoding="utf-8"))}
+    for title in (headline, headline.translate(CEDILLA), headline.translate(NO_DIACRITICS)):
+        got = ni.categorize(title)
+        assert (got["cat"] if got else None) == expected, title
+        if expected:            # the patterns take the cedilla letters themselves, not only through _clean_title
+            assert any(re.search(p, title, re.IGNORECASE) for p in raw[expected]["match"]), title
+
+
+@pytest.mark.parametrize("title", ["Inflation will reduce consumer spending", "Apple Announces Dividend Record Date",
+                                   "Dividend Specialists Say Buy These 3 Stocks"])
+def test_the_romanian_patterns_leave_english_words_alone(title):
+    assert ni.categorize(title) is None                 # "inflation" is no "inflația", "reduce" no Romanian verb here
+
+
+def test_the_romanian_patterns_have_no_cedilla_letter_but_accept_one():
+    text = (KB / "news_categories.json").read_text(encoding="utf-8")
+    assert not set(text) & {chr(0x15E), chr(0x15F), chr(0x162), chr(0x163)}
+    assert "\\\\u015f" in text and "\\\\u0163" in text                    # written as \u escapes in the regexes
+
+
+def test_the_new_categories_come_before_the_ones_they_must_win_over():
+    keys = [c["key"] for c in ni.load_categories()]
+    assert keys.index("analyst_mixed") == keys.index("analyst_downgrade") - 1
+    assert keys.index("deal_off") < keys.index("acquisition_target") < keys.index("acquirer")
+    rows = {c["key"]: c for c in json.loads((KB / "news_categories.json").read_text(encoding="utf-8"))}
+    for key in ("analyst_mixed", "deal_off"):           # mixed news: no direction, so no alert for a held stock
+        assert rows[key]["direction"] == 0 and rows[key]["scope"] == "company"
+        assert rows[key]["label_ro"] and rows[key]["means_ro"] and rows[key]["impact_ro"] and rows[key]["action_ro"]
+
+
+REVIEWED = json.loads((Path(__file__).parent / "fixtures" / "news_category_review.json").read_text(encoding="utf-8"))
+
+
+def test_the_reviewed_headlines_get_a_category_the_reviewer_accepts():
+    """The 142 headlines that got a category at d3d6d8a, as the review judged them (category_review_142.tsv): "ok"
+    keeps the category, "WRONG" wants the reviewer's (null: none), "MINOR" takes either. At d3d6d8a 25 were wrong, one
+    of them a false strong signal: a +1/3 for the buyer in "Charter ... announces buyout deal for Liberty Broadband"."""
+    assert len(REVIEWED) == 142 and sum(r["review"].startswith("WRONG") for r in REVIEWED) == 25
+    wrong = [(r["id"], (ni.categorize(r["title"]) or {}).get("cat"), r["title"]) for r in REVIEWED
+             if (ni.categorize(r["title"]) or {}).get("cat") not in r["accept"]]
+    assert not wrong
 
 
 # --------------------------------------------------------------------------- the spec's linking examples
@@ -1919,6 +2179,44 @@ def test_linking_200_headlines_is_fast(full):
 
 def test_building_the_index_for_the_full_universe_is_fast(universe):
     assert min(_time(lambda: ni.make_linker(universe)) for _ in range(3)) < 1.0
+
+
+def test_categorizing_200_headlines_is_fast():
+    titles = [h for h, _ in HEADLINES + FIXED_HEADLINES + RO_HEADLINES] + [r["title"] for r in REVIEWED]
+    titles = titles[:200]
+    assert len(titles) == 200
+    ni.load_categories()
+    best = min(_time(lambda: [ni.categorize(t) for t in titles]) for _ in range(3))
+    assert best < 1.0, f"200 headlines took {best * 1000:.0f} ms (about 120 ms on a laptop)"
+
+
+# Titles of the maximum length (_MAX_TITLE_CHARS) made of the words that the patterns look for, repeated: the shape that
+# makes a regex backtrack. On a laptop the slowest takes about 20 ms ("CFO CFO ...", an old pattern; the patterns of the
+# review fixes take at most 4 ms each), all 222 together about 1.4 s.
+ADVERSARIAL_WORDS = (
+    "drops probe lawsuit against case dismissed closed inflation cools jumps rises payrolls unemployment falls "
+    "upgraded downgraded resigns as fires CEO CFO evp sells shares stock to buy bought merger talks collapse deal off "
+    "eps beats misses estimates set to report beat? scrutiny regulators to pay $415 million fine settle canceled share "
+    "sale rating cut now raising payout dividend guidance upgrade bitcoin rejected by SEC takeover bid for Cut Its "
+    "Target BNR dobânda a menținut inflația a crescut dividendul pierdere netă profitul a scăzut as after , ; 1,000 "
+    "$4.5 3.8% U.S.").split()
+
+
+def _adversarial_titles() -> list[str]:
+    words = ADVERSARIAL_WORDS
+    titles = [f"{w} " * 500 for w in words]
+    titles += [f"{a} {b} " * 250 for a, b in zip(words, words[1:] + words[:1])]
+    titles += [" ".join(words[(i * 7 + j * 3) % len(words)] for j in range(250)) for i in range(40)]
+    return [t[:ni._MAX_TITLE_CHARS] for t in titles]
+
+
+def test_no_pattern_crawls_on_long_adversarial_titles():
+    titles = _adversarial_titles()
+    assert len(titles) >= 200 and all(len(t) == ni._MAX_TITLE_CHARS for t in titles)
+    ni.load_categories()
+    slowest = sorted(titles, key=lambda t: _time(lambda: ni.categorize(t)))[-5:]
+    worst = max(min(_time(lambda: ni.categorize(t)) for _ in range(3)) for t in slowest)
+    assert worst < 0.15, f"the slowest title took {worst * 1000:.0f} ms (about 20 ms on a laptop)"
 
 
 def _time(fn) -> float:

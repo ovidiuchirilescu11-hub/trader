@@ -14,6 +14,8 @@ import { onRequestGet as liveGet } from "../functions/api/live.js";
 import { onRequestGet as intraGet } from "../functions/api/intra.js";
 import { onRequestGet as instGet } from "../functions/api/inst/[grp].js";
 import { onRequest as scan } from "../functions/api/scan.js";
+import { onRequestGet as quoteGet } from "../functions/api/quote.js";
+import { onRequestGet as quotesGet } from "../functions/api/quotes.js";
 
 const BASE = "https://trader-test.pages.dev";
 const DAY_MS = 86400 * 1000;
@@ -137,6 +139,8 @@ const FUNCTIONS = {
   "/api/live": { GET: liveGet },
   "/api/intra": { GET: intraGet },
   "/api/scan": { "*": scan },
+  "/api/quote": { GET: quoteGet },
+  "/api/quotes": { GET: quotesGet },
 };
 
 function findFunction(method, pathname) {
@@ -821,6 +825,23 @@ test("state: PUT validation errors -> 400 and nothing stored", async () => {
   assert.deepEqual(env.TRADER_KV.puts, []);
 });
 
+test("state: PUT with an invalid optional setting -> 400 naming the key; valid ones are stored as sent", async () => {
+  const env = await makeEnv();
+  const res = await statePut(makeCtx("/api/state", putReq(validState({ settings: { max_lev: 3 } })), env).ctx);
+  assert.equal(res.status, 400);
+  assertJsonHeaders(res);
+  assert.match((await res.json()).error, /max_lev/);
+  assert.deepEqual(env.TRADER_KV.puts, []);
+
+  const settings = { ...validState().settings, cfd_ok: true, max_lev: 1.5, acc_ccys: ["EUR", "USD"], first_trade: "2026-08-01", cfd_ok_at: "2026-11-20" };
+  const positions = [{ ...validState().positions[0], vehicle: "cfd" }];
+  const ok = await statePut(makeCtx("/api/state", putReq(validState({ settings, positions })), env).ctx);
+  assert.equal(ok.status, 200);
+  const stored = JSON.parse(env.TRADER_KV.map.get("state:owner"));
+  assert.deepEqual(stored.settings, settings);
+  assert.deepEqual(stored.positions, positions);
+});
+
 test("state: optional t1 is stored; non-finite numbers in the JSON body (1e999) are rejected", async () => {
   const position = (fields) =>
     `{"id":"p1","symbol":"NVDA","entry":${fields.entry ?? "120"},"qty":1,"date":"2026-12-01","stop":null${fields.t1 === undefined ? "" : `,"t1":${fields.t1}`}}`;
@@ -1153,6 +1174,8 @@ test("scan: only available locally", async () => {
 
 test("e2e: without a session nothing reads KV and no data leaks", async (t) => {
   useCaches(t, fakeCaches());
+  // the live-price routes would call Yahoo: any outgoing request fails the test
+  t.mock.method(globalThis, "fetch", async (input) => assert.fail(`no request may leave without a session: ${input}`));
   const env = await makeEnv({
     "state:owner": JSON.stringify(validState({ stars: ["PRIVATE-STAR"], updated_at: "2026-12-07T10:00:00.000Z" })),
     "live:bundle": '{"schema":1,"radar":["PRIVATE-RADAR"]}',
@@ -1169,6 +1192,9 @@ test("e2e: without a session nothing reads KV and no data leaks", async (t) => {
     ["/api/inst/index", {}],
     ["/api/logout", { method: "POST" }],
     ["/api/scan", {}],
+    ["/api/quote?s=NVDA&i=1m", {}],
+    ["/api/quote?s=NVDA&i=1m", { headers: { Accept: HTML_ACCEPT } }],
+    ["/api/quotes?s=NVDA,AAPL", {}],
     ["/data/latest.json", { headers: { Accept: HTML_ACCEPT } }],
     ["/", { headers: { Accept: HTML_ACCEPT } }],
     ["/app.js", {}],

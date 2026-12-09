@@ -1,17 +1,27 @@
 """Validates the Romanian knowledge base in engine/trader/knowledge/*.json."""
 from __future__ import annotations
 
+import importlib
+import importlib.util
 import json
 import re
+from datetime import date
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pytest
 
 KB = Path(__file__).resolve().parents[1] / "trader" / "knowledge"
+UNIVERSE = KB.parent / "universe_static.json"
 FILES = ("patterns.json", "indicators.json", "signals.json", "events.json",
-         "news_categories.json", "glossary.json", "ui.json")
+         "news_categories.json", "glossary.json", "ui.json", "execution.json")
 CEDILLA = ("ş", "ţ", "Ş", "Ţ")      # ş ţ Ş Ţ: wrong letters, Romanian uses ș ț
 RO_ALPHABET = "aăâbcdefghiîjklmnopqrsștțuvwxyz"
+# Deliberate exceptions to the whitespace rules, by walk_strings path. execution.json maps the empty Yahoo suffix
+# (US stocks) to ".US", and the fragments tips.js appends right after a word start with one space:
+# „{country_ro}{big}” and „{entry}{entry_alt_part}”.
+EMPTY_OK = {"execution.json": {"$.xtb_suffix.(key)"}}
+LEADING_SPACE_OK = {"execution.json": re.compile(r"\$\.costs\.buy_tax_big_ro\..+|\$\.steps\.real\.entry_alt_part")}
 
 
 def load(name: str):
@@ -52,13 +62,22 @@ def nonempty(d: dict, fields) -> bool:
 
 @pytest.mark.parametrize("name", FILES)
 def test_file_is_clean_utf8_json(name):
+    def not_json(const):
+        raise AssertionError(f"{name}: {const} is not valid JSON")
+
     raw = (KB / name).read_bytes().decode("utf-8")          # strict decode: must be valid UTF-8
-    data = json.loads(raw)
+    # Strict parse: Python reads (and json.dumps writes) NaN and Infinity, but the browser's JSON.parse rejects the
+    # whole file, and the app then silently loses every text in it.
+    data = json.loads(raw, parse_constant=not_json)
     found = [c for c in CEDILLA if c in raw]
     assert not found, f"{name}: cedilla letters {found}; use ș ț (comma below)"
+    lead_ok = LEADING_SPACE_OK.get(name)
     for path, s in walk_strings(data):
+        if s == "" and path in EMPTY_OK.get(name, ()):
+            continue
         assert s.strip(), f"{name}: empty string at {path}"
-        assert s == s.strip(), f"{name}: leading/trailing whitespace at {path}"
+        body = s[1:] if lead_ok and lead_ok.fullmatch(path) and s.startswith(" ") else s
+        assert body == body.strip(), f"{name}: leading/trailing whitespace at {path}"
         assert "  " not in s, f"{name}: double space at {path}"
 
 
@@ -511,6 +530,13 @@ def test_glossary():
     assert terms == sorted(terms, key=ro_key), "glossary must be sorted alphabetically (Romanian order)"
     missing = [r for r in GLOSSARY_REQUIRED if not any(t.startswith(r) for t in folded)]
     assert not missing, missing
+    # the XTB terms of the execution tips (execution.json lessons link to them)
+    xtb_terms = {"Buy Limit / Sell Limit", "Sell Stop", "Pre-deschidere", "xStation", "Levier (leverage)"}
+    assert xtb_terms <= set(terms), xtb_terms - set(terms)
+    defs = {g["term"]: g["def_ro"] for g in gl}
+    assert "Sell Stop" in defs["Stop-loss"]                 # on real shares XTB takes no stop with the buy
+    assert "XTB" in defs["Trailing stop"]                   # none on XTB shares and ETFs
+    assert "fără levier" in defs["Swap/overnight"]          # a CFD pays it even without leverage
 
 
 # --------------------------------------------------------------------------- ui
@@ -528,7 +554,372 @@ def test_ui():
     for section in ("verdicts", "confidence", "labels", "moods", "risk_flags", "position_actions"):
         assert all(isinstance(v, str) and v.strip() for v in ui[section].values()), section
     assert isinstance(ui["onboarding"], list) and 5 <= len(ui["onboarding"]) <= 8
+    assert "Sell Stop" in ui["onboarding"][5]               # XTB takes the stop as a separate order after the buy
     assert "Dacă o ai, ieși sau strânge stop-ul; nu o cumpăra acum." in ui["verdicts"]["VINDE"]
     assert "short" in ui["verdicts"]["VINDE"]
     assert ui["disclaimer"] == ("Analiză automată, cu scop educațional. Nu este consultanță financiară "
                                 "autorizată. Deciziile și riscul îți aparțin.")
+
+
+# --------------------------------------------------------------------------- execution tips (XTB)
+
+EXEC_KEYS = ["as_of", "sources", "thresholds", "hold", "classes", "financing", "costs", "stock_cfd", "cfd_contracts",
+             "cfd_map", "proxies", "inverse", "etc", "xtb_symbols", "xtb_suffix", "sessions", "us_data",
+             "margin_levels", "loss_share", "tax", "protection", "default_acc_ccys", "acc_ccy_choices", "radar_ro",
+             "tips", "levier", "steps", "portfolio", "settings_ro", "summary_ro", "lessons"]
+AS_OF_PATHS = {"$.as_of", "$.financing.as_of", "$.stock_cfd.as_of", "$.cfd_contracts.as_of", "$.xtb_symbols.as_of",
+               "$.loss_share.as_of"}
+VEHICLES = {"stock_us": "real", "stock_eu": "real", "etf": "real", "stock_ro": "none_at_broker", "crypto": "cfd_only",
+            "index": "context", "commodity": "context", "forex": "context"}
+THRESHOLDS = {"risk_max_pct": 1, "atr_pct_max": 2.0, "cost_max_r": 0.07, "margin_cover": 3, "probation_trades": 30,
+              "experience_days": 90, "cooling_days": 7, "earnings_window_days": 28, "earnings_half_days": 14,
+              "max_lev_choices": [1, 1.5, 2]}
+# Tip id -> (severity, tier, rank, lesson), in the plan's order: tips.js TIP_IDS is parity-tested against the file.
+# rezultate and risc_total keep their first severity; tips.js sets it from the date or the risk (spec §2.6, §2.11).
+TIPS = {
+    "veh_real_stock": ("info", 0, 0, "cfd-sau-real"), "veh_real_etf": ("info", 0, 0, "cfd-sau-real"),
+    "veh_real_etc": ("info", 0, 0, "cfd-sau-real"), "veh_real_etc_futures": ("info", 0, 0, "cfd-sau-real"),
+    "veh_etf_other_listing": ("atenție", 0, 0, "cfd-sau-real"), "veh_proxy": ("info", 0, 0, "cfd-sau-real"),
+    "veh_inverse": ("atenție", 0, 0, "cfd-sau-real"), "veh_context": ("atenție", 0, 0, "cfd-sau-real"),
+    "veh_forex": ("info", 0, 0, "valuta"), "veh_crypto": ("avertisment", 0, 0, "crypto"),
+    "veh_bvb": ("avertisment", 0, 0, "bvb"), "short_detinut": ("info", 0, 0, "short"),
+    "short_nu": ("atenție", 0, 0, "short"), "ordin_limita": ("info", 2, 20, "ordine"),
+    "ordin_stop": ("atenție", 2, 10, "ordine"), "ordin_program": ("info", 2, 30, "ordine"),
+    "fara_trailing": ("info", 2, 40, "ordine"), "ore_extinse": ("info", 2, 60, "momentul"),
+    "simbol_xtb": ("info", 2, 70, "ordine"), "alerta_tinta": ("info", 0, 0, "ordine"),
+    "alerta_asteapta": ("info", 1, 80, "ordine"), "deschidere": ("info", 2, 50, "momentul"),
+    "rezultate": ("avertisment", 1, 20, "momentul"), "macro": ("atenție", 1, 30, "momentul"),
+    "pericol": ("atenție", 1, 10, "momentul"), "valuta_subcont": ("info", 1, 70, "valuta"),
+    "valuta_conversie": ("atenție", 1, 40, "valuta"), "fractiuni": ("info", 1, 60, "fractiuni"),
+    "bvb_ordine": ("info", 1, 55, "bvb"), "fara_stop": ("avertisment", 0, 10, "ordine"),
+    "risc_total": ("atenție", 0, 20, "corelatie"), "corelatie": ("atenție", 0, 30, "corelatie"),
+    "ritm": ("atenție", 0, 40, "greseli"), "deja_detinut": ("atenție", 0, 50, "greseli"),
+    "cont_vechi": ("atenție", 0, 60, None), "impozit": ("info", 2, 80, "impozit"),
+    "impozit_un_an": ("info", 0, 70, "impozit"), "taxa_cumparare": ("info", 1, 50, "costuri"),
+    "poz_iesi": ("atenție", 0, 10, "ordine"), "poz_partial": ("info", 0, 10, "ordine"),
+    "poz_muta_stop": ("info", 0, 10, "ordine"), "poz_pune_stop": ("avertisment", 0, 20, "ordine"),
+    "poz_fara_medie": ("info", 0, 50, "greseli"), "poz_valuta": ("info", 0, 60, "valuta"),
+    "poz_cost_noapte": ("atenție", 0, 40, "crypto"), "poz_marja": ("atenție", 0, 30, "protectie"),
+}
+TIP_VARIANTS = {
+    "short_detinut": {"iesi", "pastreaza", "other"}, "alerta_tinta": {"radar", "xstation"},
+    "rezultate": {"buy_near", "buy_far", "held"}, "macro": {"usd", "other"}, "poz_iesi": {"real", "cfd", "bvb"},
+    "poz_partial": {"real_low", "real_raised", "cfd", "bvb"},
+    "poz_muta_stop": {"real", "cfd_crypto", "cfd_stock", "bvb"}, "poz_pune_stop": {"real", "cfd", "bvb"},
+}
+TIP_FIELDS = {"severity", "tier", "rank", "lesson", "href", "title_ro", "title_flag_ro", "text_ro", "variants",
+              "azi_ro", "action_ro"}
+AZI_TIPS = {"rezultate", "macro", "valuta_conversie", "valuta_subcont", "taxa_cumparare", "fractiuni", "deschidere"}
+# Every {placeholder} the copy may use: the union of those in spec §2–§3 (tips.js fills them).
+PLACEHOLDERS = set(
+    "name p1 p1_xtb p1_verdict etf_kind note commodity_gen cfd_year omi_as_of xtb_symbol entry entry_alt_part stop t1 "
+    "qty half rest half_qty stop_now stop_new stop_target raise action when date_ro earnings_ro open open30 us_open "
+    "us_close us_data market ccy fee fee_sell fee_share unit_sg pct country_ro big amount sym rho theme_risk "
+    "total_risk n n_poz risk account accrued per_night n_zile level_part level V loss cost_max sessions_max conf "
+    "class_name avg atr min_acc min_loss min_pct cfd_name value rec_loss step free x max thr_money cost_share cost_R "
+    "gain_t1 fin_exp fin_max nights_exp nights_max markup conv_part conv margin_min gap gap_loss gap_R gap_loss_fit "
+    "ideal_qty V_inst financing_as_of min_value_text clause city_ro entry_alt sell_stop stop_pct fit_qty reason title "
+    "text".split())
+PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
+SENTENCE_BREAK = re.compile(r"(?<=[.!?])\s+(?=[A-ZĂÂÎȘȚ„«])")
+# Never in the copy: promises of gains, and „stopul”/„stopuri” (always „stop-ul”, „stop-uri”).
+BANNED = ("câștig sigur", "profit garantat", "fără risc", "sigur crește",
+          "avantaj", "vei câștiga", "câștigi ~")
+STOPUL = re.compile(r"\bstopul\b|\bstopuri", re.IGNORECASE)
+LESSONS = ["levier", "cfd-sau-real", "costuri", "short", "ordine", "momentul", "valuta", "fractiuni", "bvb", "crypto",
+           "corelatie", "impozit", "greseli", "protectie"]
+# levier.reasons: one key per row of spec §3.6, the variant after a dot. A „(same)” cell is stored once: that row has
+# no label_ro or cond_ro and falls back to the first key of the same gate. So which rows have their own label and
+# condition is pinned: a lost label would show another row's text.
+LEVIER_REASONS = ["crypto", "vehicle.min", "vehicle.unknown", "vehicle.policy", "stop", "risk", "owner_cfd",
+                  "experience.none", "experience.recent", "experience.cooling", "owner_lev", "probation.none",
+                  "probation.few", "probation.negative", "credible", "events.earnings", "events.unknown",
+                  "events.macro", "events.calendar", "vol.atr", "vol.pericol", "vol.unknown", "vol.mood", "liquid",
+                  "liquid.unknown", "portfolio.nostop", "portfolio.over", "portfolio.unknown", "theme", "theme.unknown",
+                  "pace", "min_size", "min_size.unknown", "cost", "cost.unknown", "exposure", "margin"]
+OWNER_GATES = ("owner_cfd", "experience", "owner_lev", "probation")
+OTHER_GATES = ("credible", "events", "vol", "liquid", "portfolio", "theme", "pace", "min_size", "cost", "exposure",
+               "margin")
+# The rows without a label_ro: „—” (never a reason row) or a „(same)” label cell. Every other row has its own label;
+# only the first row of each gate has a cond_ro, because every later cond_ro cell is „(same)”.
+LEVIER_NO_LABEL = {"crypto", "vehicle.min", "vehicle.unknown", "vehicle.policy", "stop", "risk", "experience.recent"}
+SETTINGS_RO = {"cont_help", "ccy_label", "ccy_help", "ccy_main", "ccy_last", "card_title", "card_sub", "switch_title",
+               "switch_help", "sheet_title", "sheet_intro", "sheet_checks", "sheet_help", "sheet_ok", "sheet_cancel",
+               "toast_on", "toast_on_nofirst", "seg_label", "seg_options", "seg_help", "seg_disabled", "seg_toast"}
+HHMM = re.compile(r"\d{2}:\d{2}")
+ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+# Stable facts, pinned to spec §4.2 and F45 (they change rarely, unlike the weekly swap rates). A typo would move the
+# times in the „deschidere” tip and in step 2, or the CFD minimum behind the levier lesson's „~1.200 €”.
+SESSIONS = {code: dict(zip(("tz", "open", "close", "city_ro"), row)) for code, row in {
+    "US": ("America/New_York", "09:30", "16:00"), "XETRA": ("Europe/Berlin", "09:00", "17:30", "Frankfurt"),
+    "PAR": ("Europe/Paris", "09:00", "17:30", "Paris"), "AMS": ("Europe/Paris", "09:00", "17:30", "Amsterdam"),
+    "LSE": ("Europe/London", "08:00", "16:30", "Londra"), "BME": ("Europe/Madrid", "09:00", "17:30", "Madrid"),
+    "MIL": ("Europe/Rome", "09:00", "17:30", "Milano"), "SIX": ("Europe/Zurich", "09:00", "17:30", "Zürich"),
+    "STO": ("Europe/Stockholm", "09:00", "17:30", "Stockholm"),
+    "WSE": ("Europe/Warsaw", "09:00", "17:00", "Varșovia")}.items()}
+US_DATA = {"tz": "America/New_York", "time": "08:30"}
+CFD_CONTRACTS = {cfd: dict(zip(("lot_value", "lot_ccy", "min_lots", "lot_step"), row)) for cfd, row in {
+    "DE40": (25, "EUR", 0.002, 0.001), "EU50": (10, "EUR", 0.01, 0.01), "FRA40": (10, "EUR", 0.01, 0.01),
+    "UK100": (10, "GBP", 0.01, 0.01), "US100": (20, "USD", 0.003, 0.001), "US30": (5, "USD", 0.005, 0.005),
+    "US500": (50, "USD", 0.005, 0.005)}.items()}
+RO_MONTHS = ("ianuarie", "februarie", "martie", "aprilie", "mai", "iunie", "iulie", "august", "septembrie",
+             "octombrie", "noiembrie", "decembrie")
+
+
+def sentences(text: str) -> list[str]:
+    """The sentences of a template, each {placeholder} read as one word."""
+    return [s for s in SENTENCE_BREAK.split(PLACEHOLDER.sub("X", text)) if s.strip()]
+
+
+def word_count(title: str) -> int:
+    """Words of a title; a {placeholder} counts as one."""
+    return len(PLACEHOLDER.sub("X", title).split())
+
+
+def ro_date(iso: str) -> str:
+    """An ISO date the way the copy writes it: "2026-12-07" -> „7 decembrie 2026”."""
+    d = date.fromisoformat(iso)
+    return f"{d.day} {RO_MONTHS[d.month - 1]} {d.year}"
+
+
+def as_of_fields(obj, path="$"):
+    """Yield (path, value) for every "as_of" key in a JSON tree."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k == "as_of":
+                yield f"{path}.{k}", v
+            yield from as_of_fields(v, f"{path}.{k}")
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            yield from as_of_fields(v, f"{path}[{i}]")
+
+
+def test_execution():
+    """The facts: sections, classes, pinned thresholds, exchange hours and CFD contracts, dated sources."""
+    ex = load("execution.json")
+    assert list(ex) == EXEC_KEYS
+    assert {cls: c["vehicle"] for cls, c in ex["classes"].items()} == VEHICLES
+    assert {k: ex["thresholds"].get(k) for k in THRESHOLDS} == THRESHOLDS
+    assert ex["stock_cfd"]["margin_assumed_pct"] == 50
+    assert set(ex["default_acc_ccys"]) <= set(ex["acc_ccy_choices"])
+    assert set(ex["radar_ro"]) == {"entry_cfd_only", "entry_none_at_broker"}
+    assert f'{ex["loss_share"]["pct"]}%' in ex["loss_share"]["text_ro"]
+    for code, s in ex["sessions"].items():
+        ZoneInfo(s["tz"])                                   # raises for an unknown zone
+        assert HHMM.fullmatch(s["open"]) and HHMM.fullmatch(s["close"]), code
+    ZoneInfo(ex["us_data"]["tz"])
+    assert HHMM.fullmatch(ex["us_data"]["time"])
+    assert ex["sessions"] == SESSIONS
+    assert ex["us_data"] == US_DATA
+    assert {cfd: c for cfd, c in ex["cfd_contracts"].items() if cfd != "as_of"} == CFD_CONTRACTS
+    dates = dict(as_of_fields(ex))
+    assert set(dates) == AS_OF_PATHS, set(dates) ^ AS_OF_PATHS
+    for path, d in dates.items():
+        assert isinstance(d, str) and ISO_DATE.fullmatch(d) and date.fromisoformat(d), path
+
+
+def test_execution_restated_figures():
+    """Dated figures that the copy repeats follow their facts, so a refresh that misses a restatement fails."""
+    ex = load("execution.json")
+    share = ex["loss_share"]
+    shown = date.fromisoformat(share["as_of"])
+    month = f"{RO_MONTHS[shown.month - 1]} {shown.year}"            # „(cifra afișată … în decembrie 2026)”
+    retail = {path: s for path, s in walk_strings(ex) if "dintre conturile de retail" in s}
+    assert len(retail) >= 3, sorted(retail)     # the POATE disclosure, the CFD consent checkbox, the levier lesson
+    for path, s in retail.items():
+        assert f'{share["pct"]}%' in s and month in s, (path, s)
+    costuri = " ".join(sec["p_ro"] for les in ex["lessons"] if les["id"] == "costuri" for sec in les["sections"])
+    fin = ex["financing"]
+    assert ro_date(fin["as_of"]) in costuri                                     # „în vigoare la 7 decembrie 2026”
+    assert f'{fin["rates"]["stock:USD"][0]}%'.replace(".", ",") in costuri    # „250 € × 0,02367% × 28”
+
+
+def test_execution_universe_and_financing():
+    """Proxies, XTB symbols, ETCs and CFD names agree with the universe and with the financing table; every market
+    with a real vehicle has its hours and XTB suffix."""
+    from trader import universe as U
+
+    ex = load("execution.json")
+    universe = json.loads(UNIVERSE.read_text(encoding="utf-8"))
+    tradable = {i["symbol"]: i["tradable"] for i in universe}
+    etfs = {i["symbol"] for i in universe if i["cls"] == "etf"}
+    xtb = ex["xtb_symbols"]["map"]
+    assert set(xtb) == etfs, set(xtb) ^ etfs
+    assert all(v is None or (isinstance(v, str) and v) for v in xtb.values())
+    for key, proxies in ex["proxies"].items():
+        assert tradable.get(key) is False, key
+        for p in proxies:
+            assert tradable.get(p["yahoo"]) is True, (key, p)
+            assert p["xtb"] == xtb.get(p["yahoo"]) and p["xtb"], (key, p)     # the ETF's own XTB symbol
+            assert p["kind"] == ("etc" if p["yahoo"] in ex["etc"] else "etf"), (key, p)
+    assert set(ex["etc"]) <= etfs
+    assert ex["inverse"] == ["^TNX"]
+    assert all(tradable.get(k) is False for k in ex["cfd_map"])
+
+    # A market bought for real needs its hours (open, close: the „deschidere” tip, step 2) and, for stocks, its XTB
+    # suffix. BVB (.RO) has no vehicle at XTB, so it needs neither.
+    real = {cls for cls, c in ex["classes"].items() if c["vehicle"] == "real"}
+    for sfx, (cls, exchange, _, _) in U._MARKETS.items():
+        if cls in real:
+            assert exchange in ex["sessions"], (sfx, exchange)
+            assert sfx in ex["xtb_suffix"], (sfx, exchange)
+    for i in universe:
+        if i["cls"] in real:
+            assert i["exchange"] in ex["sessions"], (i["symbol"], i["exchange"])
+
+    rates = ex["financing"]["rates"]
+    assert {e["cfd"] for e in ex["etc"].values()} <= set(rates)
+    assert set(ex["cfd_map"].values()) <= set(rates)
+    contracts = set(ex["cfd_contracts"]) - {"as_of"}
+    assert contracts and contracts <= set(ex["cfd_map"].values())
+    for cls, c in ex["classes"].items():
+        assert set(c.get("cfd_fin_by_ccy", {}).values()) <= set(rates), cls
+    assert ex["classes"]["crypto"]["cfd_fin"] in rates
+    for key, rate in rates.items():
+        assert len(rate) == 2 and all(type(x) in (int, float) for x in rate), key     # [long, short], both numbers
+        assert 0 <= rate[0] < 0.2 and abs(rate[1]) < 0.2, key      # a short can be negative (a credit): EURUSD
+
+
+def test_execution_tips():
+    """The 46 tips: fixed slots and variants, titles of at most 6 words, texts of 1–2 sentences."""
+    ex = load("execution.json")
+    lessons = {les["id"] for les in ex["lessons"]}
+    tips = ex["tips"]
+    assert list(tips) == list(TIPS)
+    for tid, tip in tips.items():
+        assert set(tip) <= TIP_FIELDS, (tid, set(tip) - TIP_FIELDS)
+        assert tip["severity"] in {"info", "atenție", "avertisment"}, tid
+        assert type(tip["tier"]) is int and tip["tier"] in (0, 1, 2) and type(tip["rank"]) is int, tid
+        assert tip["lesson"] is None or tip["lesson"] in lessons, tid
+        assert (tip["severity"], tip["tier"], tip["rank"], tip["lesson"]) == TIPS[tid], tid
+        assert ("text_ro" in tip) != ("variants" in tip), tid
+        variants = tip.get("variants", {})
+        assert set(variants) == TIP_VARIANTS.get(tid, set()), tid
+        assert all(set(v) <= {"title_ro", "text_ro"} and "text_ro" in v for v in variants.values()), tid
+        assert "title_ro" in tip or all("title_ro" in v for v in variants.values()), tid
+        titles = [t[k] for t in (tip, *variants.values()) for k in ("title_ro", "title_flag_ro") if k in t]
+        texts = [tip["text_ro"]] if "text_ro" in tip else [v["text_ro"] for v in variants.values()]
+        for title in titles:
+            assert 1 <= word_count(title) <= 6, (tid, title)
+        for text in texts:
+            assert 1 <= len(sentences(text)) <= 2, (tid, text)
+    assert {t for t, tip in tips.items() if "azi_ro" in tip} == AZI_TIPS
+    assert {t for t, tip in tips.items() if "action_ro" in tip} == {"rezultate", "macro"}
+    assert tips["rezultate"]["title_flag_ro"] == "Rezultate financiare în curând"
+    assert {t: tip["href"] for t, tip in tips.items() if "href" in tip} == {"cont_vechi": "#/setari"}
+
+
+def test_execution_copy():
+    """Every string: known placeholders only, no promise of gains, „stop-ul” spelled one way."""
+    for path, s in walk_strings(load("execution.json")):
+        names = set(PLACEHOLDER.findall(s))
+        assert names <= PLACEHOLDERS, (path, names - PLACEHOLDERS)
+        assert not re.search(r"[{}]", PLACEHOLDER.sub("", s)), f"stray brace at {path}"
+        folded = s.casefold()
+        assert not [b for b in BANNED if b in folded], (path, s)
+        assert not STOPUL.search(s), (path, s)
+
+
+def test_execution_lessons():
+    """The 14 lessons of „Cum tranzacționezi”, in order, each linked to glossary terms."""
+    lessons = load("execution.json")["lessons"]
+    terms = {g["term"] for g in load("glossary.json")}
+    assert [les["id"] for les in lessons] == LESSONS
+    for les in lessons:
+        assert set(les) == {"id", "title_ro", "summary_ro", "sections", "terms"}, les["id"]
+        assert nonempty(les, ("title_ro", "summary_ro")), les["id"]
+        assert len(les["sections"]) >= 2, les["id"]
+        for sec in les["sections"]:
+            assert set(sec) == {"h_ro", "p_ro"} and nonempty(sec, ("h_ro", "p_ro")), les["id"]
+        assert les["terms"] and set(les["terms"]) <= terms, (les["id"], set(les["terms"]) - terms)
+
+
+def test_execution_screens():
+    """The leverage texts, the order steps, the portfolio row and Setări: the keys the web app reads."""
+    ex = load("execution.json")
+    lev = ex["levier"]
+    assert set(lev) == {"titles", "poate_label_ro", "texts", "alt", "owner_clause", "azi_ro", "reasons", "why", "calc",
+                        "poate_lines", "cfd_title_ro", "cfd_steps"}
+    assert set(lev["titles"]) == {"NU_E_NEVOIE", "NU", "POATE", "NU_E_CAZUL"}
+    assert set(lev["texts"]) == {"nu_e_nevoie", "nu_e_nevoie_nocost", "poate", "cazul"}
+    assert set(lev["texts"]["cazul"]) == {"W", "S", "N", "kind", "bvb", "fx"}
+    assert set(lev["alt"]) == {"default", "rezultate", "pericol", "corelatie", "nofree", "risk_fits", "crypto",
+                               "vehicle", "fewer"}
+    assert set(lev["why"]) == {"fits_ro", "fits_label_ro", "reasons_title_ro", "checklist_title_ro", "met_ro",
+                               "unmet_ro"}
+    assert set(lev["calc"]) == {"size_ro", "stop_ro", "free_ro", "cost_off_ro", "fin_on_ro", "markup_on_ro",
+                                "margin_on_ro", "gain_ro", "stress_ro", "footer_ro", "stale_ro", "conv_part_ro"}
+    assert len(lev["poate_lines"]) == 3 and len(lev["cfd_steps"]) == 5
+    reasons = lev["reasons"]
+    assert list(reasons) == LEVIER_REASONS
+    for rid, r in reasons.items():
+        assert "sentence_ro" in r and set(r) <= {"sentence_ro", "clause_ro", "label_ro", "cond_ro"}, rid
+        gate = rid.split(".")[0]
+        assert ("clause_ro" in r) == (gate in OTHER_GATES), rid    # only a non-owner gate is a clause
+    firsts = {next(k for k in LEVIER_REASONS if k.split(".")[0] == gate) for gate in OWNER_GATES + OTHER_GATES}
+    assert {rid for rid, r in reasons.items() if "label_ro" in r} == set(LEVIER_REASONS) - LEVIER_NO_LABEL
+    assert {rid for rid, r in reasons.items() if "cond_ro" in r} == firsts
+
+    steps = ex["steps"]
+    assert set(steps) == {"title_ro", "real"}
+    assert set(steps["real"]) == {"find_stock", "find_etf", "find_none", "find_other", "buy", "buy_earnings",
+                                  "buy_no_time", "stop", "cancel", "target", "entry_alt_part"}
+    assert "valabil doar azi" in steps["real"]["buy"] and "doar dacă prețul e încă peste" in steps["real"]["buy"]
+    assert steps["real"]["cancel"].startswith("Seara, anulează")
+    # Open time unknown (spec §2.5): tips.js swaps the whole span „după {open30} (ora României)” for buy_no_time, so
+    # the span is in both buy forms exactly once, and the swapped step never reads „după după”.
+    span = "după {open30} (ora României)"
+    for key in ("buy", "buy_earnings"):
+        assert steps["real"][key].count(span) == 1, key
+        no_time = steps["real"][key].replace(span, steps["real"]["buy_no_time"])
+        assert "după după" not in no_time and "{open30}" not in no_time, (key, no_time)
+    port = ex["portfolio"]
+    assert set(port) == {"title_ro", "order", "summary_ro", "nostop_ro"}
+    assert port["order"] == ["fara_stop", "risc_total", "corelatie", "ritm", "deja_detinut", "cont_vechi"]
+    st = ex["settings_ro"]
+    assert set(st) == SETTINGS_RO
+    assert len(st["sheet_checks"]) == 5
+    assert [o["value"] for o in st["seg_options"]] == ex["thresholds"]["max_lev_choices"]
+
+
+# --------------------------------------------------------------------------- execution tips: engine cross-checks
+
+M3T6 = "m3-t6 (paper trading and exchange sessions) is not merged yet"
+
+
+def m3t6_module(name: str):
+    """A module that m3-t6 adds. The test skips only while that module is absent: once m3-t6 is merged every check
+    runs, and a renamed or missing trader.config constant fails with AttributeError instead of skipping."""
+    if importlib.util.find_spec(name) is None:
+        pytest.skip(M3T6)
+    return importlib.import_module(name)
+
+
+def test_execution_matches_engine():
+    from trader import config
+    assert load("execution.json")["hold"]["expected_sessions"] == config.PRIMARY_H
+
+
+def test_execution_matches_paper_trading():
+    paper = m3t6_module("trader.paper")
+    from trader import config
+    ex = load("execution.json")
+    assert ex["hold"]["max_sessions"] == paper.MAX_SESSIONS
+    assert ex["costs"]["fx_conversion_pct"] == config.PAPER_FX_FEE_PCT
+    assert ex["default_acc_ccys"] == list(config.PAPER_ACCOUNT_CCYS)
+    assert ex["costs"]["buy_tax_pct"] == config.PAPER_BUY_TAX_PCT
+
+
+def test_execution_crypto_financing_matches_paper_trading():
+    m3t6_module("trader.paper")
+    from trader import config
+    rate = config.PAPER_CRYPTO_DAY_PCT
+    if rate == 0.06:
+        pytest.skip("config.PAPER_CRYPTO_DAY_PCT is still the 0.06 estimate; m3-t6's review item sets XTB's 0.097222")
+    assert load("execution.json")["financing"]["rates"]["CRYPTO"][0] == rate
+
+
+def test_execution_sessions_match_engine():
+    sessions = m3t6_module("trader.sessions")
+    for code, s in load("execution.json")["sessions"].items():
+        assert sessions.session_for({"symbol": "X", "cls": "stock_eu", "exchange": code}).tz == s["tz"], code

@@ -66,6 +66,37 @@ def test_replace_with_retry_does_not_retry_other_errors(tmp_path, monkeypatch):
     assert slept == []
 
 
+def test_remove_with_retry_rides_out_permission_errors_and_accepts_a_missing_file(tmp_path, monkeypatch):
+    target = tmp_path / "a.json"
+    target.write_text("old", "utf-8")
+    real, failures, slept = pathlib.Path.unlink, [PermissionError("held by a reader")] * 2, []
+
+    def flaky(self, missing_ok=False):
+        if failures:
+            raise failures.pop()
+        return real(self, missing_ok=missing_ok)
+
+    monkeypatch.setattr(pathlib.Path, "unlink", flaky)
+    monkeypatch.setattr(fsutil, "_sleep", slept.append)
+    fsutil.remove_with_retry(target)
+    assert not target.exists() and slept == [0.01, 0.02]
+    fsutil.remove_with_retry(target)                           # already gone: nothing to do, no error
+    assert slept == [0.01, 0.02]
+
+
+def test_remove_with_retry_gives_up_after_the_timeout(tmp_path, monkeypatch):
+    slept = []
+
+    def locked(self, missing_ok=False):
+        raise PermissionError("locked")
+
+    monkeypatch.setattr(pathlib.Path, "unlink", locked)
+    monkeypatch.setattr(fsutil, "_sleep", slept.append)
+    with pytest.raises(PermissionError):
+        fsutil.remove_with_retry(tmp_path / "a.json", timeout=0.1)
+    assert sum(slept) == pytest.approx(0.1)
+
+
 def test_write_bytes_atomic_creates_folders_replaces_and_leaves_no_temp_file(tmp_path):
     target = tmp_path / "deep" / "er" / "f.bin"
     fsutil.write_bytes_atomic(target, b"one")

@@ -4,9 +4,14 @@
  *
  * Nothing here touches `LightweightCharts`, `window` or `document` at import time: node imports the pure
  * helpers for unit tests and drives createInstrumentChart() with a fake library through `opts.lib`.
+ *
+ * Timeframes: 1Z (D) and 1S (W) draw the daily analysis with its overlays; 1m / 5m / 15m (M3 T10a) draw the live
+ * bars of /api/quote, updated in place (update(), tick()), with the indicators computed from those bars and none of
+ * the daily overlays (levels, Fibonacci, figures, signals, plan lines).
  */
 
-import { num as roNum } from "./format.js";
+import { num as roNum, partsRo } from "./format.js";
+import { LIVE_TFS, TF_STEP, MAX_LIVE_BARS, mergeBars, applyTick } from "./live.js";
 
 const DAY = 86400;
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
@@ -29,7 +34,10 @@ const WEEKDAYS = ["dum", "lun", "mar", "mie", "joi", "vin", "sâm"];
 
 const OVERLAYS = { ema: true, bb: false, ichimoku: false, supertrend: false, levels: true, fib: true, figures: true, markers: true, plan: true };
 const PANES = { rsi: true, macd: false };
-const VISIBLE_BARS = { D: 160, W: 104 };
+const VISIBLE_BARS = { D: 160, W: 104, "1m": 120, "5m": 120, "15m": 104 };
+const LIVE = new Set(LIVE_TFS);
+const TF_NAME = { D: "zilnic", W: "săptămânal", "1m": "de 1 minut", "5m": "de 5 minute", "15m": "de 15 minute" };
+const tfOf = (tf) => (LIVE.has(tf) || tf === "W" ? tf : "D");
 const RIGHT_PX = { share: 0.15, min: 48, max: 72 }; // empty room right of the last bar, under the price-line titles
 const PANE_SHARE = 0.22;
 const CANDLE_TOP = 0.05; // candle price-scale top margin without a legend
@@ -351,22 +359,35 @@ export function declutterMarkers(markers, at, measure, { textH = FONT_PX, gapX =
   return out;
 }
 
-/** Time-axis labels in Romanian: day marks "7 dec", month marks "mar", year (and January) marks "ian 2026". */
+const pad2 = (n) => String(n).padStart(2, "0");
+
+/**
+ * Time-axis labels in Romanian, on the Bucharest clock: day marks "7 dec", month marks "mar", year (and January)
+ * marks "ian 2026", and on the live timeframes times "16:45" (with seconds "16:45:30"). Daily bars sit at midnight
+ * UTC, which is the same date in Bucharest.
+ */
 export function tickLabel(time, type) {
   const t = finite(time);
   if (t === null) return null;
-  const d = new Date(t * 1000);
-  const m = d.getUTCMonth();
-  if (type === 0 || (type === 1 && m === 0)) return `${MONTHS[m]} ${d.getUTCFullYear()}`;
+  const p = partsRo(t * 1000);
+  if (!p) return null;
+  const m = p.month - 1;
+  if (type === 0 || (type === 1 && m === 0)) return `${MONTHS[m]} ${p.year}`;
   if (type === 1) return MONTHS[m];
-  if (type === 2) return `${d.getUTCDate()} ${MONTHS[m]}`;
+  if (type === 2) return `${p.day} ${MONTHS[m]}`;
+  if (type === 3) return `${pad2(p.hour)}:${pad2(p.minute)}`;
+  if (type === 4) return `${pad2(p.hour)}:${pad2(p.minute)}:${pad2(new Date(t * 1000).getUTCSeconds())}`;
   return null;
 }
 
-/** Crosshair date: "vin, 4 dec 2026" (daily) or "săpt. 30 nov 2026" (weekly). */
+/** Crosshair date: "vin, 4 dec 2026" (daily), "săpt. 30 nov 2026" (weekly) or "mar, 8 dec, 16:45" (live, Bucharest). */
 export function crosshairLabel(time, tf) {
   const t = finite(time);
   if (t === null) return "";
+  if (LIVE.has(tf)) {
+    const p = partsRo(t * 1000);
+    return p ? `${WEEKDAYS[p.weekday]}, ${p.day} ${MONTHS[p.month - 1]}, ${pad2(p.hour)}:${pad2(p.minute)}` : "";
+  }
   const d = new Date(t * 1000);
   const date = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
   return tf === "W" ? `săpt. ${date}` : `${WEEKDAYS[d.getUTCDay()]}, ${date}`;
@@ -398,12 +419,12 @@ export function rsiTicks(prices) {
   return prices.map(() => "");
 }
 
-/** Accessible name of the chart: "Grafic zilnic AAPL – Apple: ultimul preț 1.234,50 USD". */
+/** Accessible name of the chart: "Grafic zilnic AAPL – Apple: ultimul preț 1.234,50 USD" ("Grafic de 1 minut …"). */
 export function ariaLabel(inst, tf = "D") {
   const symbol = inst?.symbol ? String(inst.symbol) : "";
   const name = inst?.name ? String(inst.name) : "";
   const last = finite(inst?.last);
-  let s = `Grafic ${tf === "W" ? "săptămânal" : "zilnic"}`;
+  let s = `Grafic ${TF_NAME[tfOf(tf)]}`;
   if (symbol) s += ` ${symbol}`;
   if (name && name !== symbol) s += ` – ${name}`;
   if (last !== null) s += `: ultimul preț ${roNum(last, precisionFor(inst))}${inst?.currency ? ` ${inst.currency}` : ""}`;
@@ -572,19 +593,32 @@ function lineData(times, values) {
   });
 }
 
+/** Bar i as a candle (open defaults to the close; high/low cover open and close), or whitespace without a close. */
+function candleAt(b, i) {
+  const time = b.t[i], c = finite(b.c[i]);
+  if (c === null) return { time };
+  const o = finite(b.o[i]) ?? c;
+  const h = Math.max(finite(b.h[i]) ?? -Infinity, o, c);
+  const l = Math.min(finite(b.l[i]) ?? Infinity, o, c);
+  return { time, open: o, high: h, low: l, close: c };
+}
+
+/** Bar i's volume bar, coloured by the candle's direction (whitespace without a close or a volume). */
+function volumeAt(b, i) {
+  const time = b.t[i], c = finite(b.c[i]), v = finite(b.v?.[i]);
+  if (c === null || v === null) return { time };
+  const o = finite(b.o[i]) ?? c;
+  return { time, value: v, color: c >= o ? C.volUp : C.volDown };
+}
+
 function toCandles(b) {
   const candles = [], volume = [];
   let anyVolume = false;
   for (let i = 0; i < b.t.length; i++) {
-    const time = b.t[i], c = finite(b.c[i]);
-    if (c === null) { candles.push({ time }); volume.push({ time }); continue; }
-    const o = finite(b.o[i]) ?? c;
-    const h = Math.max(finite(b.h[i]) ?? -Infinity, o, c);
-    const l = Math.min(finite(b.l[i]) ?? Infinity, o, c);
-    candles.push({ time, open: o, high: h, low: l, close: c });
-    const v = finite(b.v[i]);
-    if (v !== null && v > 0) anyVolume = true;
-    volume.push(v === null ? { time } : { time, value: v, color: c >= o ? C.volUp : C.volDown });
+    candles.push(candleAt(b, i));
+    const vol = volumeAt(b, i);
+    if (vol.value > 0) anyVolume = true;
+    volume.push(vol);
   }
   return { candles, volume: anyVolume ? volume : [] };
 }
@@ -597,14 +631,23 @@ const anyValue = (...arrays) => arrays.some((a) => list(a).some((v) => finite(v)
 const swatch = (colors) => (colors.length > 1 ? `linear-gradient(90deg, ${colors[0]} 50%, ${colors[1]} 50%)` : colors[0]);
 
 /**
- * createInstrumentChart(container, {overlays?, panes?, visibleBars?: {D, W}, lib?}) -> ChartHandle
+ * createInstrumentChart(container, {overlays?, panes?, visibleBars?: {D, W, 1m, 5m, 15m}, lib?, now?}) -> ChartHandle
  *   setData(inst, {tf: "D"|"W"})  bars + volume; W = weekly bars resampled from the daily ones
+ *   setData(inst, {tf: "1m"|"5m"|"15m", bars})  the live bars of /api/quote ({t, o, h, l, c, v}); times on the
+ *                                 axis (Bucharest clock); no levels, Fibonacci, figures, signals or plan lines
+ *   update(bars)                  a new poll on a live timeframe: mergeBars(); the last candle and new ones go
+ *                                 through series.update(); a filled hole, a bar from the future or the oldest bars
+ *                                 trimmed redraw with the owner's view kept; a gap redraws from the latest bars;
+ *                                 overlays and panes follow
+ *   tick(price, epochSec)         a trade (Coinbase): the last candle moves, or the next one opens (applyTick)
+ *   now() -> ms                   (opts.now) the clock that tells a wrong future time on live bars; Date.now
  *   setOverlays(flags)            {ema, bb, ichimoku, supertrend, levels, fib, figures, markers, plan}
  *   setPanes({rsi, macd})         indicator panes below the price pane
  *   available() -> {ema, bb, ich, st}  which line overlays the current timeframe can show (they have data):
- *                                 daily = the engine's series; weekly = EMA 20/50, Bollinger and SuperTrend
- *                                 computed from the weekly bars, so on W ich is false (EMA 200 is hidden too)
- *   fit() · destroy() · chart (the Lightweight Charts IChartApi)
+ *                                 daily = the engine's series; weekly and live = EMA 20/50, Bollinger and
+ *                                 SuperTrend computed from the bars shown, so there ich is false (EMA 200 is
+ *                                 hidden too)
+ *   resetView() · fit() · destroy() · chart (the Lightweight Charts IChartApi)
  * The container gets role="img" and an aria-label naming the instrument and its last price; a small legend
  * of the active overlays sits in the top-left corner of the price pane (HTML, pointer-events: none).
  */
@@ -614,9 +657,10 @@ export function createInstrumentChart(container, opts = {}) {
     throw new Error("LightweightCharts nu este încărcat (vendor/lightweight-charts.standalone.production.js)");
   }
   const { CandlestickSeries, LineSeries, HistogramSeries, LineStyle, CrosshairMode, ColorType } = LW;
+  const nowSec = () => (typeof opts.now === "function" ? opts.now() : Date.now()) / 1000;
 
   const st = {
-    inst: null, tf: "D", bars: null, pick: null, rawFirst: null, rawLast: null, prec: 2,
+    inst: null, tf: "D", live: false, bars: null, pick: null, rawFirst: null, rawLast: null, prec: 2,
     destroyed: false, pendingView: false, room: 0, candleData: [],
     flags: { ...OVERLAYS, ...(opts.overlays || {}) },
     panes: { ...PANES, ...(opts.panes || {}) },
@@ -744,7 +788,7 @@ export function createInstrumentChart(container, opts = {}) {
   }
   function extraPrices() {
     const n = st.bars ? st.bars.t.length : 0;
-    if (!n || !st.inst) return [];
+    if (!n || !st.inst || st.live) return []; // live timeframes draw no plan or targets: the candles get the height
     const range = chart.timeScale().getVisibleLogicalRange();
     if (range && range.to < n - 1.5) return []; // browsing history: let the candles use the full height
     const out = [];
@@ -769,7 +813,7 @@ export function createInstrumentChart(container, opts = {}) {
   function loadOverlays() {
     const T = st.bars.t;
     let src;
-    if (st.tf === "W") {
+    if (st.tf !== "D") { // weekly and live bars: computed here (the engine sends daily series only)
       const w = weeklyOverlays(st.bars);
       src = { ema20: w.ema20, ema50: w.ema50, ema200: [], bbUp: w.bbUp, bbLo: w.bbLo, ichA: [], ichB: [], st: w.st, stDir: w.stDir };
     } else {
@@ -796,10 +840,10 @@ export function createInstrumentChart(container, opts = {}) {
   }
 
   function applyOverlayVisibility() {
-    const f = st.flags, weekly = st.tf === "W";
+    const f = st.flags, computed = st.tf !== "D";
     const visible = {
-      ema20: f.ema, ema50: f.ema, ema200: f.ema && !weekly, bbUp: f.bb, bbLo: f.bb,
-      ichA: f.ichimoku && !weekly, ichB: f.ichimoku && !weekly, stUp: f.supertrend, stDown: f.supertrend,
+      ema20: f.ema, ema50: f.ema, ema200: f.ema && !computed, bbUp: f.bb, bbLo: f.bb,
+      ichA: f.ichimoku && !computed, ichB: f.ichimoku && !computed, stUp: f.supertrend, stDown: f.supertrend,
     };
     for (const [k, s] of Object.entries(ov)) s.applyOptions({ visible: !!visible[k] });
   }
@@ -866,9 +910,12 @@ export function createInstrumentChart(container, opts = {}) {
 
   /* ---- levels, drawings, markers, plan ---- */
 
+  // The daily overlays (levels, Fibonacci, figures, signals, plan) belong to the daily analysis: 1Z and 1S only.
+  const dailyOnly = (flag) => !!flag && !st.live;
+
   function renderLevels() {
     const items = [];
-    if (st.flags.levels) {
+    if (dailyOnly(st.flags.levels)) {
       for (const z of list(st.inst?.levels?.zones)) {
         const lo = finite(z?.lo), hi = finite(z?.hi);
         if (lo === null || hi === null) continue;
@@ -884,7 +931,7 @@ export function createInstrumentChart(container, opts = {}) {
       }
     }
     clearLines("fib");
-    const fib = st.flags.fib ? st.inst?.levels?.fib : null;
+    const fib = dailyOnly(st.flags.fib) ? st.inst?.levels?.fib : null;
     if (isObject(fib) && isObject(fib.levels)) {
       for (const [key, value] of Object.entries(fib.levels)) {
         const price = finite(value);
@@ -914,7 +961,7 @@ export function createInstrumentChart(container, opts = {}) {
   function renderDrawings() {
     for (const s of [...drawings.figures, ...drawings.divergences]) chart.removeSeries(s);
     drawings = { figures: [], divergences: [] };
-    if (st.bars && st.bars.t.length && st.inst) {
+    if (st.bars && st.bars.t.length && st.inst && !st.live) {
       for (const f of list(st.inst.figures)) {
         const pts = list(f?.points);
         for (let i = 1; i < pts.length; i++) drawings.figures.push(segment(pts[i - 1], pts[i], C.figure, LineStyle.Solid, 1.5));
@@ -936,7 +983,7 @@ export function createInstrumentChart(container, opts = {}) {
     // There is no separate divergence flag: divergence lines belong to the signals ("Semnale" = markers).
     for (const s of drawings.divergences) s.applyOptions({ visible: !!st.flags.markers });
     clearLines("target");
-    if (st.flags.figures) {
+    if (dailyOnly(st.flags.figures)) {
       for (const f of list(st.inst?.figures)) {
         if (TARGET_STATES.has(f?.state)) addLine("target", f.target, "Țintă figură", C.figure, LineStyle.Dashed);
       }
@@ -981,7 +1028,7 @@ export function createInstrumentChart(container, opts = {}) {
 
   function renderMarkers() {
     const T = st.bars ? st.bars.t : [];
-    const marks = st.flags.markers ? buildMarkers(st.inst?.markers, T, { weekly: st.tf === "W" }) : [];
+    const marks = dailyOnly(st.flags.markers) ? buildMarkers(st.inst?.markers, T, { weekly: st.tf === "W" }) : [];
     markers.setMarkers(marks.length ? declutterMarkers(marks, labelAt(T, st.candleData), measure) : marks);
   }
 
@@ -1001,7 +1048,7 @@ export function createInstrumentChart(container, opts = {}) {
 
   function renderPlan() {
     clearLines("plan");
-    const p = st.flags.plan ? plan() : null;
+    const p = dailyOnly(st.flags.plan) ? plan() : null;
     if (!p) return;
     addLine("plan", p.entry, "Intrare", C.accent, LineStyle.Solid);
     addLine("plan", p.entry_alt, "Intrare alt.", C.accent, LineStyle.Dotted);
@@ -1013,7 +1060,7 @@ export function createInstrumentChart(container, opts = {}) {
   /* ---- indicator panes (RSI, MACD) ---- */
 
   function paneValues() {
-    if (st.tf === "W") {
+    if (st.tf !== "D") { // weekly and live bars: computed from the bars shown
       const m = macd(st.bars.c);
       return { rsi: rsi(st.bars.c), macd: m.macd, signal: m.signal, hist: m.hist };
     }
@@ -1090,7 +1137,10 @@ export function createInstrumentChart(container, opts = {}) {
 
   /* ---- view ---- */
 
-  /** Default view: the last 160 daily / 104 weekly bars, plus `rightPx` of empty room after the last bar. */
+  /**
+   * Default view: the last 160 daily / 104 weekly / 120 one- and five-minute / 104 fifteen-minute bars, plus
+   * `rightPx` of empty room after the last bar.
+   */
   function resetView() {
     const n = st.bars ? st.bars.t.length : 0;
     if (!n) return;
@@ -1151,22 +1201,42 @@ export function createInstrumentChart(container, opts = {}) {
 
   /* ---- handle ---- */
 
-  function setData(inst, { tf = "D" } = {}) {
+  /** The aria-label; on a live timeframe it names the last live price. */
+  function label() {
+    const n = st.bars ? st.bars.t.length : 0;
+    const last = st.live && n ? finite(st.bars.c[n - 1]) : null;
+    container.setAttribute?.("aria-label", ariaLabel(last !== null ? { ...st.inst, last } : st.inst, st.tf));
+  }
+
+  /** Candles and volume from st.bars (a full redraw). */
+  function drawBars() {
+    const data = toCandles(st.bars);
+    st.candleData = data.candles;
+    st.hasVolume = data.volume.length > 0;
+    candles.setData(data.candles);
+    volume.setData(data.volume);
+  }
+
+  function setData(inst, { tf = "D", bars = null } = {}) {
     if (st.destroyed) return;
     st.inst = isObject(inst) ? inst : null;
-    st.tf = tf === "W" ? "W" : "D";
+    st.tf = tfOf(tf);
+    st.live = LIVE.has(st.tf);
     const daily = cleanBars(st.inst?.bars);
-    st.bars = st.tf === "W" ? resampleWeekly(st.inst?.bars) : daily;
+    if (st.live) {
+      const b = cleanBars(bars);
+      st.bars = { t: b.t, o: b.o, h: b.h, l: b.l, c: b.c, v: b.v };
+    } else {
+      st.bars = st.tf === "W" ? resampleWeekly(st.inst?.bars) : daily;
+    }
     st.pick = daily.pick;
     st.rawFirst = daily.t.length ? daily.t[0] : null;
     st.rawLast = daily.t.length ? daily.t[daily.t.length - 1] : null;
     st.prec = precisionFor(st.inst);
     st.narrow = isNarrow();
+    chart.timeScale().applyOptions({ timeVisible: st.live, secondsVisible: false });
     candles.applyOptions({ priceFormat: priceFormat(st.prec) });
-    const data = toCandles(st.bars);
-    st.candleData = data.candles;
-    candles.setData(data.candles);
-    volume.setData(data.volume);
+    drawBars();
     loadOverlays();
     applyOverlayVisibility();
     renderLevels();
@@ -1178,9 +1248,85 @@ export function createInstrumentChart(container, opts = {}) {
     refreshAutoscale();
     resetView();
     renderLegend();
-    container.setAttribute?.("aria-label", ariaLabel(st.inst, st.tf));
+    label();
     observePane();
     scheduleMarkers(); // labels again once the new view and price scale are drawn
+  }
+
+  /**
+   * After a redraw of a live timeframe, the same bars stay in view: with the latest bar in view it stays there, the
+   * zoom unchanged (as the library scrolls for a new bar); a view back in time keeps the bar at its right edge in place.
+   */
+  function keepView(range, old, next) {
+    const oldN = old.t.length;
+    const n = next.t.length;
+    let shift = n - oldN;
+    if (range.to < oldN - 1) {
+      const i = Math.max(0, Math.min(oldN - 1, Math.round(range.to)));
+      let j = n - 1;
+      while (j > 0 && next.t[j] > old.t[i]) j -= 1;                 // the same time (or the one before it) now
+      shift = j - i;
+    }
+    chart.timeScale().setVisibleLogicalRange({ from: range.from + shift, to: range.to + shift });
+  }
+
+  /**
+   * A live timeframe drawn again from scratch (see mergeBars): a gap since the last poll (a new picture, from the
+   * latest bars), or a filled hole, a bar from the future dropped, the oldest bars trimmed, a bar the library would
+   * not take (the owner's view kept: keep = the bars the view was on).
+   */
+  function redrawLive(bars, { keep = null } = {}) {
+    const range = keep?.t.length ? chart.timeScale().getVisibleLogicalRange() : null;
+    st.bars = bars;
+    drawBars();
+    loadOverlays();
+    buildPanes();
+    fillPanes();
+    if (range && bars.t.length) keepView(range, keep, bars);
+    else resetView();
+    renderLegend();
+    label();
+  }
+
+  /** A new poll of /api/quote on a live timeframe (see mergeBars): the last candle moves, new ones are added. */
+  function update(bars) {
+    if (st.destroyed || !st.live || !st.bars) return;
+    const before = st.bars;
+    const m = mergeBars(before, bars, { max: MAX_LIVE_BARS, nowSec: nowSec() });
+    if (m.reset) {
+      redrawLive(m.bars, { keep: m.replaced ? null : before });
+      return;
+    }
+    if (!m.updates.length) return;
+    st.bars = m.bars;
+    try {
+      for (const i of m.updates) {
+        candles.update(candleAt(st.bars, i));
+        if (st.hasVolume) volume.update(volumeAt(st.bars, i));
+      }
+    } catch {
+      redrawLive(st.bars, { keep: before }); // the library refused a bar (out of order): draw everything again
+      return;
+    }
+    loadOverlays();
+    fillPanes();
+    renderLegend();
+    label();
+  }
+
+  /** A trade on a live timeframe (the Coinbase feed, at most once a second): see applyTick. */
+  function tick(price, epochSec) {
+    if (st.destroyed || !st.live || !st.bars || !st.bars.t.length) return;
+    const before = st.bars;
+    const r = applyTick(before, price, epochSec, TF_STEP[st.tf], { nowSec: nowSec() });
+    if (r.index === null) return;
+    st.bars = r.bars;
+    try {
+      candles.update(candleAt(st.bars, r.index));
+      if (r.added && st.hasVolume) volume.update(volumeAt(st.bars, r.index));
+    } catch {
+      redrawLive(st.bars, { keep: before });
+    }
   }
 
   function setOverlays(flags = {}) {
@@ -1221,5 +1367,8 @@ export function createInstrumentChart(container, opts = {}) {
     if (prevLabel === null) container.removeAttribute?.("aria-label"); else container.setAttribute?.("aria-label", prevLabel);
   }
 
-  return { chart, setData, setOverlays, setPanes, available, fit, destroy };
+  return {
+    chart, setData, update, tick, setOverlays, setPanes, available, fit, destroy,
+    resetView: () => { if (!st.destroyed) resetView(); },
+  };
 }

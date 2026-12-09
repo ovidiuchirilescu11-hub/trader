@@ -11,20 +11,27 @@
 //   positions: by id; positions added/edited here win, positions deleted here stay deleted,
 //              the server's version is kept for everything this device didn't change
 //   stars:     server stars + stars added here − stars removed here
-//   settings:  this device's if they changed here, otherwise the server's
+//   settings:  per key; a key changed here keeps this device's value, every other key takes
+//              the server's. account and currency count as one key: both come from the same
+//              device. When both sides changed cfd_ok, max_lev or cfd_ok_at to different
+//              values the safer value wins, and cfd_ok_at goes whenever the merged cfd_ok is
+//              not true.
+//              (Pending changes from before this bookkeeping: this device's settings, whole.)
 //
 // Every PUT body passes the server's validation (statecheck.js). Positions already stored
 // with invalid data stay on this device only (store.invalid()) and are never sent. A 400
 // stops retries until the next local change; store.saveError() holds the server's message.
 import * as api from "./api.js";
 import { partsRo } from "./format.js";
-import { isValidPosition, positionProblem, stateProblem, MAX_STARS } from "./statecheck.js";
+import { isValidPosition, positionProblem, settingProblem, stateProblem, MAX_STARS, SETTING_CCYS } from "./statecheck.js";
 
 const KEY = "trader.state";
 const DIRTY_KEY = "trader.state.dirty";
 const META_KEY = "trader.state.meta";
 const CURRENCIES = ["EUR", "RON", "USD"];
 const ALERT_TYPES = ["entry", "stop", "target", "move", "news", "event", "trend"];
+// Optional settings (execution tips): absent means the default, which only tips.js applies.
+const OPTIONAL_SETTINGS = ["cfd_ok", "max_lev", "acc_ccys", "first_trade", "cfd_ok_at"];
 
 /** Default document, as in the data schema. */
 export function defaultState() {
@@ -105,12 +112,41 @@ function normPosition(p, oldById) {
   return out;
 }
 
+// The optional settings in `out` (a copy of s): an absent key stays absent (never read from
+// prev); acc_ccys is first filtered to the allowed codes and deduplicated, in order; a valid
+// value is kept; an invalid one takes prev's value when that is valid, otherwise it is dropped.
+function optionalSettings(out, s, ps) {
+  for (const k of OPTIONAL_SETTINGS) {
+    let v = Object.hasOwn(s, k) ? s[k] : undefined;
+    if (v === undefined) {
+      delete out[k];
+      continue;
+    }
+    if (k === "acc_ccys" && Array.isArray(v)) v = [...new Set(v.filter((c) => SETTING_CCYS.includes(c)))];
+    if (settingProblem(k, v) === null) {
+      out[k] = v;
+      continue;
+    }
+    const old = Object.hasOwn(ps, k) ? ps[k] : undefined;
+    if (old !== undefined && settingProblem(k, old) === null) {
+      console.warn(`Stare: setarea ${k} nu e validă; rămâne ${JSON.stringify(old)}.`, s[k]);
+      out[k] = Array.isArray(old) ? [...old] : old;
+    } else {
+      console.warn(`Stare: setarea ${k} nu e validă; o scot.`, s[k]);
+      delete out[k];
+    }
+  }
+  return out;
+}
+
 /**
  * Any input -> a valid state document with only the schema's top-level keys.
- * prev (optional): the document being replaced; its values are kept for invalid numbers.
+ * prev (optional): the document being replaced; its values are kept for invalid numbers
+ * and invalid optional settings (an absent optional setting is never taken from it).
  * Guarantees: date is a string (today in Bucharest when missing), stop is a number or null,
- * an invalid t1 is dropped, stars are unique and at most 500. Positions with an invalid
- * entry/qty are kept as they are (see invalid()).
+ * an invalid t1 is dropped, stars are unique and at most 500, the optional settings
+ * (cfd_ok, max_lev, acc_ccys, first_trade, cfd_ok_at) are absent or valid. Positions with an
+ * invalid entry/qty are kept as they are (see invalid()).
  */
 export function normalize(doc, prev) {
   const def = defaultState();
@@ -128,7 +164,7 @@ export function normalize(doc, prev) {
   }
   return {
     v: 1,
-    settings: {
+    settings: optionalSettings({
       ...s,
       account: numSetting(s, "account", (x) => x > 0, finite(ps.account) ? ps.account : def.settings.account, "suma din cont"),
       currency: CURRENCIES.includes(s.currency) ? s.currency : CURRENCIES.includes(ps.currency) ? ps.currency : def.settings.currency,
@@ -141,7 +177,7 @@ export function normalize(doc, prev) {
         types: Array.isArray(a.types) ? a.types.filter((t) => typeof t === "string")
           : Array.isArray(pa.types) ? [...pa.types] : def.settings.alerts.types,
       },
-    },
+    }, s, ps),
     positions: Array.isArray(d.positions) ? d.positions.map((p) => normPosition(p, oldById)).filter(Boolean) : [],
     stars,
     updated_at: str(d.updated_at),
@@ -288,7 +324,46 @@ function pendingDiff(local, m) {
   };
 }
 
-function merge(local, remote, d) {
+// When both sides changed one of these keys to different values, the safer value wins. The same change on both sides
+// is kept as it is: a key both deleted stays deleted (no default is written that no device holds).
+const SAFER = {
+  cfd_ok: (here, there) => here === true && there === true,
+  max_lev: (here, there) => Math.min(here ?? 1, there ?? 1),
+  cfd_ok_at: (here, there) => [here, there].filter((x) => typeof x === "string").sort().at(-1), // the later day
+};
+
+const own = (o, k) => (Object.hasOwn(o, k) ? o[k] : undefined);
+
+// An amount only means something in its currency, so these two merge as one key.
+const ACCOUNT_PAIR = ["account", "currency"];
+
+// Settings, key by key against the document the pending changes started from: a key changed
+// here keeps this device's value, every other key takes the server's (undefined = deleted).
+// account and currency come from one device: this one when either changed here, otherwise the
+// server. Taken apart, one device's amount could meet the other device's currency (5500 RON
+// read as 5500 EUR), and every size and risk share would be off without a warning.
+// Keys come from stored data, so they are read as own properties only and the result is built
+// with fromEntries (an assignment to "__proto__" would change the prototype instead).
+function mergeSettings(local, remote, base) {
+  const changedHere = (k) => stable(own(local, k)) !== stable(own(base, k));
+  const pairHere = ACCOUNT_PAIR.some((k) => changedHere(k));
+  const merged = [];
+  for (const k of new Set([...Object.keys(local), ...Object.keys(remote), ...Object.keys(base)])) {
+    const [mine, theirs, was] = [own(local, k), own(remote, k), own(base, k)];
+    const here = ACCOUNT_PAIR.includes(k) ? pairHere : changedHere(k);
+    const there = stable(theirs) !== stable(was);
+    const differ = here && there && stable(mine) !== stable(theirs); // changed on both sides, not the same way
+    const v = differ && Object.hasOwn(SAFER, k) ? SAFER[k](mine, theirs) : here ? mine : theirs;
+    if (v !== undefined) merged.push([k, v]);
+  }
+  const out = Object.fromEntries(merged);
+  if (out.cfd_ok !== true) delete out.cfd_ok_at; // no cooling-off date while CFDs are off, whichever side switched them
+  return out;
+}
+
+// base: the server document the pending changes started from (meta.base_doc), or null with
+// the old bookkeeping (meta.all): then the settings are this device's if they changed here.
+function merge(local, remote, d, base) {
   const mine = new Map(local.positions.map((p) => [p.id, p]));
   const positions = [];
   const seen = new Set();
@@ -301,7 +376,9 @@ function merge(local, remote, d) {
     if (d.touched.has(p.id) && !seen.has(p.id)) positions.push(p);
   }
   const stars = [...new Set([...remote.stars, ...d.starred])].filter((s) => !d.unstarred.has(s)).slice(0, MAX_STARS);
-  return { v: 1, settings: d.settings ? local.settings : remote.settings, positions, stars, updated_at: local.updated_at };
+  const settings = !d.settings ? remote.settings
+    : base ? mergeSettings(local.settings, remote.settings, base.settings) : local.settings;
+  return { v: 1, settings, positions, stars, updated_at: local.updated_at };
 }
 
 // Positions that the server would reject stay on this device across reconciliations.
@@ -316,7 +393,7 @@ function withLocalOnly(next, prev) {
 function mergeOnto(serverDoc) {
   const before = stable(state);
   const remote = normalize(serverDoc, state);
-  state = withLocalOnly(merge(state, remote, pendingDiff(state, meta)), state);
+  state = withLocalOnly(merge(state, remote, pendingDiff(state, meta), meta.all ? null : meta.base_doc), state);
   meta = { server_at: remote.updated_at, base_at: remote.updated_at, base_doc: snapshot(remote), all: false };
   rev += 1;
   mirror();
@@ -380,13 +457,16 @@ export function saveError() {
   return saveErr;
 }
 
-// update() refuses new or changed positions the server would reject.
+// update() refuses new or changed positions the server would reject. normalize() keeps a bad vehicle as it is (dropping
+// it would turn a CFD into a real position), and sendable() would then leave the position out of every PUT: the server
+// would lose it.
 function assertPositions(doc, prev) {
   if (!Array.isArray(doc.positions)) return;
   const before = new Map(prev.positions.map((p) => [p.id, stable(p)]));
   for (const p of doc.positions) {
     if (isObj(p) && nonEmpty(p.id) && before.get(p.id) === stable(p)) continue; // untouched
-    if (!(isObj(p) && nonEmpty(p.id) && nonEmpty(p.symbol) && finite(p.entry) && finite(p.qty))) {
+    if (!(isObj(p) && nonEmpty(p.id) && nonEmpty(p.symbol) && finite(p.entry) && finite(p.qty))
+      || (p.vehicle !== undefined && p.vehicle !== "real" && p.vehicle !== "cfd")) {
       throw new Error("poziție invalidă");
     }
   }
@@ -397,8 +477,9 @@ function assertPositions(doc, prev) {
  * then save. Resolves with the new state once the save attempt is over (never rejects
  * for network reasons: failures leave the change pending on this device).
  * Throws Error("poziție invalidă") (and changes nothing) when a new or changed position
- * lacks a non-empty string id/symbol or a finite entry/qty: parse input with
- * format.parseNum and create ids with newId(). Other bad numbers keep their old value.
+ * lacks a non-empty string id/symbol or a finite entry/qty, or has a vehicle other than
+ * "real" or "cfd" (an absent vehicle means real): parse input with format.parseNum and
+ * create ids with newId(). Other bad numbers keep their old value.
  */
 export async function update(mutator) {
   const prev = state;

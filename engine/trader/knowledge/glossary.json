@@ -44,6 +44,10 @@
     "def_ro": "Piață „bull” înseamnă piață pe creștere, cu optimism. Piață „bear” înseamnă piață pe scădere, cu pesimism. Aceleași cuvinte îi descriu și pe cei care mizează pe creștere sau pe scădere."
   },
   {
+    "term": "Buy Limit / Sell Limit",
+    "def_ro": "Ordine limită în xStation: Buy Limit cumpără doar la prețul ales sau mai jos, Sell Limit vinde doar la prețul ales sau mai sus. Prețul e controlat, dar ordinul poate să nu se execute."
+  },
+  {
     "term": "Capitalizare",
     "def_ro": "Valoarea totală a unei companii pe bursă: prețul acțiunii înmulțit cu numărul de acțiuni. Companiile mari sunt de obicei mai stabile decât cele mici."
   },
@@ -168,7 +172,7 @@
     "def_ro": "Notițele tale despre fiecare tranzacție: de ce ai intrat, ce ai simțit, cum s-a terminat. Dacă îl recitești, nu mai repeți aceleași greșeli."
   },
   {
-    "term": "Levier",
+    "term": "Levier (leverage)",
     "def_ro": "Un împrumut de la broker care îți mărește expunerea: cu levier 1:5, 100 de lei mișcă o poziție de 500 de lei. Mărește și câștigurile, și pierderile. Nu e recomandat la început."
   },
   {
@@ -220,6 +224,10 @@
     "def_ro": "Regulile stabilite înainte de intrare: de ce intri, unde pui stop-ul, unde sunt țintele și cât riști. Fără plan, emoțiile iau deciziile."
   },
   {
+    "term": "Pre-deschidere",
+    "def_ro": "Intervalul scurt dinaintea deschiderii bursei, în care se pot pune ordine; prețurile de atunci pot fi înșelătoare."
+  },
+  {
     "term": "Pre-market",
     "def_ro": "Tranzacționarea de dinainte de deschiderea bursei americane, care se deschide de obicei la 16:30, ora României. Volumul e mic, iar prețurile pot fi înșelătoare."
   },
@@ -268,6 +276,10 @@
     "def_ro": "Un stil foarte rapid: multe tranzacții pe zi, ținute câteva secunde sau minute, pentru câștiguri mici. Costurile și stresul sunt mari; nu e potrivit pentru începători."
   },
   {
+    "term": "Sell Stop",
+    "def_ro": "Ordin în xStation care vinde automat când prețul coboară la nivelul ales. La acțiunile reale ține locul stop-loss-ului; la un salt de preț se execută mai jos."
+  },
+  {
     "term": "Semnal fals",
     "def_ro": "Un semnal care pare bun, dar nu e urmat de mișcarea așteptată. Toți indicatorii dau și semnale false; de aceea contează statistica și stop-ul."
   },
@@ -293,7 +305,7 @@
   },
   {
     "term": "Stop-loss",
-    "def_ro": "Ordin care închide automat poziția dacă prețul ajunge la un nivel ales, ca să limiteze pierderea. Pune-l chiar când intri și nu-l muta mai jos."
+    "def_ro": "Ordin care închide automat poziția dacă prețul ajunge la un nivel ales, ca să limiteze pierderea. La acțiunile reale, XTB îl cere ca ordin Sell Stop separat, pus imediat după cumpărare; nu-l muta mai jos."
   },
   {
     "term": "Suport",
@@ -309,7 +321,7 @@
   },
   {
     "term": "Swap/overnight",
-    "def_ro": "Costul zilnic (rar, un câștig) pentru ținerea peste noapte a unei poziții cu levier, de exemplu pe CFD-uri. La acțiunile și ETF-urile reale, cumpărate fără levier, nu există swap."
+    "def_ro": "Costul zilnic (rar, un câștig) pentru ținerea peste noapte a unui CFD, pe toată valoarea poziției, chiar și fără levier. La acțiunile și ETF-urile reale nu există swap."
   },
   {
     "term": "Swing trading",
@@ -325,7 +337,7 @@
   },
   {
     "term": "Trailing stop",
-    "def_ro": "Un stop-loss care urcă odată cu prețul, păstrând o distanță, dar nu coboară niciodată. Protejează câștigul acumulat."
+    "def_ro": "Un stop-loss care urcă odată cu prețul, păstrând o distanță, dar nu coboară niciodată. Protejează câștigul acumulat. La XTB nu există pe acțiuni și ETF-uri (nici pe CFD-urile lor)."
   },
   {
     "term": "Trend",
@@ -346,5 +358,9 @@
   {
     "term": "Win rate (rata de câștig)",
     "def_ro": "Procentul tranzacțiilor încheiate pe plus. Singur nu spune tot: contează și cât câștigi față de cât pierzi (vezi expectanța)."
+  },
+  {
+    "term": "xStation",
+    "def_ro": "Platforma de tranzacționare a XTB, pe web și pe telefon. Acolo pui ordinele: aplicația TRADER nu trimite ordine."
   }
 ]

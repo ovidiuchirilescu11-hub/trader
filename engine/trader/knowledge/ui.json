@@ -41,7 +41,7 @@
     "Uită-te la ideile de cumpărare din „Top”. Deschide instrumentul și citește motivele, statistica și planul.",
     "Înainte să cumperi, verifică riscurile: rezultate financiare în curând, evenimente economice, știri negative.",
     "Folosește calculatorul de poziție, ca să nu riști mai mult decât procentul ales din cont pe o tranzacție.",
-    "În XTB, pune stop-loss-ul chiar în momentul în care cumperi, la nivelul din plan.",
+    "În XTB, imediat după ce cumpărarea s-a executat, pune un Sell Stop pe toată cantitatea, la stop-ul din plan.",
     "Adaugă poziția în aplicație, ca să primești sfaturi și alerte pentru ea.",
     "O dată pe săptămână, uită-te la „Scor” și citește o lecție din „Învață”."
   ],

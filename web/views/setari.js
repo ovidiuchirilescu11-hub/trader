@@ -131,7 +131,7 @@ function accountCard(ctx) {
     h("div", { class: "field" },
       h("label", { for: "st-acc" }, "Mărimea contului"),
       h("div", { class: "input-group" }, acc, suffix),
-      h("p", { class: "help", id: "st-acc-help" }, "Suma din contul XTB folosită pentru tranzacții."),
+      h("p", { class: "help", id: "st-acc-help" }, "Valoarea totală a contului tău XTB: banii plus acțiunile și ETF-urile reale, la prețul de acum."),
       err),
     h("div", { class: "field" },
       h("span", { class: "label", id: "st-cur-l" }, "Moneda contului"),

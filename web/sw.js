@@ -12,7 +12,8 @@
 // (the request still runs in the background; its first answer ends the spell). So a dead
 // connection costs one 8 s wait, not one per request, and a network that is back wins at once.
 // Everything else goes straight to the network and is never stored: /api/state, /api/login,
-// /api/logout, /api/scan, /api/intra, the login page, non-GET requests, other origins.
+// /api/logout, /api/scan, /api/intra, the live prices (/api/quote, /api/quotes: a saved copy would
+// show an old price as live), the login page, non-GET requests, other origins.
 // Only plain 200 answers are stored: a 302 to the login page, a 401, a redirected answer or an
 // error page never ends up in the cache. When the server says the session is over (401 for data,
 // or "/" redirected to the login page) every saved copy is deleted: the second line of defence
@@ -38,7 +39,9 @@ const SHELL = [
   "/lib/format.js",
   "/lib/icons.js",
   "/lib/kb.js",
+  "/lib/live.js",
   "/lib/patterns-svg.js",
+  "/lib/planstatus.js",
   "/lib/positions.js",
   "/lib/purge.js",
   "/lib/router.js",
@@ -46,6 +49,7 @@ const SHELL = [
   "/lib/sizing.js",
   "/lib/statecheck.js",
   "/lib/store.js",
+  "/lib/tips.js",
   "/lib/ui.js",
   "/views/azi.js",
   "/views/cauta.js",
@@ -74,7 +78,10 @@ const WARM = ["/data/latest.json"];
 const SHELL_PREFIXES = ["/lib/", "/views/", "/icons/", "/vendor/"];
 const DATA_PATHS = ["/data/latest.json", "/api/live"];
 const DATA_PREFIXES = ["/data/inst/", "/data/kb/"];
-const NEVER = ["/api/state", "/api/login", "/api/logout", "/api/scan", "/api/intra", "/login.html", "/login", "/sw.js"];
+const NEVER = [
+  "/api/state", "/api/login", "/api/logout", "/api/scan", "/api/intra", "/api/quote", "/api/quotes",
+  "/login.html", "/login", "/sw.js",
+];
 
 const OFFLINE_HEADER = "X-Trader-Offline";
 const NET_TIMEOUT_MS = 8000;            // network first: past this, answer with a saved copy if any

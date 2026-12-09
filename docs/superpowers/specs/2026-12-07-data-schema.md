@@ -19,9 +19,10 @@ Codes used in compact lists:
   "markets": [{"s": "^GSPC", "n": "S&P 500", "l": 7297.1, "ch": -0.42, "tr": 1, "sp": [7210.2, "… 30 closes"]}],
   "top": [{
     "s": "NVDA", "n": "Nvidia", "c": "stock_us", "cur": "USD", "v": "B", "sc": 82, "cf": "R",
-    "l": 138.4, "ch": 2.1, "rr": 2.2, "hl": "Engulfing pe suport · trend în sus · câștig/risc 1:2,2",
+    "l": 138.4, "ch": 2.1, "rr": 2.2, "hl": "Engulfing pe suport · trend în sus · risc/câștig 1:2,2",
     "plan": {"e": 138.4, "ea": null, "s": 129.9, "t1": 156.8, "t2": 165.0},
-    "flags": ["earnings"]
+    "flags": ["earnings"],
+    "ap": 2.93, "ed": "2026-12-13", "ek": true
   }],
   "instruments": [{
     "s": "NVDA", "n": "Nvidia", "c": "stock_us", "x": "US", "cur": "USD", "l": 138.4, "ch": 2.1,
@@ -32,9 +33,12 @@ Codes used in compact lists:
 }
 ```
 
+- `ap`: ATR as % of the close (2 decimals). `ed`/`ek`: the next earnings date (exchange-local ISO) or null, and whether the lookup covered 28 days (`ed` null + `ek` true = none within 28 days; `ek` false = unknown). From the execution-tips plan.
+
 - `fx`: units of each currency per 1 EUR. Prices of `.L` instruments are in pence (`cur: "GBp"`): divide by 100 for GBP.
-- `top`: at most `TOP_N` (50) rows, already ranked (rank_value desc), only tradable + liquid + verdict B.
-- `instruments`: every instrument in the universe, including FĂRĂ ANALIZĂ ones (`sc` = null, `cf` = "").
+- `top`: at most `TOP_N` (50) rows, only tradable + liquid + verdict B, already ranked: by rank_value desc, with at most 4 of the first 10 from one class (spec §8). The picks that rule holds back follow the first 10, in rank_value order with the other rows after them, so the list as a whole is not in rank_value order.
+- `instruments`: every instrument in the universe, including FĂRĂ ANALIZĂ ones (`sc` = null, `cf` = ""). An instrument without a file in `inst/` has the reason in `errors` (a deep run deletes the file of an instrument it could not write anew, so a page never shows an older day's advice).
+- `lq`: false only when the median traded value of the last 20 days, in EUR, is under the class's floor. An instrument without that value (no data, too few bars) or without a EUR rate is not judged: true. The instrument file's `liquid` is the same value.
 - `d`: date of the last daily bar (exchange-local), used for staleness.
 
 ## `web/data/inst/<slug>.json`
@@ -46,7 +50,7 @@ Codes used in compact lists:
   "schema": 1, "generated_at": "…",
   "symbol": "NVDA", "name": "Nvidia", "class": "stock_us", "currency": "USD", "exchange": "US",
   "tradable": true, "liquid": true,
-  "last": 138.4, "chg_pct": 2.1, "atr": 4.2,
+  "last": 138.4, "chg_pct": 2.1, "atr": 4.2, "earnings_date": "2026-12-13", "earnings_checked": true,
   "bars": {"t": [], "o": [], "h": [], "l": [], "c": [], "v": []},
   "overlays": {"ema20": [], "ema50": [], "ema200": [], "bb_up": [], "bb_lo": [], "st": [], "st_dir": [], "ich_a": [], "ich_b": []},
   "panes": {"rsi": [], "macd": [], "macd_signal": [], "macd_hist": []},
@@ -74,7 +78,7 @@ Codes used in compact lists:
     "sell_note_ro": null,
     "risk_flags": [{"code": "earnings", "text_ro": "Rezultate financiare în 5 zile: prețul poate sări"}],
     "rank_value": 0.15,
-    "headline_ro": "Engulfing de cumpărare · trend în sus · câștig/risc 1:2,2"
+    "headline_ro": "Engulfing de cumpărare · trend în sus · risc/câștig 1:2,2"
   },
   "signals": [{"id": "cdl_engulfing_bull", "family": "candles", "dir": 1, "label_ro": "Engulfing de cumpărare",
                "active": true, "last_seen": 1767225600, "sentence": "…", "stats": {"n": 38, "…": "same keys as above"}}]
@@ -89,7 +93,11 @@ Codes used in compact lists:
 
 ## `web/data/kb/*.json`
 
-Copies of `engine/trader/knowledge/*.json`, made by the deep job.
+Written by the deep job: copies of `engine/trader/knowledge/*.json`, the signal registry and the measured class rates.
+
+- `execution.json`: XTB facts (dated) and the Romanian execution tips, lessons and leverage texts (tips plan E1).
+- `registry.json`: `[{"id": "cdl_hammer", "family": "candles", "direction": 1, "label_ro": "Ciocan"}]`, every signal of the registry in its order, the candle patterns in the candle module's order. It lists the neutral candle patterns too (`direction` 0, such as `cdl_doji`): they are not signals, but Învață shows them.
+- `stats.json`: `{"cdl_hammer": {"stock_us": {"n": 412, "n_thin": 160, "win": 0.56, "base": 0.53, "edge": 0.03, "label": "slab"}}}`, what each signal did per asset class over the next 10 days (PRIMARY_H), from the day's class pools. `win` is the pooled win rate as observed, not shrunk (a win is a move the signal's way: a rise, or a fall for a bearish signal); `base` is `exp_wins / n`, how often the same instruments moved that way after any day; `edge` = `win − base`; `label` (`credibil`, `slab`, `zgomot`) has validation's thresholds, read on `n_thin`, the edge and the t of the pooled returns against the class's baseline. A class where the signal never fired is left out. Not the same as an instrument file's `stats`, whose `win` is shrunk and whose `base` is that instrument's own rate.
 
 ## Live data (M3) — `GET /api/live`
 
@@ -101,6 +109,35 @@ Returns the `live:bundle` KV value; locally it is `var/live.json`. Shape (M3 fil
 
 The web app must treat a missing or empty live bundle as "not available yet".
 
+## Live prices (M3 T10a) — `GET /api/quote`, `GET /api/quotes`
+
+Both come from Yahoo's chart API (`query1.finance.yahoo.com/v8/finance/chart/SYM`), fetched server-side: by the Cloudflare Functions `functions/api/quote.js` and `quotes.js` (code in `functions-lib/quote.js`), and on the laptop by `engine/trader/serve.py`. `engine/tests/fixtures/yahoo_chart_cases.json` holds both to the same answers.
+
+- Both sit behind the auth middleware: 401 without a session.
+- Answers are kept 60 s on the server. The browser never stores them (`Cache-Control: no-store`), and neither does the service worker (`NEVER` in `web/sw.js`).
+- A symbol must match `^?[A-Z0-9][A-Z0-9.=-]{0,19}` (the universe's spellings). Anything else is 400 `{"error": "Simbol invalid."}`.
+
+`GET /api/quote?s=SYM&i=INTERVAL` gives one symbol's bars, at most the 400 most recent. Each interval asks Yahoo for its own range: `1m` → `1d`, `5m` → `5d`, `15m` → `1mo`, `1d` → `1y`, `1wk` → `5y`. Another interval is 400 `{"error": "Interval invalid: alege 1m, 5m, 15m, 1d sau 1wk."}`.
+
+```json
+{"t": [1796741940], "o": [130.38], "h": [130.81], "l": [130.15], "c": [130.7696], "v": [1032952],
+ "last": 131, "last_t": 1796742130, "ch_pct": 0.1, "delayed_min": 0, "src": "yahoo"}
+```
+
+- `t`: the start of each bar, in epoch seconds. Intraday bars start on multiples of the step in UTC; `1d` bars at midnight UTC of the exchange date; `1wk` bars on that date's Monday.
+- Prices keep 7 significant digits. Volumes are whole.
+- `last` / `last_t`: the last price and when it traded (epoch s). The app labels a price whose `last_t` is older than `delayed_min` + 5 minutes as „ultimul preț: <zi, oră>” (a closed market), never „live”.
+- `ch_pct`: the day change in percent, with 2 decimals, or null.
+- `delayed_min`: how late Yahoo shows that exchange. It is 0 for US exchanges, crypto and currencies; 10–20 for futures and most of Europe and Asia; 15 when unknown.
+
+`GET /api/quotes?s=A,B,C` serves the live status lines. It takes at most 20 symbols and asks for each only once; more is 400 `{"error": "Cel mult 20 de simboluri odată."}`. The keys follow the order asked, and a symbol that could not be priced is left out:
+
+```json
+{"GC=F": {"last": 3808.7, "t": 1796741547, "ch_pct": 0.63, "delayed_min": 10}}
+```
+
+A failure is 503 `{"error": "Prețul live nu e disponibil acum. Încearcă din nou peste un minut."}`. That covers Yahoo down or slower than 10 s, an answer that is not a chart, or no symbol priced at all. Yahoo's own text is never passed on.
+
 ## Owner state — `GET/PUT /api/state`
 
 PUT sends the header `X-Base-Updated-At: <updated_at last seen>`.
@@ -109,10 +146,10 @@ PUT sends the header `X-Base-Updated-At: <updated_at last seen>`.
   - positions by id, local wins;
   - local deletions kept;
   - stars as a union minus local un-stars;
-  - settings local.
+  - settings: per key (account and currency together); local wins only for keys changed here; for cfd_ok/max_lev/cfd_ok_at the safer value wins when both changed.
 - A request without the header is accepted.
 
-Validation: v === 1; settings object; positions objects with string id/symbol, finite entry/qty, stop finite|null, optional t1 finite|null (the remaining first target; null after the partial profit is taken), date string; stars ≤ 500 strings; no unknown keys.
+Validation: v === 1; settings object (the optional keys below are checked when present; other settings keys are kept as they are); positions objects with string id/symbol, finite entry/qty, stop finite|null, optional t1 finite|null (the remaining first target; null after the partial profit is taken), optional vehicle "real"|"cfd", date string; stars ≤ 500 strings; no unknown keys.
 
 ```json
 {"v": 1, "settings": {"account": 1000, "currency": "EUR", "risk_pct": 1.0,
@@ -122,3 +159,20 @@ Validation: v === 1; settings object; positions objects with string id/symbol, f
 ```
 
 PUT replaces the whole document (max 100 KB). The server validates the types and rejects unknown top-level keys.
+
+settings.account is the total value of the XTB account: cash plus real positions at their current value.
+
+### Optional owner settings (execution tips)
+
+Every key below is optional: absent = default. Only the web app applies the defaults (`tips.execSettings()`); they are never written into the default document above, and the client's `normalize()` never inserts a missing key. The cloud Functions, the local server and the client check these keys with the same rules (`engine/tests/fixtures/owner_state_cases.json`).
+
+| Key | Type / allowed | Default (absent) | Meaning |
+|---|---|---|---|
+| `settings.cfd_ok` | boolean | false | the owner accepts that a CFD may be shown as a variant |
+| `settings.max_lev` | number 1, 1.5 or 2 (not a boolean) | 1 | cap on total exposure (all positions ÷ account); 1 while cfd_ok is not true |
+| `settings.acc_ccys` | list of 1–8 distinct codes from EUR USD RON GBP CHF PLN SEK NOK | ["EUR", "USD"] | the XTB (sub)accounts held |
+| `settings.first_trade` | date `YYYY-MM-DD` (a real calendar day) | none | the earliest date of any position saved in the app |
+| `settings.cfd_ok_at` | date `YYYY-MM-DD` (a real calendar day) | none | when CFDs were last switched on (the 7-day cooling-off) |
+| `positions[].vehicle` | "real" or "cfd" | real | "cfd" for a CFD position (crypto is a CFD by class anyway) |
+
+Merge, when both sides changed a key since the document the pending changes started from: cfd_ok is true only if both are true; max_lev takes the lower value; cfd_ok_at takes the later date. After the per-key pass, cfd_ok_at is deleted whenever the merged cfd_ok is not true. account and currency count as one key, because an amount only means something in its currency: when either changed on this device, both keep this device's values; otherwise both take the server's. Pending changes kept from before the merge bookkeeping existed still take this device's settings as a whole.

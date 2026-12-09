@@ -1,0 +1,26 @@
+{
+  "settings_valid": [
+    {}, {"cfd_ok": false},
+    {"cfd_ok": true, "max_lev": 1.5, "acc_ccys": ["EUR", "USD"], "first_trade": "2026-08-01", "cfd_ok_at": "2026-11-20"},
+    {"max_lev": 1}, {"max_lev": 1.0}, {"max_lev": 1.5}, {"max_lev": 2},
+    {"acc_ccys": ["RON"]}, {"acc_ccys": ["EUR", "USD", "RON", "GBP", "CHF", "PLN", "SEK", "NOK"]},
+    {"anything": [1, 2], "cfd_ok": true}
+  ],
+  "settings_invalid": [
+    {"settings": {"cfd_ok": "true"}, "key": "cfd_ok"}, {"settings": {"cfd_ok": 1}, "key": "cfd_ok"},
+    {"settings": {"cfd_ok": null}, "key": "cfd_ok"},
+    {"settings": {"max_lev": 0}, "key": "max_lev"}, {"settings": {"max_lev": 1.25}, "key": "max_lev"},
+    {"settings": {"max_lev": 3}, "key": "max_lev"}, {"settings": {"max_lev": 5}, "key": "max_lev"},
+    {"settings": {"max_lev": "2"}, "key": "max_lev"}, {"settings": {"max_lev": true}, "key": "max_lev"},
+    {"settings": {"max_lev": null}, "key": "max_lev"},
+    {"settings": {"acc_ccys": []}, "key": "acc_ccys"}, {"settings": {"acc_ccys": ["EUR", "EUR"]}, "key": "acc_ccys"},
+    {"settings": {"acc_ccys": ["eur"]}, "key": "acc_ccys"}, {"settings": {"acc_ccys": ["BTC"]}, "key": "acc_ccys"},
+    {"settings": {"acc_ccys": "EUR"}, "key": "acc_ccys"}, {"settings": {"acc_ccys": [1]}, "key": "acc_ccys"},
+    {"settings": {"acc_ccys": ["EUR", "USD", "RON", "GBP", "CHF", "PLN", "SEK", "NOK", "EUR"]}, "key": "acc_ccys"},
+    {"settings": {"first_trade": "2026-13-01"}, "key": "first_trade"}, {"settings": {"first_trade": "08/01/2026"}, "key": "first_trade"},
+    {"settings": {"first_trade": 20260801}, "key": "first_trade"},
+    {"settings": {"cfd_ok_at": ""}, "key": "cfd_ok_at"}, {"settings": {"cfd_ok_at": null}, "key": "cfd_ok_at"}
+  ],
+  "vehicle_valid": ["real", "cfd"],
+  "vehicle_invalid": ["CFD", "", null, 1, true]
+}

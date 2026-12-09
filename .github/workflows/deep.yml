@@ -35,7 +35,10 @@ jobs:
           cache: pip
           cache-dependency-path: engine/pyproject.toml
       - run: pip install -e engine
-      - uses: actions/cache@v4
+      # The price cache (5-year daily histories, yfinance's time zones) is restored and saved in two steps:
+      # actions/cache saves only after a successful job, and the scan exits non-zero when more than a fifth of the
+      # universe failed (Yahoo throttling a cold cache). What it downloaded must still reach the next run.
+      - uses: actions/cache/restore@v4
         with:
           path: |
             var/cache/daily
@@ -43,6 +46,14 @@ jobs:
           key: daily-${{ github.run_id }}
           restore-keys: daily-
       - run: python -m trader.jobs deep --universe full --out web/data
+      # Saved after a failed scan too; the steps below keep the default success(), so a failed scan is not deployed.
+      - uses: actions/cache/save@v4
+        if: ${{ !cancelled() }}
+        with:
+          path: |
+            var/cache/daily
+            var/cache/yf
+          key: daily-${{ github.run_id }}
       - name: Publish the guide PDF when present
         run: if [ -f docs/ghid.pdf ]; then cp docs/ghid.pdf web/ghid.pdf; fi
       # /data must never go out while the project is "fail open" (then a used-up Functions quota serves files

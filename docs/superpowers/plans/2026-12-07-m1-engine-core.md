@@ -1358,12 +1358,44 @@ Run: `TRADER_LIVE=1 .venv/Scripts/python.exe -m pytest engine/tests/test_prices_
   - A `trend` Series passed in must share df's index.
   - Task 10's `build_frame` passes `atr=frame["atr14"]` to `fvg`/`open_fvgs`, and passes the frame's `trend` column to `order_blocks`/`ob_retest`.
   - Task 13's weekly trend calls `trend_state(..., warmup=60)`, matching its own 60-weekly-bar threshold. With the default of 200, any frame shorter than ~4 years would always read 0.
+- **Signal registry (from the Task 10 reviews).** These replace the Task 10 rows and notes they name. The module docstring of `signals.py` states the same rules.
+  - fib_bounce / fib_reject fire on the bar that turns at a level that held, not on the bar that falls (rises) onto it, and not on a bar that comes back over a level the price had lost.
+    - cond[t]: fib_dir == +1 and, for some level in {38.2, 50, 61.8}, `low ≤ level + 0.25·atr`, `close > level` and `max(close[t−5..t−1]) > level` (the level held: one of the 5 closes before was above it), with the close in the upper half of a real range: `close − low ≥ 0.5·(high − low)` and `high > low`.
+    - fib_bounce[t] = cond[t] and cond was False on bars t−5..t−1, so a price that hovers on a level fires once. Effective warm-up: atr14's + 5.
+    - fib_reject mirrors it in a down leg (fib_dir == −1): `high ≥ level − 0.25·atr`, `close < level`, `min(close[t−5..t−1]) < level`, `high − close ≥ 0.5·(high − low)` and `high > low`.
+    - Neither reads the open, so the body gate does not apply and forex keeps them.
+    - This replaces the round-1 first-touch rule (`low[t−1] > level + 0.25·atr[t−1]`). That rule picked the bar that fell into the touch band, not the bounce after it. On 37 Yahoo series, 69 % of its fib_bounce bars were red and 13 % were 20-day Donchian breakdowns. Under the turn rule, 2 % fall on an opposite Donchian bar, and the levels family's same-bar contradictions drop from 387 to 35.
+    - The held condition (final review): a bar that comes back over a level after 5 closes at or under it reclaims the level; it does not turn at it (fib_reject: back under a level after 5 closes at or over it). On 70 Yahoo series it takes the fib firings from 3,212 to 2,923, and the share that came after 3+ closes beyond the level from 36 % to 12 %. On the 37 series above, 2 % still fall on an opposite Donchian bar, and the same-bar contradictions are 46 (35 without it).
+  - The Fibonacci leg at bar t is the one between the last two zigzag points known by t. A leg whose first point was confirmed during the ATR warm-up is not used.
+  - high52_break / low52_break = `xup(close, h52)` / `xdn(close, l52)`.
+    - h52 / l52 are the highest high / lowest low of the 365 calendar days before the bar, the bar excluded (as `prior_levels`), and NaN until the frame holds a full year.
+    - They fire on the first close beyond the year's range, like donchian_up, not on every close of a run of records. Effective warm-up: 253 bars.
+  - Zones are rebuilt for every bar t from the pivots known by t−1 and at most 250 bars old, with the close and ATR of bar t−1.
+    - Pivots chain into a zone while each lies within 0.5·atr of the one before and the zone stays within 1·atr. A zone is padded to at least 0.25·atr.
+    - A zone needs at least 2 pivots (two touches): a lone pivot is skipped.
+    - The support is the nearest such zone of pivot lows going down from close[t−1]. Its first zone starts at the highest pivot low below close[t−1] and takes in the pivot lows above the close that chain to it, so a zone may hold close[t−1]. The resistance mirrors it with pivot highs.
+  - cdl_bull_at_support: a bullish cdl at t and `sup_lo − 0.5·atr ≤ low[t] ≤ sup_hi + 0.5·atr`; a candle far below the zone is not at it. cdl_bear_at_resistance mirrors it with the high.
+  - Figure labels: `FIGURE_NAMES_RO[kind] + " confirmat"`, followed by `" în sus"` / `" în jos"` when the kind has both an _up and a _down column (tri_asc, tri_desc, tri_sym, rect). For example, fig_tri_sym_up = "Triunghi simetric confirmat în sus" and fig_rect_down = "Dreptunghi (consolidare) confirmat în jos". One-way figures keep `" confirmat"` (fig_double_bottom_up = "Dublu fund confirmat"). Every label is unique, and consumers read `label_ro` from REGISTRY or registry.json.
+  - Data-quality gates in `evaluate`, judged from rows ≤ t only:
+    - **Body.** A bar has no body when |close − open| ≤ 0.05·(high − low). On a session market it also has none when open == close[t−1]: the source copied the previous close into the open (Yahoo's ^FTSE in 2021–2025). Where at least 10 of the last 20 bars (the bar included) have no body, every signal read from the candle's body is False: the candles family, support_bounce, resistance_reject, vol_surge_up and vol_surge_dn. Yahoo's daily forex bars open at the close or a fraction of a pip from it, so their candle signals are off almost everywhere.
+    - **Continuous markets.** The signature is `evaluate(frame, continuous=False)`. Task 13 passes `continuous=inst.cls in ("crypto", "forex")`: markets that trade around the clock do open at the previous close, so only the 5 % test counts there.
+    - **Range.** fvg_up / fvg_dn are False where one of bars t−2..t is flat (high == low: a settlement-only futures bar), and where at least 10 of the last 20 bars are flat.
+    - **Volume.** A bar trades thin when it has no volume or less than 5 % of the median volume of the 60 bars before it (once 20 of them are known). The volume family and div_obv_* are False where at least 3 of the last 21 bars traded thin (Yahoo's continuous futures carry the expiring contract's volume before a roll). They count their warm-up from where volume really starts. That is the first bar that did not trade thin in the first full 21-bar window holding at most 2 thin bars, and they never fire before that window's last bar: `start = max(warm-up + first, opened)`. A stray early print does not start the warm-up (^FCHI reports volume on alternate days in its first weeks). A frame without volume gives all False.
+    - **OBV divergences.** `build_frame` drops an OBV divergence whose first pivot traded thin, or where more than 2 bars from its first pivot to its second (both included) traded thin.
+  - **Consultant (Task 12).** {high52_break, donchian_up, bos_up} count as one vote per bar, and so do {low52_break, donchian_dn, bos_dn}. Keep the member with the largest |contribution| among those that vote (a positive edge), as for figures, and drop the others.
+    - The dropped members add nothing to the total and do not make their family count in the confidence rule, so the group counts as one family. Otherwise a single 20-day breakout votes in three families (volatility, levels, structure) and can reach "ridicată" on its own.
+    - A tie goes to the member that comes first in the registry (donchian_up / donchian_dn, then high52_break / low52_break, then bos_up / bos_dn), whatever the order of the votes. The members sit in different families, so the one kept moves the family caps and the confidence.
+    - Measured overlap: on 46 Yahoo series, 92 % of the 52-week highs and 83 % of the lows fire on the same bar as the 20-day Donchian breakout. On 37 series, 74 % of the bos_up bars are donchian_up bars and 68 % of the bos_dn bars are donchian_dn bars.
+    - The members sit in different families, so the family cap does not merge them. All stay in the registry.
 - **Weekly resample.** Use `W-SUN` (Monday–Sunday weeks) everywhere: the same as W-FRI for stocks, and correct for crypto.
 - **JSON output.** NaN/inf must become `null`; browsers reject `NaN`. Write every file with `trader.fsutil.write_json_atomic`.
 - **Console encoding.** `jobs.main()` calls `sys.stdout.reconfigure(encoding="utf-8", errors="replace")`, and does the same for stderr, before printing anything. Romanian error strings would otherwise crash `print()` on a redirected Windows console (cp1252). Every workflow sets `PYTHONUTF8=1`.
 - **Knowledge-base exports (Task 13, for the Învață section).** The deep job copies `knowledge/*.json` to `web/data/kb/` and also writes:
   - `web/data/kb/registry.json`, which is `[{id, family, direction, label_ro}]` from the signal registry. Candle directions come from the candles module. The web app then stops carrying its own copies of the titles and directions.
   - `web/data/kb/stats.json`, which is `{signal_id: {class: {n, n_thin, win, base, edge, label}}}` from the class pools at PRIMARY_H. Învață shows each pattern's measured win rate per asset class from it. For example: "Pe acțiunile din SUA, după Ciocan prețul a urcat în 56% din cazuri în 10 zile, față de 53% în mod obișnuit".
+- **Task 12 contract.** `Context` gains `asset_class` (`Instrument.cls`; prices in texts use its precision via `trader.fmt`). `contributions()` takes keyword-only `n_bars` = the length of the closed daily series (`Pass1.last` carries it), and `registry` = `signals.BY_ID`.
+  - From the Task 12 review: `entry_alt` is offered only when the stop is also under the support's low (a stop held at close − 3 ATR can sit inside or over a distant support). A buy whose stop would be at or under zero becomes AȘTEAPTĂ without a plan; the `volatil` flag, always raised then, explains it. The VINDE note names a stop only when close − ATR > 0; otherwise it reads "Dacă o ai: ieși. Nu o cumpăra acum."
+- **Only positive edges vote (from the Task 12 review, round 2).** Only signals with a positive measured edge vote; a negative edge is no evidence to trade against the signal for a beginner app. A contribution whose `stats.edge` is ≤ 0, NaN or missing casts no vote: it is left out of the total, the family caps, the confidence, `reasons_for`/`reasons_against` and the headline.
 
 ### Task 10: Signal registry
 
@@ -1386,7 +1418,7 @@ def build_frame(df: pd.DataFrame, k: int = 5) -> tuple[pd.DataFrame, list[Pivot]
     """compute_all + candles.detect_all + structure (trend_state as column `trend`, bos/choch, fvg, ob_retest)
     + figure_signals + divergences + level-event columns. Return (frame, pivots)."""
 
-def evaluate(frame: pd.DataFrame) -> pd.DataFrame
+def evaluate(frame: pd.DataFrame, continuous: bool = False) -> pd.DataFrame
     """bool DataFrame, one column per REGISTRY id."""
 
 REGISTRY: list[Signal]
@@ -1476,9 +1508,9 @@ Signals (id, family, direction, label_ro):
   | vol_surge_up | +1 | rvol20 ≥ 2 & close > open & (close−open) ≥ 0.5·atr14 | "Volum de peste 2× media pe o lumânare mare verde" |
   | vol_surge_dn | −1 | rvol20 ≥ 2 & close < open & (open−close) ≥ 0.5·atr14 | "Volum de peste 2× media pe o lumânare mare roșie" |
 
-  Skip the volume family entirely for forex/index frames whose volume is all zero (columns False).
+  The volume family and the OBV divergences count their warm-up from where volume really starts (see the Task 10 amendments), so they are all False on a frame without volume (forex, some indices). Thin volume switches them off too.
 - **Candles:** `cdl_<id>` for every PATTERNS entry with direction ≠ 0, labelled with `name_ro`. Context-enriched variants:
-  - `cdl_bull_at_support` (+1, "Formațiune de cumpărare pe suport"): any bullish cdl at t & low[t] ≤ the nearest known support zone high + 0.5·atr.
+  - `cdl_bull_at_support` (+1, "Formațiune de cumpărare pe suport"): any bullish cdl at t & support zone low − 0.5·atr ≤ low[t] ≤ support zone high + 0.5·atr.
   - `cdl_bear_at_resistance` (−1, "Formațiune de vânzare la rezistență"): the mirror.
 - **Levels** (zones from pivots known by t−1, computed incrementally every bar with the cheap version below):
 
@@ -1488,12 +1520,12 @@ Signals (id, family, direction, label_ro):
   | resistance_reject | −1 | the mirror | "Respingere de la rezistență" |
   | breakout_res | +1 | close > R.high & close.shift(1) ≤ R.high | "Ieșire peste rezistență" |
   | breakdown_sup | −1 | the mirror | "Ruptură sub suport" |
-  | fib_bounce | +1 | up-leg fib exists & low ≤ level+0.25·atr & close > level for level in {38.2, 50, 61.8} | "Revenire de pe un nivel Fibonacci" |
-  | fib_reject | −1 | the mirror for down legs | "Respingere de la un nivel Fibonacci" |
-  | high52_break | +1 | close > max(high over the previous 252 bars) | "Nou maxim de 52 de săptămâni" |
-  | low52_break | −1 | close < min(low over the previous 252 bars) | "Nou minim de 52 de săptămâni" |
+  | fib_bounce | +1 | up-leg fib exists & low ≤ level+0.25·atr & close > level & max(close[t−5..t−1]) > level for a level in {38.2, 50, 61.8} & close−low ≥ 0.5·(high−low) & high > low, and no such bar among the 5 before (see the Task 10 amendments) | "Revenire de pe un nivel Fibonacci" |
+  | fib_reject | −1 | the mirror for down legs: high ≥ level−0.25·atr & close < level & min(close[t−5..t−1]) < level for a level in {38.2, 50, 61.8} & high−close ≥ 0.5·(high−low) & high > low, and no such bar among the 5 before | "Respingere de la un nivel Fibonacci" |
+  | high52_break | +1 | xup(close, h52), h52 = max(high) over the 365 calendar days before the bar | "Nou maxim de 52 de săptămâni" |
+  | low52_break | −1 | xdn(close, l52), l52 = min(low) over the 365 calendar days before the bar | "Nou minim de 52 de săptămâni" |
 
-  Incremental zones are cheap: maintain the list of known pivot prices. At each bar, nearest support = the highest known pivot low (within 250 bars) below close[t−1], with tolerance 0.5·atr, and resistance likewise from pivot highs. `levels.sr_zones` is used only for the final display.
+  Incremental zones are cheap: maintain the list of known pivot prices. At each bar, the support is the nearest zone of at least two known pivot lows (within 250 bars) going down from close[t−1], with tolerance 0.5·atr, and the resistance likewise from pivot highs. A zone may hold close[t−1] (see the Task 10 amendments). `levels.sr_zones` is used only for the final display.
 - **Structure:**
 
   | id | dir | condition | label_ro |
@@ -1509,7 +1541,7 @@ Signals (id, family, direction, label_ro):
   | trend_turn_up | +1 | trend: ≤0 → +1 | "Trendul devine ascendent" |
   | trend_turn_dn | −1 | trend: ≥0 → −1 | "Trendul devine descendent" |
 
-- **Figures:** every `fig_*` column from Task 6, with direction from the suffix and label `FIGURE_NAMES_RO[kind] + " confirmat"`.
+- **Figures:** every `fig_*` column from Task 6, with direction from the suffix and label `FIGURE_NAMES_RO[kind] + " confirmat"`, followed by `" în sus"` / `" în jos"` when the kind has both an _up and a _down column (tri_asc, tri_desc, tri_sym, rect); one-way figures keep `" confirmat"`.
 - **Divergences:**
 
   | id | dir | label_ro |
@@ -1995,6 +2027,29 @@ ls web/data/inst | wc -l
 ```
 Expected: 40 files, counts printed, no exception.
 - [ ] **Step 6:** commit (`feat(engine): deep scan pipeline and JSON output`).
+
+---
+
+### Amendment: execution tips (binding for Task 13)
+
+From the execution-tips plan (`2026-12-08-execution-tips.md`, task E0).
+
+- **`pass2` signature:** `pass2(p, pool, mood, fx_to_eur, calendar=None)`, where `calendar = {"earnings": {symbol: (date | None, checked: bool)}, "events_today": {ccy: [title, …]}}`.
+  - Without a calendar, everything is unknown.
+  - With one, `Context.earnings_in_days = (date − scan_date).days` when there is a date, and `Context.events_today = calendar["events_today"].get(base_currency, [])`. T12's `earnings` and `macro` flags then fire.
+- **inst payload, top level:** `earnings_date` (ISO `YYYY-MM-DD` or null) and `earnings_checked` (bool).
+  - true means the lookup covered 28 days, or a date was found;
+  - `null` + true means none within 28 days;
+  - `null` + false means unknown.
+- **`latest.top[]` rows** carry exactly the data-schema doc's fields: `s, n, c, cur, v, sc, cf, l, ch, rr, hl, plan{e, ea, s, t1, t2}, flags[codes]`. Add:
+  - `ap` = `round(atr / close × 100, 2)`;
+  - `ed` = `earnings_date`;
+  - `ek` = `earnings_checked`.
+- **The knowledge copy** stays a glob, `engine/trader/knowledge/*.json` → `<out>/kb/`, so `execution.json` is published without a code change.
+- **Tests to add to `engine/tests/test_pipeline.py`:**
+  - every inst payload has `earnings_date` and `earnings_checked`, and every top row has `ap`, `ed` and `ek`;
+  - with `calendar={"earnings": {"T0": (scan_date + 3 days, True)}, "events_today": {"USD": ["CPI"]}}`, the T0 advice has the `earnings` and `macro` flags and `earnings_date == scan_date + 3`;
+  - a symbol absent from a checked map gets `earnings_date: null, earnings_checked: true`.
 
 ---
 

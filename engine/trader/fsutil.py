@@ -44,6 +44,19 @@ def replace_with_retry(src, dst, timeout: float = 2.0) -> None:
             _sleep(delay)
 
 
+def remove_with_retry(path, timeout: float = 2.0) -> None:
+    """Delete ``path`` if it exists, retrying PermissionError (a reader holding it for a moment) for up to ``timeout``
+    seconds. A missing file is fine; any other error is raised at once."""
+    for delay in (*backoff_delays(timeout), None):
+        try:
+            Path(path).unlink(missing_ok=True)
+            return
+        except PermissionError:
+            if delay is None:
+                raise
+            _sleep(delay)
+
+
 def read_bytes(path, timeout: float = 0.5) -> bytes:
     """``Path.read_bytes()`` that waits out a moment of PermissionError (a job replacing the file right now)."""
     for delay in (*backoff_delays(timeout), None):

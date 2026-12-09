@@ -32,3 +32,20 @@ WEEKLY_AGAINST = 0.7
 # minimum median 20-day traded value, in EUR
 LIQ_MIN = {"stock_us": 5e6, "stock_eu": 2e6, "stock_ro": 2e5, "etf": 2e5}
 TOP_N = 50
+# Paper-trading costs, per side, in % of the price: spread + slippage by class, plus XTB's currency
+# conversion fee on stocks and ETFs quoted in a currency the account does not hold (PAPER_ACCOUNT_CCYS).
+PAPER_COST_PCT = {"stock_us": 0.10, "stock_eu": 0.15, "stock_ro": 0.40, "etf": 0.10, "crypto": 0.40,
+                  "forex": 0.03, "commodity": 0.10, "index": 0.05}
+PAPER_FX_FEE_PCT = 0.5
+# The recommended XTB setup: a EUR account plus a USD sub-account, so EUR and USD prices are not converted.
+PAPER_ACCOUNT_CCYS = ("EUR", "USD")
+# Buy-side transaction taxes on real shares (never ETFs or crypto), in % of the price, by Yahoo suffix:
+# UK stamp duty, the French FTT (companies above EUR 1bn, which our large caps are), the Italian and the
+# Spanish FTT. Charged on buys only, on top of the per-side cost.
+PAPER_BUY_TAX_PCT = {".L": 0.5, ".PA": 0.4, ".MI": 0.1, ".MC": 0.2}
+# Crypto at XTB is a CFD that pays a swap for every night it is held. XTB's swap table in force from
+# 07.12.2026: a crypto CFD long pays 0.097222% of the position's value per calendar night (about 35.5% a year).
+PAPER_CRYPTO_DAY_PCT = 0.097222
+# Tax on dividends, in %: the Romanian tax on dividends from 2026, applied as a flat conservative rate to all the
+# dividends the paper ledger reinvests, whatever their market.
+PAPER_DIVIDEND_TAX_PCT = 16

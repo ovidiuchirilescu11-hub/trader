@@ -254,6 +254,39 @@ function isPlainObject(value) {
 const isFiniteNumber = (value) => typeof value === "number" && Number.isFinite(value);
 const isNonEmptyString = (value) => typeof value === "string" && value.length > 0;
 
+// Optional owner settings (the execution tips). Absent means the default, which only the web app applies:
+// nothing is added to DEFAULT_STATE. The same rules live in web/lib/statecheck.js and engine/trader/serve.py.
+const SETTING_CCYS = ["EUR", "USD", "RON", "GBP", "CHF", "PLN", "SEK", "NOK"];
+const MAX_LEVS = [1, 1.5, 2];
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** "YYYY-MM-DD" naming a real calendar day, years 0001–9999 (what Python's date.fromisoformat accepts). */
+function isIsoDate(x) {
+  if (typeof x !== "string" || !ISO_DATE_RE.test(x)) return false;
+  const [y, m, d] = x.split("-").map(Number);
+  const day = new Date(0);
+  day.setUTCFullYear(y, m - 1, d); // a UTC round trip; Date.UTC would turn the years 0–99 into 1900–1999
+  return y >= 1 && day.getUTCFullYear() === y && day.getUTCMonth() === m - 1 && day.getUTCDate() === d;
+}
+
+const isCcyList = (v) =>
+  Array.isArray(v) && v.length >= 1 && v.length <= 8 && v.every((c) => SETTING_CCYS.includes(c)) && new Set(v).size === v.length;
+
+/** Error message for the first invalid optional settings key, or null. Only the keys that are present are checked. */
+function settingsError(s) {
+  if (Object.hasOwn(s, "cfd_ok") && typeof s.cfd_ok !== "boolean") return "settings.cfd_ok trebuie să fie true sau false";
+  if (Object.hasOwn(s, "max_lev") && !(isFiniteNumber(s.max_lev) && MAX_LEVS.includes(s.max_lev))) {
+    return "settings.max_lev trebuie să fie 1, 1,5 sau 2";
+  }
+  if (Object.hasOwn(s, "acc_ccys") && !isCcyList(s.acc_ccys)) {
+    return `settings.acc_ccys trebuie să fie o listă de 1–8 monede diferite dintre ${SETTING_CCYS.join(", ")}`;
+  }
+  for (const key of ["first_trade", "cfd_ok_at"]) {
+    if (Object.hasOwn(s, key) && !isIsoDate(s[key])) return `settings.${key} trebuie să fie o dată AAAA-LL-ZZ`;
+  }
+  return null;
+}
+
 function positionError(p) {
   if (!isPlainObject(p)) return "trebuie să fie un obiect";
   if (!isNonEmptyString(p.id)) return "id trebuie să fie un text";
@@ -264,15 +297,19 @@ function positionError(p) {
   if (typeof p.date !== "string") return "date trebuie să fie un text";
   // optional: the plan's first target, stored when the position is added from an instrument page
   if (Object.hasOwn(p, "t1") && p.t1 !== null && !isFiniteNumber(p.t1)) return "t1 trebuie să fie un număr sau null";
+  // optional: "cfd" for a CFD; absent means the real share or ETF
+  if (Object.hasOwn(p, "vehicle") && p.vehicle !== "real" && p.vehicle !== "cfd") return "vehicle trebuie să fie real sau cfd";
   return null;
 }
 
 /**
  * Error message (Romanian, shown to the owner) for an invalid state document, or null when valid.
  * Required: v === 1, settings object, positions (objects with non-empty string id and symbol, finite
- * entry and qty, stop finite or null, date string, optional t1 finite or null), stars (at most 500
- * strings). Optional: updated_at (string or null; the server overwrites it). Any other top-level key is
- * rejected; other keys inside a position are kept as they are.
+ * entry and qty, stop finite or null, date string, optional t1 finite or null, optional vehicle "real" or
+ * "cfd"), stars (at most 500 strings). Optional: updated_at (string or null; the server overwrites it).
+ * Optional settings keys, checked only when present: cfd_ok (boolean), max_lev (1, 1.5 or 2), acc_ccys
+ * (1–8 distinct codes of SETTING_CCYS), first_trade and cfd_ok_at (YYYY-MM-DD dates). Any other top-level
+ * key is rejected; other keys inside settings or a position are kept as they are.
  */
 export function validateState(obj) {
   if (!isPlainObject(obj)) return "documentul trebuie să fie un obiect JSON";
@@ -284,6 +321,8 @@ export function validateState(obj) {
   }
   if (obj.v !== 1) return "v trebuie să fie 1";
   if (!isPlainObject(obj.settings)) return "settings trebuie să fie un obiect";
+  const se = settingsError(obj.settings);
+  if (se) return se;
   if (!Array.isArray(obj.positions)) return "positions trebuie să fie o listă";
   for (let i = 0; i < obj.positions.length; i++) {
     const error = positionError(obj.positions[i]);

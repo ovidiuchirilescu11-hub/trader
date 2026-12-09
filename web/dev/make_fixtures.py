@@ -2,13 +2,18 @@
 
 Usage: .venv/Scripts/python.exe web/dev/make_fixtures.py
 Writes web/data/latest.json, web/data/inst/<slug>.json and var/live.json.
+
+The earnings fields follow the generation date D (Europe/Bucharest): a row with the `earnings` flag has its
+results at D + 5 (the flag says „în 5 zile”), any other stock at D + 40, both checked; the other classes are
+unknown (null, false). ^GSPC is a CUMPĂRĂ with a plan, for the screenshot of an index bought through an ETF.
 """
 from __future__ import annotations
 
 import json
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -93,7 +98,7 @@ def fmt_ro(x, d=1):
     return f"{x:,.{d}f}".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
-def build(i, sym, name, cls, exch, cur, base_px, now):
+def build(i, sym, name, cls, exch, cur, base_px, now, today: date):
     rng = np.random.default_rng(1000 + i)
     n = 400
     days = pd.bdate_range(end=pd.Timestamp("2026-12-04"), periods=n)
@@ -122,7 +127,9 @@ def build(i, sym, name, cls, exch, cur, base_px, now):
     chg = float((close[-1] / close[-2] - 1) * 100)
 
     code = "N" if sym in ("SOL-USD",) else ["B", "W", "S", "W", "B"][i % 5]
-    if cls in NOT_TRADABLE and code == "B":
+    if sym == "^GSPC":
+        code = "B"  # an index as a buy: the execution tips show its ETF proxy
+    elif cls in NOT_TRADABLE and code == "B":
         code = "W"
     zones = [{"lo": r6(last - 2.2 * atr), "hi": r6(last - 1.6 * atr), "touches": 4, "kind": "S"},
              {"lo": r6(last - 5.0 * atr), "hi": r6(last - 4.3 * atr), "touches": 3, "kind": "S"},
@@ -195,10 +202,18 @@ def build(i, sym, name, cls, exch, cur, base_px, now):
                 "rr1": round((t1 - entry) / (entry - stop), 2), "rr2": round((t2 - entry) / (entry - stop), 2),
                 "risk_per_unit": r6(entry - stop), "currency": cur, "notes_ro": []}
     flags = []
-    if code == "B" and i % 4 == 0:
+    if code == "B" and i % 4 == 0 and cls.startswith("stock"):
         flags.append({"code": "earnings", "text_ro": "Rezultate financiare în 5 zile: prețul poate sări"})
+    if code != "N" and atr / last > 0.05:  # the consultant's volatil rule
+        flags.append({"code": "volatil", "text_ro": "Foarte volatil: mișcări zilnice mari"})
     if cls in NOT_TRADABLE:
         flags.append({"code": "not_tradable", "text_ro": "Doar pentru context: nu se cumpără direct"})
+    if any(f["code"] == "earnings" for f in flags):     # the date agrees with the flag's „în 5 zile”
+        earnings_date, earnings_checked = (today + timedelta(days=5)).isoformat(), True
+    elif cls.startswith("stock"):
+        earnings_date, earnings_checked = (today + timedelta(days=40)).isoformat(), True
+    else:
+        earnings_date, earnings_checked = None, False
     trend_word = {1: "trend în sus", -1: "trend în jos", 0: "trend lateral"}
     mtf = {"W": [1, 1, -1, 0][i % 4], "D": [1, -1, 1, 1][i % 4]}
     headline = ("Date insuficiente pentru analiză" if code == "N" else
@@ -218,6 +233,7 @@ def build(i, sym, name, cls, exch, cur, base_px, now):
                             "last_seen": t[n - int(rng.integers(1, 120))], "sentence": sentence(name, lab, st, d), "stats": st})
     inst = {"schema": 1, "generated_at": now, "symbol": sym, "name": name, "class": cls, "currency": cur, "exchange": exch,
             "tradable": cls not in NOT_TRADABLE, "liquid": True, "last": r6(last), "chg_pct": round(chg, 2), "atr": r6(atr),
+            "earnings_date": earnings_date, "earnings_checked": earnings_checked,
             "bars": {"t": t, "o": arr(open_), "h": arr(high), "l": arr(low), "c": arr(close), "v": arr(volume)},
             "overlays": {"ema20": arr(ema(20)), "ema50": arr(ema(50)), "ema200": arr(ema(200)), "bb_up": arr(mid + 2 * sd),
                          "bb_lo": arr(mid - 2 * sd), "st": arr(st_line), "st_dir": [int(x) for x in st_dir],
@@ -228,23 +244,24 @@ def build(i, sym, name, cls, exch, cur, base_px, now):
             "markers": [] if code == "N" else markers, "mtf": mtf, "advice": advice, "signals": signals}
     row = {"s": sym, "n": name, "c": cls, "x": exch, "cur": cur, "l": r6(last), "ch": round(chg, 2), "v": code, "sc": score,
            "cf": conf, "tr": cls not in NOT_TRADABLE, "lq": True, "sp": arr(close[-30:]), "d": "2026-12-04"}
-    return inst, row, (plan, headline, [f["code"] for f in flags])
+    return inst, row, (plan, headline, [f["code"] for f in flags], round(atr / last * 100, 2), earnings_date, earnings_checked)
 
 
 def main():
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    today = datetime.now(ZoneInfo("Europe/Bucharest")).date()
     (OUT / "inst").mkdir(parents=True, exist_ok=True)
     VAR.mkdir(parents=True, exist_ok=True)
     rows, tops = [], []
     for i, (sym, name, cls, exch, cur, px) in enumerate(INSTRUMENTS):
-        inst, row, (plan, hl, flags) = build(i, sym, name, cls, exch, cur, px, now)
+        inst, row, (plan, hl, flags, ap, ed, ek) = build(i, sym, name, cls, exch, cur, px, now, today)
         (OUT / "inst" / f"{slug(sym)}.json").write_text(json.dumps(inst, ensure_ascii=False, separators=(",", ":")), "utf-8")
         rows.append(row)
         if row["v"] == "B" and row["tr"]:
             tops.append({"s": sym, "n": name, "c": cls, "cur": cur, "v": "B", "sc": row["sc"], "cf": row["cf"], "l": row["l"],
                          "ch": row["ch"], "rr": plan["rr1"], "hl": hl,
                          "plan": {"e": plan["entry"], "ea": plan["entry_alt"], "s": plan["stop"], "t1": plan["t1"], "t2": plan["t2"]},
-                         "flags": flags})
+                         "flags": flags, "ap": ap, "ed": ed, "ek": ek})
     tops.sort(key=lambda x: -x["sc"])
     by = {r["s"]: r for r in rows}
     markets = [{"s": s, "n": by[s]["n"], "l": by[s]["l"], "ch": by[s]["ch"], "tr": 1 if by[s]["ch"] >= 0 else -1, "sp": by[s]["sp"]}

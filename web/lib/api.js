@@ -69,9 +69,11 @@ function toLogin() {
 /**
  * Low-level JSON request with the app's rules: timeout, offline tracking, 401 -> login.
  * Resolves with the parsed JSON body; rejects with ApiError. On 401 it never settles
- * (the page is navigating to the login form).
+ * (the page is navigating to the login form). offlineOnTimeout: false for the live prices,
+ * whose server waits on Yahoo: running past the timeout there is a slow upstream, not a dead
+ * connection, so it rejects without marking the app offline (a failed fetch still does).
  */
-export async function request(path, { method = "GET", body, timeout = 20000, cache = "no-cache", headers } = {}) {
+export async function request(path, { method = "GET", body, timeout = 20000, cache = "no-cache", headers, offlineOnTimeout = true } = {}) {
   const ctl = typeof AbortController === "function" ? new AbortController() : null;
   // The timeout covers the whole exchange: headers and body.
   const timer = ctl ? setTimeout(() => ctl.abort(), timeout) : null;
@@ -81,9 +83,10 @@ export async function request(path, { method = "GET", body, timeout = 20000, cac
   }
   if (body !== undefined) opts.body = typeof body === "string" ? body : JSON.stringify(body);
   const netError = (e) => {
-    setOffline(true);
-    return new ApiError(e?.name === "AbortError" ? "Conexiunea e prea lentă." : "Fără conexiune la internet.",
-      { offline: true, cause: e });
+    const slow = e?.name === "AbortError";
+    const offlineNow = !slow || offlineOnTimeout;
+    if (offlineNow) setOffline(true);
+    return new ApiError(slow ? "Conexiunea e prea lentă." : "Fără conexiune la internet.", { offline: offlineNow, cause: e });
   };
   try {
     let res;
@@ -231,6 +234,37 @@ export function getLive(force = false) {
   liveAt = Date.now();
   liveP = request("/api/live", { timeout: 12000 }).then(normalizeLive, () => null);
   return liveP;
+}
+
+// ---- live prices (M3 T10a) ---------------------------------------------------------
+
+/**
+ * One symbol's recent bars for the live chart (/api/quote?s=&i=1m|5m|15m|1d|1wk):
+ * {t, o, h, l, c, v, last, last_t, ch_pct, delayed_min, src}. Never memoized nor kept in the HTTP cache: every
+ * poll asks. Rejects with ApiError (a 503 carries the server's Romanian message in data.error); running past the
+ * timeout is a slow Yahoo, never „Ești offline”.
+ */
+export async function getQuote(symbol, interval) {
+  const d = await request(`/api/quote?s=${encodeURIComponent(symbol)}&i=${encodeURIComponent(interval)}`, {
+    timeout: 15000, cache: "no-store", offlineOnTimeout: false,
+  });
+  if (!isObj(d) || !Array.isArray(d.t) || !Array.isArray(d.c)) throw new ApiError("Răspuns invalid de la server.");
+  return d;
+}
+
+/**
+ * Last price, its time, the day change and the delay of up to 20 symbols (/api/quotes?s=A,B):
+ * {SYM: {last, t, ch_pct, delayed_min}}; a symbol the server could not price is missing. [] -> {} without a request.
+ * Running past the timeout is a slow Yahoo, never „Ești offline”.
+ */
+export async function getQuotes(symbols) {
+  const list = arr(symbols).filter((s) => typeof s === "string" && s);
+  if (!list.length) return {};
+  const d = await request(`/api/quotes?s=${list.map(encodeURIComponent).join(",")}`, {
+    timeout: 15000, cache: "no-store", offlineOnTimeout: false,
+  });
+  if (!isObj(d)) throw new ApiError("Răspuns invalid de la server.");
+  return d;
 }
 
 // ---- knowledge base ---------------------------------------------------------------

@@ -22,6 +22,8 @@ export const events = () => load("events", {});
 export const newsCategories = () => load("news_categories", {});
 /** glossary.json */
 export const glossary = () => load("glossary", []);
+/** execution.json: dated XTB facts, the execution tips, the leverage texts and the lessons (lib/tips.js reads it). */
+export const execution = () => load("execution", {});
 
 /** Disclaimer text from ui.json with the spec's wording as fallback. */
 export const DEFAULT_DISCLAIMER =

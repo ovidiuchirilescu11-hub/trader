@@ -15,6 +15,8 @@ import {
   advisePosition, ACTIONS, convert, floor2, roundPrice, parseNum, isoDateRo, searchInstruments, inputNum, qtyText,
   positionT1, defaultStop, adviceExplain, positionsStatus,
 } from "../lib/positions.js";
+import { liveSlot, refreshLive, quoteOf, watchQuotes, fillLiveStatus } from "../lib/live.js";
+import { planStatus, statusOpts } from "../lib/planstatus.js";
 
 export const selfManaged = true;
 
@@ -222,6 +224,39 @@ export function byUrgency(a, b) {
 export function plMoney(info) {
   if (info.plAcc != null) return signedMoney(info.plAcc, info.acc);
   return info.plAbs != null ? signedMoney(info.plAbs, info.cur) : "—";
+}
+
+/**
+ * The live line of a position (M3 T10a): its live price and what that means by the advice rules (planStatus), on
+ * the cards here and, compact, on Azi's position rows. Filled again whenever new quotes arrive; shown only, nothing
+ * is stored (the daily advice and its one-tap actions stay as they are).
+ */
+export function positionLive(info, { compact = false } = {}) {
+  const { p, inst, cls, cur } = info;
+  return liveSlot(p.symbol, (el) => {
+    const quote = quoteOf(p.symbol);
+    const status = quote ? planStatus(inst?.advice?.plan ?? null, p, quote.last, cls, statusOpts(inst)) : null;
+    fillLiveStatus(el, { quote, status, cls, fmt: (x) => px(x, cur, cls), compact });
+  }, { tag: compact ? "span" : "p" });
+}
+
+/**
+ * Poll /api/quotes for `symbols` while the view is open (watchQuotes), and fill the live lines inside `root` with
+ * each answer. Call it again whenever the list may have changed: it restarts only when it did. -> {update(symbols)}
+ */
+export function liveQuotes(ctx, root) {
+  let key = null;
+  let watcher = null;
+  return {
+    update(symbols) {
+      const list = [...new Set(symbols)];
+      const next = list.join(",");
+      if (next === key) return;
+      key = next;
+      watcher?.stop();
+      watcher = watchQuotes(list, { signal: ctx.signal, onUpdate: () => refreshLive(root()) });
+    },
+  };
 }
 
 // ---- add / edit sheet ----------------------------------------------------------------------
@@ -750,6 +785,7 @@ function positionCard(ctx, info, ui, hooks) {
       : h("div", { class: "pz-advice is-warn" },
         h("strong", { class: "pz-reason" }, "Nu am date pentru acest instrument."),
         h("p", { class: "pz-explain" }, "Lipsește analiza detaliată pentru acest instrument, așa că nu pot calcula stop-ul și ținta. Verifică poziția direct în XTB.")),
+    positionLive(info),
     h("div", { class: "stats pz-stats" },
       stat("Cantitate × intrare", `${qtyText(p.qty)} × ${px(p.entry, cur, cls)}`, { sub: p.date ? `cumpărat pe ${shortDate(p.date, true)}` : null }),
       stat("Preț acum", px(info.last, cur, cls), { sub: info.chg != null ? `${pct(info.chg)} azi` : null }),
@@ -807,6 +843,7 @@ export async function render(container, route, ctx) {
     },
   };
   const add = () => openPositionSheet(ctx, { onSaved: hooks.saved });
+  const live = liveQuotes(ctx, root);           // live lines of the cards (M3 T10a)
 
   function listSection(positions, infos) {
     const head = sectionHead(plural(positions.length, "poziție", "poziții"), { sub: "Cele la care ai ceva de făcut sunt primele." });
@@ -850,6 +887,7 @@ export async function render(container, route, ctx) {
   async function sync() {
     const seq = ++view.seq;
     const symbols = [...new Set(ctx.state.positions.map((p) => p.symbol))];
+    live.update(symbols);
     view.insts = instsNow(symbols, gen);
     draw();
     if (!pending(view.insts).length) return;

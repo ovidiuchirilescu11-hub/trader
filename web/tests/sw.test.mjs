@@ -57,7 +57,7 @@ class FakeCaches {
  * Fresh worker: routes maps a path to a Response factory (or an Error to throw, or "hang").
  * `caches` and `clock` can be shared to simulate the worker being stopped and started again.
  */
-function loadWorker(routes = {}, { caches = new FakeCaches(), clock = { now: 1_765_000_000_000 } } = {}) {
+function loadWorker(routes = {}, { caches = new FakeCaches(), clock = { now: 1_765_000_000_000 }, src = SW_SRC } = {}) {
   const calls = [];
   const net = { down: false };
   const fetch = async (input, init = {}) => {
@@ -99,7 +99,7 @@ function loadWorker(routes = {}, { caches = new FakeCaches(), clock = { now: 1_7
     Date: { now: () => clock.now },
     setTimeout: setTimeoutFake, clearTimeout: clearTimeoutFake,
   });
-  vm.runInContext(SW_SRC, w.ctx, { filename: "sw.js" });
+  vm.runInContext(src, w.ctx, { filename: "sw.js" });
   w.get = (name) => vm.runInContext(name, w.ctx);
   w.fireTimeouts = () => { for (const t of held.splice(0)) if (!t.cleared) t.fn(); };
   w.cache = () => caches.open(w.get("CACHE"));
@@ -244,6 +244,25 @@ test("requests that must never be cached are not intercepted", () => {
     get("/data/latest.json"), get("/api/live"), get("/data/kb/ui.json"), get("/data/inst/AAPL.json"),
   ];
   for (const r of handled) assert.equal(dispatch(w, r).handled, true, `${r.method} ${r.url}`);
+});
+
+test("live prices are never cached: /api/quote and /api/quotes go straight to the network", async () => {
+  const w = loadWorker({ "/api/quote": () => res('{"t":[1]}'), "/api/quotes": () => res('{"NVDA":{"last":1}}') });
+  const never = w.get("NEVER");
+  assert.ok(never.includes("/api/quote") && never.includes("/api/quotes"), "both live-price routes are in NEVER");
+  for (const r of [get("/api/quote?s=NVDA&i=1m"), get("/api/quote"), get("/api/quotes?s=NVDA,AAPL"), get("/api/quote/x")]) {
+    assert.equal(dispatch(w, r).handled, false, r.url);
+  }
+  assert.deepEqual((await w.cache()).paths(), []);
+});
+
+test("NEVER wins over the data rules: /api/quote stays out of the cache even if /api/ became a data prefix", () => {
+  const src = SW_SRC.replace('const DATA_PREFIXES = ["/data/inst/", "/data/kb/"];', 'const DATA_PREFIXES = ["/data/inst/", "/data/kb/", "/api/"];');
+  assert.notEqual(src, SW_SRC, "the DATA_PREFIXES line changed: update this test");
+  const w = loadWorker({}, { src });
+  assert.equal(dispatch(w, get("/api/quote?s=NVDA&i=1m")).handled, false);
+  assert.equal(dispatch(w, get("/api/quotes?s=NVDA")).handled, false);
+  assert.equal(dispatch(w, get("/api/other")).handled, true, "the modified worker does treat /api/ as data");
 });
 
 // ---- network first ------------------------------------------------------------------------

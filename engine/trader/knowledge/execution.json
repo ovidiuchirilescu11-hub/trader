@@ -1,0 +1,1822 @@
+{
+  "as_of": "2026-12-08",
+  "sources": {
+    "fees": "XTB, Tabelul de comisioane și taxe, în vigoare din 24.11.2026",
+    "swaps": "XTB, tabelele punctelor swap (acțiuni CFD și ETF CFD; CFD-uri pe valute, indici, mărfuri și criptoactive), în vigoare din 07.12.2026",
+    "margins": "XTB, Tabelul de marje pentru acțiuni CFD și ETF CFD, în vigoare din 24.11.2026",
+    "cfd_spec": "XTB, Tabel de specificații pentru contracte CFD pe valute, mărfuri, indici și criptoactive, din 20.11.2026",
+    "stock_cfd_spec": "XTB, Tabel specificații acțiuni CFD și ETF CFD, activ din 24.11.2026",
+    "omi_spec": "XTB, Tabelul de specificații pentru instrumentele pieței organizate (OMI), în vigoare din 24.11.2026",
+    "tc": "XTB, Regulament cu privire la prestarea de servicii, în vigoare din 30.11.2026",
+    "help": "XTB, centrul de asistență: Lipsă acoperire la acțiuni (13.11.2025), Gap la deschidere (02.04.2025), Stop Loss și Take Profit în aplicația mobilă (23.06.2026), Alerte de preț (05.05.2026)",
+    "esma": "Decizia (UE) 2018/796 a ESMA",
+    "tax": "Legea 239/2025 și Legea 141/2025"
+  },
+  "thresholds": {
+    "risk_max_pct": 1,
+    "atr_pct_max": 2.0,
+    "earnings_window_days": 28,
+    "earnings_half_days": 14,
+    "fit_share": 1.0,
+    "cost_max_r": 0.07,
+    "margin_cover": 3,
+    "probation_trades": 30,
+    "experience_days": 90,
+    "cooling_days": 7,
+    "total_risk_max_pct": 4,
+    "total_risk_warn_pct": 4,
+    "total_risk_alarm_pct": 5,
+    "theme_risk_max_pct": 2,
+    "corr_min": 0.7,
+    "corr_days": 60,
+    "corr_min_overlap": 40,
+    "pace_max_entries": 2,
+    "pace_tip_entries": 3,
+    "gap_stress_pct": 10,
+    "gap_stop_mult": 1.5,
+    "tax_long_days": 365,
+    "tax_hint_days": 30,
+    "stale_days": 60,
+    "max_lev_choices": [
+      1,
+      1.5,
+      2
+    ],
+    "calendar_fresh_hours": 36,
+    "radar_fresh_minutes": 60
+  },
+  "hold": {
+    "expected_sessions": 10,
+    "max_sessions": 20,
+    "nights_per_session": 1.4
+  },
+  "classes": {
+    "stock_us": {
+      "vehicle": "real",
+      "esma_max": 5,
+      "cfd_fin_by_ccy": {
+        "USD": "stock:USD"
+      }
+    },
+    "stock_eu": {
+      "vehicle": "real",
+      "esma_max": 5,
+      "cfd_fin_by_ccy": {
+        "EUR": "stock:EUR",
+        "GBP": "stock:GBP",
+        "PLN": "stock:PLN"
+      }
+    },
+    "etf": {
+      "vehicle": "real",
+      "esma_max": 5,
+      "cfd_fin_by_ccy": {
+        "USD": "stock:USD",
+        "EUR": "stock:EUR",
+        "GBP": "stock:GBP"
+      }
+    },
+    "stock_ro": {
+      "vehicle": "none_at_broker"
+    },
+    "crypto": {
+      "vehicle": "cfd_only",
+      "esma_max": 2,
+      "cfd_fin": "CRYPTO"
+    },
+    "index": {
+      "vehicle": "context",
+      "esma_max_major": 20,
+      "esma_max_other": 10
+    },
+    "commodity": {
+      "vehicle": "context",
+      "esma_max_gold": 20,
+      "esma_max_other": 10
+    },
+    "forex": {
+      "vehicle": "context",
+      "esma_max_major": 30,
+      "esma_max_other": 20
+    }
+  },
+  "financing": {
+    "as_of": "2026-12-07",
+    "unit": "% din valoare pe noapte, [cumpărare, vânzare], pozitiv = plătești",
+    "rates": {
+      "stock:USD": [
+        0.02367,
+        0.00133
+      ],
+      "stock:EUR": [
+        0.01929,
+        0.00571
+      ],
+      "stock:GBP": [
+        0.02357,
+        0.00143
+      ],
+      "stock:PLN": [
+        0.02256,
+        0.00244
+      ],
+      "US500": [
+        0.022194,
+        2.8e-05
+      ],
+      "US100": [
+        0.022194,
+        2.8e-05
+      ],
+      "US30": [
+        0.022194,
+        2.8e-05
+      ],
+      "US2000": [
+        0.022194,
+        2.8e-05
+      ],
+      "DE40": [
+        0.017903,
+        0.004319
+      ],
+      "EU50": [
+        0.019292,
+        0.005708
+      ],
+      "FRA40": [
+        0.019292,
+        0.005708
+      ],
+      "UK100": [
+        0.023572,
+        0.001428
+      ],
+      "GOLD": [
+        0.034694,
+        0.012528
+      ],
+      "SILVER": [
+        0.038861,
+        0.016694
+      ],
+      "OIL": [
+        0.043028,
+        0.020861
+      ],
+      "OIL.WTI": [
+        0.043028,
+        0.020861
+      ],
+      "NATGAS": [
+        0.043028,
+        0.020861
+      ],
+      "EURUSD": [
+        0.008456,
+        -0.000125
+      ],
+      "CRYPTO": [
+        0.097222,
+        0.027778
+      ],
+      "24H7": [
+        0.069444,
+        0.069444
+      ]
+    }
+  },
+  "costs": {
+    "commission_free_eur_month": 100000,
+    "commission_above_pct": 0.2,
+    "commission_above_min_eur": 10,
+    "fx_conversion_pct": 0.5,
+    "fx_transfer_weekend_pct": 0.8,
+    "cfd_auto_close_days": 365,
+    "buy_tax_pct": {
+      ".L": 0.5,
+      ".PA": 0.4,
+      ".MI": 0.1,
+      ".MC": 0.2
+    },
+    "buy_tax_country_ro": {
+      ".L": "Regatul Unit",
+      ".PA": "Franța",
+      ".MI": "Italia",
+      ".MC": "Spania"
+    },
+    "buy_tax_big_ro": {
+      ".PA": " și valoare de peste 1 miliard €",
+      ".MC": " și valoare de peste 1 miliard €",
+      ".MI": " și valoare de peste 500 de milioane €"
+    }
+  },
+  "stock_cfd": {
+    "as_of": "2026-11-24",
+    "markup_pct": 0.3,
+    "pl_conversion_pct": 0.5,
+    "min_value": {
+      "USD": 50,
+      "EUR": 100,
+      "GBP": 100
+    },
+    "margin_assumed_pct": 50
+  },
+  "cfd_contracts": {
+    "as_of": "2026-11-20",
+    "DE40": {
+      "lot_value": 25,
+      "lot_ccy": "EUR",
+      "min_lots": 0.002,
+      "lot_step": 0.001
+    },
+    "EU50": {
+      "lot_value": 10,
+      "lot_ccy": "EUR",
+      "min_lots": 0.01,
+      "lot_step": 0.01
+    },
+    "FRA40": {
+      "lot_value": 10,
+      "lot_ccy": "EUR",
+      "min_lots": 0.01,
+      "lot_step": 0.01
+    },
+    "UK100": {
+      "lot_value": 10,
+      "lot_ccy": "GBP",
+      "min_lots": 0.01,
+      "lot_step": 0.01
+    },
+    "US100": {
+      "lot_value": 20,
+      "lot_ccy": "USD",
+      "min_lots": 0.003,
+      "lot_step": 0.001
+    },
+    "US30": {
+      "lot_value": 5,
+      "lot_ccy": "USD",
+      "min_lots": 0.005,
+      "lot_step": 0.005
+    },
+    "US500": {
+      "lot_value": 50,
+      "lot_ccy": "USD",
+      "min_lots": 0.005,
+      "lot_step": 0.005
+    }
+  },
+  "cfd_map": {
+    "^GSPC": "US500",
+    "^NDX": "US100",
+    "^DJI": "US30",
+    "^RUT": "US2000",
+    "^GDAXI": "DE40",
+    "^STOXX50E": "EU50",
+    "^FCHI": "FRA40",
+    "^FTSE": "UK100",
+    "GC=F": "GOLD",
+    "SI=F": "SILVER",
+    "CL=F": "OIL.WTI",
+    "BZ=F": "OIL",
+    "NG=F": "NATGAS",
+    "EURUSD=X": "EURUSD"
+  },
+  "proxies": {
+    "^GSPC": [
+      {
+        "yahoo": "CSPX.L",
+        "xtb": "CSPX.UK",
+        "kind": "etf"
+      },
+      {
+        "yahoo": "SXR8.DE",
+        "xtb": "SXR8.DE",
+        "kind": "etf"
+      },
+      {
+        "yahoo": "VUAA.DE",
+        "xtb": "VUAA.DE",
+        "kind": "etf"
+      },
+      {
+        "yahoo": "VUSA.L",
+        "xtb": "VUSA.UK",
+        "kind": "etf"
+      }
+    ],
+    "^NDX": [
+      {
+        "yahoo": "EQQQ.DE",
+        "xtb": "EQQQ.DE",
+        "kind": "etf"
+      },
+      {
+        "yahoo": "SXRV.DE",
+        "xtb": "SXRV.DE",
+        "kind": "etf"
+      }
+    ],
+    "^RUT": [
+      {
+        "yahoo": "ZPRR.DE",
+        "xtb": "ZPRR.DE",
+        "kind": "etf"
+      }
+    ],
+    "^GDAXI": [
+      {
+        "yahoo": "EXS1.DE",
+        "xtb": "DAXEX.DE",
+        "kind": "etf"
+      }
+    ],
+    "^STOXX50E": [
+      {
+        "yahoo": "SXRT.DE",
+        "xtb": "SXRT.DE",
+        "kind": "etf"
+      }
+    ],
+    "^FCHI": [
+      {
+        "yahoo": "CAC.PA",
+        "xtb": "CAC.FR",
+        "kind": "etf"
+      }
+    ],
+    "^FTSE": [
+      {
+        "yahoo": "ISF.L",
+        "xtb": "ISF.UK",
+        "kind": "etf"
+      }
+    ],
+    "GC=F": [
+      {
+        "yahoo": "4GLD.DE",
+        "xtb": "4GLD.DE",
+        "kind": "etc"
+      }
+    ],
+    "SI=F": [
+      {
+        "yahoo": "SSLN.L",
+        "xtb": "SSLN.UK",
+        "kind": "etc"
+      }
+    ],
+    "CL=F": [
+      {
+        "yahoo": "CRUD.L",
+        "xtb": "CRUD.UK",
+        "kind": "etc"
+      }
+    ],
+    "BZ=F": [
+      {
+        "yahoo": "CRUD.L",
+        "xtb": "CRUD.UK",
+        "kind": "etc",
+        "note_ro": "petrol WTI, nu Brent"
+      }
+    ],
+    "^TNX": [
+      {
+        "yahoo": "IDTL.L",
+        "xtb": "IDTL.UK",
+        "kind": "etf"
+      }
+    ]
+  },
+  "inverse": [
+    "^TNX"
+  ],
+  "etc": {
+    "4GLD.DE": {
+      "cfd": "GOLD",
+      "commodity_gen_ro": "aurului"
+    },
+    "SGLN.L": {
+      "cfd": "GOLD",
+      "commodity_gen_ro": "aurului"
+    },
+    "PHAU.L": {
+      "cfd": "GOLD",
+      "commodity_gen_ro": "aurului"
+    },
+    "PHAG.L": {
+      "cfd": "SILVER",
+      "commodity_gen_ro": "argintului"
+    },
+    "SSLN.L": {
+      "cfd": "SILVER",
+      "commodity_gen_ro": "argintului"
+    },
+    "CRUD.L": {
+      "cfd": "OIL.WTI",
+      "futures": true
+    },
+    "BRNT.L": {
+      "cfd": "OIL",
+      "futures": true
+    }
+  },
+  "xtb_symbols": {
+    "as_of": "2026-11-24",
+    "map": {
+      "VWCE.DE": "VWCE.DE",
+      "VWRL.AS": "VWRL.NL",
+      "EUNL.DE": "EUNL.DE",
+      "IWDA.AS": null,
+      "XDWD.DE": "XDWD.DE",
+      "IUSQ.DE": "IUSQ.DE",
+      "IUSN.DE": "IUSN.DE",
+      "CSPX.L": "CSPX.UK",
+      "SXR8.DE": "SXR8.DE",
+      "VUSA.L": "VUSA.UK",
+      "VUAA.DE": "VUAA.DE",
+      "EQQQ.DE": "EQQQ.DE",
+      "SXRV.DE": "SXRV.DE",
+      "ZPRR.DE": "ZPRR.DE",
+      "IS3N.DE": "IS3N.DE",
+      "VFEM.DE": "VFEM.DE",
+      "SJPA.L": "SJPA.UK",
+      "FXC.L": null,
+      "QDV5.DE": "QDV5.DE",
+      "EXSA.DE": "SXXPIEX.DE",
+      "EXS1.DE": "DAXEX.DE",
+      "SXRT.DE": "SXRT.DE",
+      "CAC.PA": "CAC.FR",
+      "ISF.L": "ISF.UK",
+      "EXV1.DE": "SX7PEX.DE",
+      "EXH1.DE": "SXEPEX.DE",
+      "EXV3.DE": "SX8PEX.DE",
+      "QDVE.DE": "QDVE.DE",
+      "QDVG.DE": "QDVG.DE",
+      "IUFS.L": "IUFS.UK",
+      "IUES.L": "IUES.UK",
+      "IUCD.L": "IUCD.UK",
+      "IUCS.L": "IUCS.UK",
+      "IUIS.L": null,
+      "IUMS.L": "IUMS.UK",
+      "IUUS.L": "IUUS.UK",
+      "VVSM.DE": "VVSM.DE",
+      "HEAL.L": "HEAL.UK",
+      "BATT.L": null,
+      "IQQH.DE": "IQQH.DE",
+      "WTAI.L": "WTAI.UK",
+      "URNU.L": "URNU.UK",
+      "G2X.DE": "G2X.DE",
+      "DFNS.L": "DFNS.UK",
+      "RBOT.L": "RBOT.UK",
+      "VHYL.AS": null,
+      "TDIV.AS": "TDIV.NL",
+      "IBTS.L": "IBTS.UK",
+      "IBTM.L": null,
+      "IDTL.L": "IDTL.UK",
+      "IEAC.L": "IEAC.UK",
+      "EUNH.DE": "EUNH.DE",
+      "VAGF.DE": "VAGF.DE",
+      "XEON.DE": "XEON.DE",
+      "4GLD.DE": "4GLD.DE",
+      "SGLN.L": null,
+      "PHAU.L": null,
+      "PHAG.L": null,
+      "SSLN.L": "SSLN.UK",
+      "CRUD.L": "CRUD.UK",
+      "BRNT.L": null
+    }
+  },
+  "xtb_suffix": {
+    "": ".US",
+    ".DE": ".DE",
+    ".PA": ".FR",
+    ".L": ".UK",
+    ".AS": ".NL",
+    ".MC": ".ES",
+    ".MI": ".IT",
+    ".SW": ".CH",
+    ".ST": ".SE",
+    ".WA": ".PL"
+  },
+  "sessions": {
+    "US": {
+      "tz": "America/New_York",
+      "open": "09:30",
+      "close": "16:00"
+    },
+    "XETRA": {
+      "tz": "Europe/Berlin",
+      "open": "09:00",
+      "close": "17:30",
+      "city_ro": "Frankfurt"
+    },
+    "PAR": {
+      "tz": "Europe/Paris",
+      "open": "09:00",
+      "close": "17:30",
+      "city_ro": "Paris"
+    },
+    "AMS": {
+      "tz": "Europe/Paris",
+      "open": "09:00",
+      "close": "17:30",
+      "city_ro": "Amsterdam"
+    },
+    "LSE": {
+      "tz": "Europe/London",
+      "open": "08:00",
+      "close": "16:30",
+      "city_ro": "Londra"
+    },
+    "BME": {
+      "tz": "Europe/Madrid",
+      "open": "09:00",
+      "close": "17:30",
+      "city_ro": "Madrid"
+    },
+    "MIL": {
+      "tz": "Europe/Rome",
+      "open": "09:00",
+      "close": "17:30",
+      "city_ro": "Milano"
+    },
+    "SIX": {
+      "tz": "Europe/Zurich",
+      "open": "09:00",
+      "close": "17:30",
+      "city_ro": "Zürich"
+    },
+    "STO": {
+      "tz": "Europe/Stockholm",
+      "open": "09:00",
+      "close": "17:30",
+      "city_ro": "Stockholm"
+    },
+    "WSE": {
+      "tz": "Europe/Warsaw",
+      "open": "09:00",
+      "close": "17:00",
+      "city_ro": "Varșovia"
+    }
+  },
+  "us_data": {
+    "tz": "America/New_York",
+    "time": "08:30"
+  },
+  "margin_levels": {
+    "no_new_orders": 100,
+    "margin_call": 80,
+    "stop_out": 50
+  },
+  "loss_share": {
+    "pct": 79,
+    "as_of": "2026-12-08",
+    "text_ro": "79% dintre conturile de retail pierd bani pe CFD-uri la XTB (cifra afișată de XTB în decembrie 2026). Sub 50% nivel de marjă, XTB îți închide automat pozițiile și nu e obligat să te anunțe."
+  },
+  "tax": {
+    "year": 2026,
+    "gain_short_pct": 6,
+    "gain_long_pct": 3,
+    "dividend_pct": 16,
+    "cass_pct": 10,
+    "cass_thresholds_lei": [
+      24300,
+      48600,
+      97200
+    ],
+    "deadline_ro": "25 mai"
+  },
+  "protection": {
+    "kdpw_max_eur": 20100
+  },
+  "default_acc_ccys": [
+    "EUR",
+    "USD"
+  ],
+  "acc_ccy_choices": [
+    "EUR",
+    "USD",
+    "RON",
+    "GBP",
+    "CHF",
+    "PLN",
+    "SEK",
+    "NOK"
+  ],
+  "radar_ro": {
+    "entry_cfd_only": "{name} a ajuns la prețul de intrare din plan. La XTB, crypto e doar CFD: pentru tine, la început, sari peste.",
+    "entry_none_at_broker": "{name} a ajuns la prețul de intrare din plan. La XTB nu există acțiuni BVB: îl poți cumpăra doar la un broker român."
+  },
+  "tips": {
+    "veh_real_stock": {
+      "severity": "info",
+      "tier": 0,
+      "rank": 0,
+      "lesson": "cfd-sau-real",
+      "title_ro": "Acțiunea reală, fără levier",
+      "text_ro": "O cumperi cu banii tăi și o deții: nu plătești finanțare peste noapte și XTB nu ți-o poate închide automat, ca la un CFD. În xStation alege acțiunea reală (STC), nu CFD-ul cu același nume."
+    },
+    "veh_real_etf": {
+      "severity": "info",
+      "tier": 0,
+      "rank": 0,
+      "lesson": "cfd-sau-real",
+      "title_ro": "ETF-ul real, fără levier",
+      "text_ro": "Cumperi unități ale fondului, ca pe o acțiune, fără finanțarea zilnică a unui CFD; fondul are doar un comision anual (TER), pe care îl vezi în fișa lui. Nu alege CFD-ul cu același nume."
+    },
+    "veh_real_etc": {
+      "severity": "info",
+      "tier": 0,
+      "rank": 0,
+      "lesson": "cfd-sau-real",
+      "title_ro": "ETC-ul real, fără levier",
+      "text_ro": "Urmărește prețul {commodity_gen} fără finanțarea zilnică a unui CFD (CFD-ul ar costa ~{cfd_year}% pe an). Fondul are doar un comision anual (TER), pe care îl vezi în fișa lui."
+    },
+    "veh_real_etc_futures": {
+      "severity": "info",
+      "tier": 0,
+      "rank": 0,
+      "lesson": "cfd-sau-real",
+      "title_ro": "ETC pe petrol, cu limite",
+      "text_ro": "Urmărește contracte futures pe petrol, nu prețul zilei, și poate rămâne în urmă pe termen lung. E totuși fără finanțarea zilnică a unui CFD (~{cfd_year}% pe an); fondul are un comision anual (TER)."
+    },
+    "veh_etf_other_listing": {
+      "severity": "atenție",
+      "tier": 0,
+      "rank": 0,
+      "lesson": "cfd-sau-real",
+      "title_ro": "Alt simbol sau altă bursă",
+      "text_ro": "Nu am găsit acest ETF la XTB cu simbolul din aplicație (lista XTB din {omi_as_of}). Caută fondul după nume; dacă apare pe altă bursă sau în altă monedă, nivelurile din plan nu se potrivesc 1:1."
+    },
+    "veh_proxy": {
+      "severity": "info",
+      "tier": 0,
+      "rank": 0,
+      "lesson": "cfd-sau-real",
+      "title_ro": "Prin {etf_kind}: {p1}",
+      "text_ro": "{name} nu se cumpără direct, dar {p1} (la XTB: {p1_xtb}){note} îl urmărește. Verdictul lui azi: {p1_verdict}; planul și pașii îi găsești pe pagina lui."
+    },
+    "veh_inverse": {
+      "severity": "atenție",
+      "tier": 0,
+      "rank": 0,
+      "lesson": "cfd-sau-real",
+      "title_ro": "Randamentul nu se cumpără direct",
+      "text_ro": "ETF-ul de obligațiuni {p1} se mișcă invers: când randamentul crește, prețul lui scade. Folosește randamentul doar ca context."
+    },
+    "veh_context": {
+      "severity": "atenție",
+      "tier": 0,
+      "rank": 0,
+      "lesson": "cfd-sau-real",
+      "title_ro": "Doar context, nu-l tranzacționa",
+      "text_ro": "Nu are un ETF sau o acțiune reală în aplicație, iar la XTB ar fi un CFD cu finanțare în fiecare noapte. Îl folosești doar ca să înțelegi piața."
+    },
+    "veh_forex": {
+      "severity": "info",
+      "tier": 0,
+      "rank": 0,
+      "lesson": "valuta",
+      "title_ro": "Cursul valutar e doar context",
+      "text_ro": "La XTB, valutele se tranzacționează doar prin CFD, cu levier. Dacă ai nevoie de dolari pentru acțiuni americane, schimbă bani în subcontul în USD, într-o zi lucrătoare."
+    },
+    "veh_crypto": {
+      "severity": "avertisment",
+      "tier": 0,
+      "rank": 0,
+      "lesson": "crypto",
+      "title_ro": "La XTB, crypto e doar CFD",
+      "text_ro": "Nu cumperi monede reale, ci un CFD cu levier fix 1:2, care costă ~0,1% din valoare în fiecare noapte (~35% pe an). Pentru tine, la început: sari peste."
+    },
+    "veh_bvb": {
+      "severity": "avertisment",
+      "tier": 0,
+      "rank": 0,
+      "lesson": "bvb",
+      "title_ro": "XTB nu are acțiuni BVB",
+      "text_ro": "Pentru Bursa de Valori București îți trebuie cont la un broker român. Până atunci, folosește analiza doar ca informație."
+    },
+    "short_detinut": {
+      "severity": "info",
+      "tier": 0,
+      "rank": 0,
+      "lesson": "short",
+      "title_ro": "Vinde ce ai, fără short",
+      "variants": {
+        "iesi": {
+          "text_ro": "«Pozițiile mele» spune IEȘI: acolo vezi pașii la XTB. Nu deschide short."
+        },
+        "pastreaza": {
+          "text_ro": "«Pozițiile mele» spune PĂSTREAZĂ: păstrezi stop-ul la {stop_now}{raise}. Nu deschide short."
+        },
+        "other": {
+          "text_ro": "Urmează «Pozițiile mele» ({action}): acolo vezi pașii la XTB. Nu deschide short."
+        }
+      }
+    },
+    "short_nu": {
+      "severity": "atenție",
+      "tier": 0,
+      "rank": 0,
+      "lesson": "short",
+      "title_ro": "Nu cumpăra, nu paria pe scădere",
+      "text_ro": "La XTB, pariul pe scădere (short) se face doar prin CFD: pierderea poate depăși cu mult suma plănuită și poate goli contul, iar fiecare noapte costă. Pentru tine: aștepți."
+    },
+    "ordin_limita": {
+      "severity": "info",
+      "tier": 2,
+      "rank": 20,
+      "lesson": "ordine",
+      "title_ro": "De ce ordin limită",
+      "text_ro": "Un ordin «la piață» poate ieși mai scump decât prețul afișat, iar la acțiunile reale poate trece chiar peste banii din cont, cu dobândă penalizatoare. Buy Limit-ul nu plătește mai mult de {entry}, dar s-ar putea să nu se execute: nu alerga după preț."
+    },
+    "ordin_stop": {
+      "severity": "atenție",
+      "tier": 2,
+      "rank": 10,
+      "lesson": "ordine",
+      "title_ro": "Stop-ul e un ordin separat",
+      "text_ro": "La acțiunile și ETF-urile reale, XTB nu atașează stop-ul la cumpărare. Fără Sell Stop-ul pus imediat după execuție, o zi proastă te poate costa mult peste plan."
+    },
+    "ordin_program": {
+      "severity": "info",
+      "tier": 2,
+      "rank": 30,
+      "lesson": "ordine",
+      "title_ro": "Ordinele, doar cu bursa deschisă",
+      "text_ro": "Ordinele pe acțiuni și ETF-uri reale se pun sau se modifică doar cu bursa deschisă sau în pre-deschidere. Pune Buy Limit-ul când poți urmări piața, ca să pui Sell Stop-ul imediat după execuție."
+    },
+    "fara_trailing": {
+      "severity": "info",
+      "tier": 2,
+      "rank": 40,
+      "lesson": "ordine",
+      "title_ro": "Stop-ul îl muți tu",
+      "text_ro": "XTB nu are trailing stop pe acțiuni și ETF-uri. Când aplicația spune MUTĂ STOP-UL, modifici manual Sell Stop-ul."
+    },
+    "ore_extinse": {
+      "severity": "info",
+      "tier": 2,
+      "rank": 60,
+      "lesson": "momentul",
+      "title_ro": "Lasă tranzacționarea 24/5 oprită",
+      "text_ro": "În afara sesiunii principale ({us_open}–{us_close}, ora României) spread-urile sunt mai mari și prețul poate sări. Atunci un ordin «la piață» devine automat ordin limită."
+    },
+    "simbol_xtb": {
+      "severity": "info",
+      "tier": 2,
+      "rank": 70,
+      "lesson": "ordine",
+      "title_ro": "În xStation: {xtb_symbol}",
+      "text_ro": "Caută {xtb_symbol} sau numele instrumentului și verifică să fie varianta reală (STC), nu CFD-ul cu același nume."
+    },
+    "alerta_tinta": {
+      "severity": "info",
+      "tier": 0,
+      "rank": 0,
+      "lesson": "ordine",
+      "title_ro": "Ținta 1: cum afli",
+      "variants": {
+        "radar": {
+          "text_ro": "După ce adaugi poziția în «Pozițiile mele», aplicația te anunță pe Telegram când prețul ajunge la ținta 1 ({t1})."
+        },
+        "xstation": {
+          "text_ro": "Radarul pornește după publicarea online; până atunci pune în xStation o alertă de preț la {t1} (o vezi doar în aplicația XTB)."
+        }
+      }
+    },
+    "alerta_asteapta": {
+      "severity": "info",
+      "tier": 1,
+      "rank": 80,
+      "lesson": "ordine",
+      "title_ro": "Revii când devine CUMPĂRĂ",
+      "text_ro": "Analiza se reface în fiecare seară; apasă ★ ca să-l urmărești. {level_part}"
+    },
+    "deschidere": {
+      "severity": "info",
+      "tier": 2,
+      "rank": 50,
+      "lesson": "momentul",
+      "title_ro": "Fără ordin la piață la deschidere",
+      "text_ro": "{market} se deschide la {open}, ora României, iar prima jumătate de oră e cea mai agitată. Nu cumpăra «la piață» până la {open30}; cu Buy Limit, prețul îl alegi tu.",
+      "azi_ro": "Nu cumpăra «la piață» înainte de {open30}"
+    },
+    "rezultate": {
+      "severity": "avertisment",
+      "tier": 1,
+      "rank": 20,
+      "lesson": "momentul",
+      "title_ro": "Rezultate financiare {when}",
+      "title_flag_ro": "Rezultate financiare în curând",
+      "variants": {
+        "buy_near": {
+          "text_ro": "În ziua raportului prețul poate sări peste stop, iar stop-ul nu mai limitează pierderea. Ideal intri după raport; dacă intri înainte, cel mult jumătate (~{half_qty})."
+        },
+        "buy_far": {
+          "text_ro": "Poți intra, dar raportul pică în perioada în care ai ține poziția. Înainte de {date_ro}, ieși sau vinde jumătate, ca un salt de preț să nu te prindă cu toată poziția."
+        },
+        "held": {
+          "text_ro": "Înainte de raport ({date_ro}), ia în calcul să vinzi jumătate ({half}); dacă păstrezi tot, prețul poate sări peste stop."
+        }
+      },
+      "azi_ro": "Rezultate financiare {when}: ideal intri după raport",
+      "action_ro": "La XTB: ideal intri după raport; dacă intri înainte, cel mult jumătate (~{half_qty})."
+    },
+    "macro": {
+      "severity": "atenție",
+      "tier": 1,
+      "rank": 30,
+      "lesson": "momentul",
+      "title_ro": "Anunț economic important în curând",
+      "variants": {
+        "usd": {
+          "text_ro": "Datele americane apar de obicei la {us_data}, ora României, și pot mișca prețul brusc. Nu intra chiar înainte de anunț."
+        },
+        "other": {
+          "text_ro": "Anunțul poate mișca prețul brusc. Nu intra chiar înainte de el."
+        }
+      },
+      "azi_ro": "Anunț economic important în curând: nu intra chiar înainte",
+      "action_ro": "La XTB: nu pune ordinul chiar înainte de anunț; așteaptă să treacă."
+    },
+    "pericol": {
+      "severity": "atenție",
+      "tier": 1,
+      "rank": 10,
+      "lesson": "momentul",
+      "title_ro": "Piața e în PERICOL azi",
+      "text_ro": "Dacă totuși intri, ia cel mult jumătate din mărime (~{half_qty}) și folosește ordin limită. Levierul e exclus."
+    },
+    "valuta_subcont": {
+      "severity": "info",
+      "tier": 1,
+      "rank": 70,
+      "lesson": "valuta",
+      "title_ro": "Din subcontul în {ccy}",
+      "text_ro": "Cumperi din subcontul în {ccy}, ca să nu plătești conversie la fiecare tranzacție. Schimbă banii rar, în sume mai mari și în zile lucrătoare (0,5%; în weekend 0,8%).",
+      "azi_ro": "Din subcontul în {ccy}"
+    },
+    "valuta_conversie": {
+      "severity": "atenție",
+      "tier": 1,
+      "rank": 40,
+      "lesson": "valuta",
+      "title_ro": "Conversie 0,5% la cumpărare și vânzare",
+      "text_ro": "Nu ai subcont în {ccy}, așa că XTB schimbă banii la cumpărare și din nou la vânzare: ~{fee} dus-întors, adică {fee_share} din suma pe care o riști. Un subcont în {ccy} reduce costul: plătești conversia o singură dată, la transfer.",
+      "azi_ro": "Conversie ~1% dus-întors"
+    },
+    "fractiuni": {
+      "severity": "info",
+      "tier": 1,
+      "rank": 60,
+      "lesson": "fractiuni",
+      "title_ro": "Cumperi o fracțiune de {unit_sg}",
+      "text_ro": "Mărimea corectă e {qty}, sub o {unit_sg} întreagă: XTB oferă fracțiuni pe multe acțiuni și ETF-uri, iar minimul pe ordin îl vezi în xStation. Fracțiunile nu au drept de vot și nu sunt acoperite de fondul de compensare până la o {unit_sg} întreagă.",
+      "azi_ro": "Fracțiune de {unit_sg}: minimul îl vezi în xStation"
+    },
+    "bvb_ordine": {
+      "severity": "info",
+      "tier": 1,
+      "rank": 55,
+      "lesson": "bvb",
+      "title_ro": "La BVB: acțiuni întregi, ordin limită",
+      "text_ro": "Aplicația calculează pentru BVB acțiuni întregi ({qty}), în lei. La brokerul tău, folosește ordin limită, ca să controlezi prețul."
+    },
+    "fara_stop": {
+      "severity": "avertisment",
+      "tier": 0,
+      "rank": 10,
+      "lesson": "ordine",
+      "title_ro": "Poziții fără stop salvat: {n}",
+      "text_ro": "Riscul lor nu are limită: pune Sell Stop în xStation și salvează-l în «Pozițiile mele»."
+    },
+    "risc_total": {
+      "severity": "atenție",
+      "tier": 0,
+      "rank": 20,
+      "lesson": "corelatie",
+      "title_ro": "Risc deschis: ~{total_risk} din cont",
+      "text_ro": "Dacă s-ar atinge toate stop-urile, cu această poziție ai pierde ~{total_risk} din cont; ține totalul sub 4–5%."
+    },
+    "corelatie": {
+      "severity": "atenție",
+      "tier": 0,
+      "rank": 30,
+      "lesson": "corelatie",
+      "title_ro": "Seamănă cu {sym}, deja în portofoliu",
+      "text_ro": "În ultimele 60 de zile de bursă s-au mișcat aproape la fel (corelație {rho}), iar împreună ai risca ~{theme_risk} din cont. Ia jumătate din mărime sau alege altceva."
+    },
+    "ritm": {
+      "severity": "atenție",
+      "tier": 0,
+      "rank": 40,
+      "lesson": "greseli",
+      "title_ro": "{n_poz} în 7 zile",
+      "text_ro": "Cine tranzacționează des pierde de obicei mai mult, nu mai puțin. Dacă ideea nu e foarte bună, las-o pentru săptămâna viitoare."
+    },
+    "deja_detinut": {
+      "severity": "atenție",
+      "tier": 0,
+      "rank": 50,
+      "lesson": "greseli",
+      "title_ro": "O ai deja",
+      "text_ro": "Cumperi în plus doar dacă poziția e pe plus și riscul total pe ea, cu stop-ul mutat, rămâne sub {risk}%. Nu cumpăra în plus ca să faci medie la o pierdere."
+    },
+    "cont_vechi": {
+      "severity": "atenție",
+      "tier": 0,
+      "rank": 60,
+      "lesson": null,
+      "href": "#/setari",
+      "title_ro": "Actualizează suma din Setări",
+      "text_ro": "Pozițiile tale reale valorează mai mult decât contul din Setări ({account}), deci mărimile ar fi greșite. Scrie acolo valoarea totală a contului, bani plus acțiuni reale: contul înseamnă banii tăi, nu valoarea expusă prin levier."
+    },
+    "impozit": {
+      "severity": "info",
+      "tier": 2,
+      "rank": 80,
+      "lesson": "impozit",
+      "title_ro": "Impozitul se reține automat",
+      "text_ro": "Pe fiecare câștig, XTB reține 6% (sub un an) sau 3% (de la un an), după regulile din 2026. Dividendele din străinătate le declari tu în Declarația unică, până la 25 mai, iar CASS doar dacă venitul din afara salariului trece de 24.300 lei pe an (nu e consultanță fiscală)."
+    },
+    "impozit_un_an": {
+      "severity": "info",
+      "tier": 0,
+      "rank": 70,
+      "lesson": "impozit",
+      "title_ro": "Aproape un an: impozit mai mic",
+      "text_ro": "Peste {n_zile} împlinești un an cu poziția: XTB reține atunci 3% din câștig în loc de 6%. Nu păstra însă poziția doar pentru asta, dacă planul spune să ieși."
+    },
+    "taxa_cumparare": {
+      "severity": "info",
+      "tier": 1,
+      "rank": 50,
+      "lesson": "costuri",
+      "title_ro": "Taxă la cumpărare: {pct}",
+      "text_ro": "De obicei, la companiile cu sediul în {country_ro}{big}, se plătește la cumpărare o taxă de {pct} din valoare (~{amount}). Ține cont de ea în calcul.",
+      "azi_ro": "Taxă la cumpărare: {pct}"
+    },
+    "poz_iesi": {
+      "severity": "atenție",
+      "tier": 0,
+      "rank": 10,
+      "lesson": "ordine",
+      "title_ro": "La XTB: vinde toată poziția",
+      "variants": {
+        "real": {
+          "text_ro": "Dacă Sell Stop-ul s-a executat deja, poziția e închisă: apasă «Am vândut tot». Altfel anulează întâi Sell Stop-ul (altfel XTB arată «Lipsă acoperire la acțiuni»), apoi vinde toată cantitatea ({qty}); aici contează viteza, nu prețul exact."
+        },
+        "cfd": {
+          "text_ro": "În xStation închizi poziția CFD; stop-loss-ul și take-profit-ul atașate dispar odată cu ea."
+        },
+        "bvb": {
+          "text_ro": "La brokerul tău, anulează întâi ordinul stop, dacă l-ai pus, apoi vinde toată poziția ({qty})."
+        }
+      }
+    },
+    "poz_partial": {
+      "severity": "info",
+      "tier": 0,
+      "rank": 10,
+      "lesson": "ordine",
+      "title_ro": "La XTB: vinde jumătate",
+      "variants": {
+        "real_low": {
+          "text_ro": "Întâi micșorează Sell Stop-ul la {rest} și mută-l la {entry}, apoi vinde {half}. Ordinele de vânzare în așteptare nu pot depăși acțiunile pe care le ai."
+        },
+        "real_raised": {
+          "text_ro": "Întâi micșorează Sell Stop-ul la {rest}, lăsat la {stop_now}, apoi vinde {half}. Ordinele de vânzare în așteptare nu pot depăși acțiunile pe care le ai."
+        },
+        "cfd": {
+          "text_ro": "Închizi parțial {half} din volum și muți stop-loss-ul poziției la {stop_target}."
+        },
+        "bvb": {
+          "text_ro": "La brokerul tău, vinde {half} și mută ordinul stop pentru rest la {stop_target}."
+        }
+      }
+    },
+    "poz_muta_stop": {
+      "severity": "info",
+      "tier": 0,
+      "rank": 10,
+      "lesson": "ordine",
+      "title_ro": "La XTB: modifici Sell Stop-ul",
+      "variants": {
+        "real": {
+          "text_ro": "Modifici Sell Stop-ul existent în xStation, la {stop_new}; nu există trailing automat."
+        },
+        "cfd_crypto": {
+          "text_ro": "Modifici stop-loss-ul poziției la {stop_new}; pe CFD-urile crypto poți folosi și trailing stop."
+        },
+        "cfd_stock": {
+          "text_ro": "Modifici stop-loss-ul poziției la {stop_new}; pe CFD-urile pe acțiuni nu există trailing stop."
+        },
+        "bvb": {
+          "text_ro": "La brokerul tău, muți ordinul stop la {stop_new}."
+        }
+      }
+    },
+    "poz_pune_stop": {
+      "severity": "avertisment",
+      "tier": 0,
+      "rank": 20,
+      "lesson": "ordine",
+      "title_ro": "Pune stop-ul în xStation",
+      "variants": {
+        "real": {
+          "text_ro": "În xStation: Sell Stop la {stop_now}, pe toată cantitatea, apoi salvează-l aici."
+        },
+        "cfd": {
+          "text_ro": "Pune stop-loss pe poziția CFD la {stop_now}, apoi salvează-l aici."
+        },
+        "bvb": {
+          "text_ro": "La brokerul tău, pune un ordin stop la {stop_now}, dacă îl oferă; altfel urmărește nivelul zilnic. Apoi salvează-l aici."
+        }
+      }
+    },
+    "poz_fara_medie": {
+      "severity": "info",
+      "tier": 0,
+      "rank": 50,
+      "lesson": "greseli",
+      "title_ro": "Nu face medie în jos",
+      "text_ro": "Nu cumpăra în plus ca să cobori prețul mediu și nu adăuga bani ca să salvezi poziția. Stop-ul e planul."
+    },
+    "poz_valuta": {
+      "severity": "info",
+      "tier": 0,
+      "rank": 60,
+      "lesson": "valuta",
+      "title_ro": "La vânzare: încă 0,5% conversie",
+      "text_ro": "Contul nu are {ccy}, așa că XTB schimbă din nou banii la vânzare (~{fee_sell})."
+    },
+    "poz_cost_noapte": {
+      "severity": "atenție",
+      "tier": 0,
+      "rank": 40,
+      "lesson": "crypto",
+      "title_ro": "Cost de ținere: ~{accrued}",
+      "text_ro": "Până acum, finanțarea a costat ~{accrued}; fiecare noapte costă ~{per_night}. Cu cât ții mai mult, cu atât costul mănâncă din rezultat."
+    },
+    "poz_marja": {
+      "severity": "atenție",
+      "tier": 0,
+      "rank": 30,
+      "lesson": "protectie",
+      "title_ro": "Marja: XTB poate închide singur",
+      "text_ro": "Sub 50% nivel de marjă, XTB îți închide automat pozițiile, începând cu cea mai mare pierdere, fără să fie obligat să te anunțe. Verifică nivelul marjei în xStation."
+    }
+  },
+  "levier": {
+    "titles": {
+      "NU_E_NEVOIE": "Levier: nu ai nevoie",
+      "NU": "Levier: nu",
+      "POATE": "Levier: nu e exclus",
+      "NU_E_CAZUL": "Levier: nu e cazul"
+    },
+    "poate_label_ro": "Variantă cu riscuri",
+    "texts": {
+      "nu_e_nevoie": "Poziția corectă, ~{V} ({pct} din cont), încape în banii tăi liberi. Un CFD n-ar schimba pierderea la stop (~{loss}); ar adăuga doar costuri, până la ~{cost_max} în {sessions_max}.",
+      "nu_e_nevoie_nocost": "Poziția corectă, ~{V} ({pct} din cont), încape în banii tăi liberi. Un CFD n-ar schimba pierderea la stop (~{loss}); ar adăuga doar costuri în fiecare noapte.",
+      "poate": "Varianta recomandată rămâne fără levier: cumperi cât încape, ~{qty} ({value}), cu risc ~{rec_loss}. Regulile aplicației nu exclud aici un CFD, dar el costă ~{cost_max} în {sessions_max} și are riscuri în plus.",
+      "cazul": {
+        "W": "Nu e momentul să intri, deci nici levierul nu se pune.",
+        "S": "Verdictul e VINDE: nu cumperi și nu deschizi short.",
+        "N": "Fără analiză nu există plan, deci nici levier.",
+        "kind": "Nu se cumpără fără CFD; îl folosești doar ca să înțelegi piața.",
+        "bvb": "XTB nu oferă acțiuni de la Bursa de Valori București, deci levierul nu se pune.",
+        "fx": "Nu am cursul de schimb, așa că nu pot calcula mărimea."
+      }
+    },
+    "alt": {
+      "default": "Fără levier: cumperi cât încape, ~{qty} ({value}), cu risc ~{rec_loss}; e în regulă să riști mai puțin.",
+      "rezultate": "Fără levier: intră după raport sau acum cu cel mult jumătate (~{qty}).",
+      "pericol": "Fără levier: azi cel mult jumătate (~{qty}), cu ordin limită.",
+      "corelatie": "Fără levier: cel mult jumătate (~{qty}), pentru că seamănă cu {sym}, deja în portofoliu.",
+      "nofree": "Banii liberi nu ajung nici pentru cantitatea minimă ({step}): sari peste această idee.",
+      "risk_fits": "Oricum, poziția (~{pct} din cont) încape în banii tăi liberi.",
+      "crypto": "Pentru tine, la început, crypto deloc.",
+      "vehicle": "Fără levier: {etf_kind}-ul {p1}, pe pagina lui vezi verdictul și planul.",
+      "fewer": "Cu mai puține poziții deschise, poziția corectă ar încăpea fără levier."
+    },
+    "owner_clause": ", iar aici {clause}",
+    "azi_ro": "Nu încape tot: cumperi mai puțin",
+    "reasons": {
+      "crypto": {
+        "sentence_ro": "La XTB nu există crypto fără levier: orice poziție e un CFD 1:2, care costă ~0,1% din valoare în fiecare noapte."
+      },
+      "vehicle.min": {
+        "sentence_ro": "{name} nu se cumpără direct, iar cel mai mic CFD pe {cfd_name} la XTB valorează ~{min_acc}: la stop ai pierde ~{min_loss} ({min_pct} din cont), nu {risk}%."
+      },
+      "vehicle.unknown": {
+        "sentence_ro": "{name} nu se cumpără direct: la XTB ar fi un CFD, cu finanțare plătită în fiecare noapte."
+      },
+      "vehicle.policy": {
+        "sentence_ro": "{name} nu se cumpără direct, iar aplicația nu propune CFD-uri pe indici și mărfuri, ci ETF-ul care îl urmărește."
+      },
+      "stop": {
+        "sentence_ro": "Planul nu are un stop valid, iar fără stop nu se discută levier."
+      },
+      "risk": {
+        "sentence_ro": "Cu {risk}% risc pe tranzacție, levierul nu se discută: planul tău e de cel mult 1%."
+      },
+      "owner_cfd": {
+        "sentence_ro": "Ești la început: CFD-urile sunt oprite, cum e recomandat.",
+        "label_ro": "CFD-urile sunt oprite (recomandat la început)",
+        "cond_ro": "Ai pornit CFD-urile în Setări"
+      },
+      "experience.none": {
+        "sentence_ro": "Ești la început: levierul se discută abia la 3 luni după prima poziție salvată în aplicație.",
+        "label_ro": "Încă nu au trecut 3 luni de la prima poziție salvată",
+        "cond_ro": "Cel puțin 3 luni de la prima poziție și 7 zile de la pornirea CFD-urilor"
+      },
+      "experience.recent": {
+        "sentence_ro": "Ești la început: levierul se discută abia după {date_ro}, la 3 luni de la prima poziție."
+      },
+      "experience.cooling": {
+        "sentence_ro": "Ai pornit CFD-urile pe {date_ro}: aplicația le ia în calcul abia după 7 zile.",
+        "label_ro": "Au trecut mai puțin de 7 zile de la pornirea CFD-urilor"
+      },
+      "owner_lev": {
+        "sentence_ro": "Ai ales fără levier în Setări.",
+        "label_ro": "Ai ales fără levier",
+        "cond_ro": "Ai ales un levier maxim peste 1:1"
+      },
+      "probation.none": {
+        "sentence_ro": "«Scor» nu are încă date, deci nu există dovezi că recomandările câștigă.",
+        "label_ro": "«Scor» nu are încă date",
+        "cond_ro": "«Scor» (pe hârtie): cel puțin 30 de tranzacții pe {class_name}, cu rezultat mediu pozitiv"
+      },
+      "probation.few": {
+        "sentence_ro": "În «Scor» sunt doar {n} tranzacții închise pe {class_name}; levierul se discută de la 30.",
+        "label_ro": "«Scor» (pe hârtie), {class_name}: {n} tranzacții, {avg} R în medie: prea puține ca dovadă"
+      },
+      "probation.negative": {
+        "sentence_ro": "Pe {n} tranzacții cu {class_name}, rezultatul mediu din «Scor» e {avg} R, nu pozitiv.",
+        "label_ro": "«Scor» (pe hârtie), {class_name}: rezultat mediu {avg} R"
+      },
+      "credible": {
+        "sentence_ro": "Levierul se ia în calcul doar la încredere ridicată; aici încrederea e {conf}.",
+        "clause_ro": "încrederea e doar {conf}",
+        "label_ro": "Încrederea e {conf}, nu ridicată",
+        "cond_ro": "Încredere ridicată"
+      },
+      "events.earnings": {
+        "sentence_ro": "Compania își anunță rezultatele {when}, cât ai ține poziția, iar prețul poate sări peste stop.",
+        "clause_ro": "compania își anunță rezultatele {when}",
+        "label_ro": "Rezultate financiare {when}",
+        "cond_ro": "Fără rezultate în următoarele 28 de zile; fără anunț economic azi sau mâine"
+      },
+      "events.unknown": {
+        "sentence_ro": "Nu știu când își anunță compania rezultatele, iar în ziua raportului prețul poate sări peste stop.",
+        "clause_ro": "nu știu data rezultatelor",
+        "label_ro": "Nu știu data rezultatelor"
+      },
+      "events.macro": {
+        "sentence_ro": "Azi sau mâine are loc un anunț economic important, iar prețul poate sări.",
+        "clause_ro": "azi sau mâine e un anunț economic important",
+        "label_ro": "Anunț economic azi sau mâine"
+      },
+      "events.calendar": {
+        "sentence_ro": "Nu am calendarul economic de azi și mâine, deci nu știu dacă urmează un anunț important.",
+        "clause_ro": "nu am calendarul economic",
+        "label_ro": "Nu am calendarul economic"
+      },
+      "vol.atr": {
+        "sentence_ro": "Se mișcă în medie {atr} pe zi; levierul se discută doar sub 2%.",
+        "clause_ro": "se mișcă {atr} pe zi",
+        "label_ro": "Se mișcă {atr} pe zi",
+        "cond_ro": "Se mișcă sub 2% pe zi, iar piața nu e în PERICOL"
+      },
+      "vol.pericol": {
+        "sentence_ro": "Piața e în PERICOL azi.",
+        "clause_ro": "piața e în PERICOL",
+        "label_ro": "Piața e în PERICOL"
+      },
+      "vol.unknown": {
+        "sentence_ro": "Nu am volatilitatea zilnică; deschide instrumentul pentru calculul complet.",
+        "clause_ro": "nu am volatilitatea",
+        "label_ro": "Nu am volatilitatea"
+      },
+      "vol.mood": {
+        "sentence_ro": "Nu știu starea pieței de azi.",
+        "clause_ro": "nu știu starea pieței",
+        "label_ro": "Nu știu starea pieței"
+      },
+      "liquid": {
+        "sentence_ro": "Se tranzacționează puțin, deci ieșirea la prețul dorit poate fi grea.",
+        "clause_ro": "se tranzacționează puțin",
+        "label_ro": "Se tranzacționează puțin",
+        "cond_ro": "Se tranzacționează destul"
+      },
+      "liquid.unknown": {
+        "sentence_ro": "Nu știu cât de lichid e.",
+        "clause_ro": "nu știu lichiditatea",
+        "label_ro": "Nu știu lichiditatea"
+      },
+      "portfolio.nostop": {
+        "sentence_ro": "Ai poziții fără stop salvat, deci riscul total nu se poate calcula.",
+        "clause_ro": "ai poziții fără stop",
+        "label_ro": "Ai poziții fără stop",
+        "cond_ro": "Risc deschis total sub 4%, toate pozițiile cu stop"
+      },
+      "portfolio.over": {
+        "sentence_ro": "Cu această poziție, riscul deschis ar ajunge la ~{total_risk} din cont, peste 4%.",
+        "clause_ro": "riscul deschis ar ajunge la {total_risk}",
+        "label_ro": "Riscul deschis ar ajunge la {total_risk} din cont"
+      },
+      "portfolio.unknown": {
+        "sentence_ro": "Nu am putut calcula valoarea tuturor pozițiilor tale.",
+        "clause_ro": "nu știu valoarea tuturor pozițiilor",
+        "label_ro": "Valoarea unor poziții nu se poate calcula"
+      },
+      "theme": {
+        "sentence_ro": "Seamănă cu {sym}, deja în portofoliul tău: împreună ar risca ~{theme_risk} din cont, peste 2%.",
+        "clause_ro": "seamănă cu {sym}, deja în portofoliu",
+        "label_ro": "Seamănă cu {sym}, deja în portofoliu",
+        "cond_ro": "Nu seamănă cu pozițiile tale (sau riscul comun e sub 2%)"
+      },
+      "theme.unknown": {
+        "sentence_ro": "Nu am putut verifica dacă seamănă cu pozițiile tale.",
+        "clause_ro": "nu am verificat asemănarea cu pozițiile tale",
+        "label_ro": "Nu am verificat asemănarea cu pozițiile tale"
+      },
+      "pace": {
+        "sentence_ro": "Ai deschis deja {n_poz} în ultimele 7 zile; când tranzacționezi des, levierul face mai mult rău.",
+        "clause_ro": "ai deschis {n_poz} în 7 zile",
+        "label_ro": "{n_poz} în 7 zile",
+        "cond_ro": "Cel mult 2 poziții noi în ultimele 7 zile"
+      },
+      "min_size": {
+        "sentence_ro": "Cel mai mic CFD pe {name} la XTB valorează ~{min_value_text}, peste mărimea corectă (~{V}).",
+        "clause_ro": "cel mai mic CFD e prea mare",
+        "label_ro": "Cel mai mic CFD e prea mare",
+        "cond_ro": "Cel mai mic CFD încape în mărimea corectă"
+      },
+      "min_size.unknown": {
+        "sentence_ro": "Nu știu mărimea minimă a CFD-ului; verifică în xStation.",
+        "clause_ro": "nu știu mărimea minimă a CFD-ului",
+        "label_ro": "Nu știu mărimea minimă a CFD-ului"
+      },
+      "cost": {
+        "sentence_ro": "Un CFD ar costa ~{cost_max} în {sessions_max}, adică {cost_share} din câștigul posibil, dacă prețul ajunge la ținta 1. Costul îl plătești în orice caz; câștigul nu e garantat.",
+        "clause_ro": "un CFD ar costa ~{cost_max}",
+        "label_ro": "Un CFD ar costa ~{cost_max} ({cost_share} din câștigul posibil)",
+        "cond_ro": "Costul CFD-ului sub ~{thr_money} în {sessions_max}"
+      },
+      "cost.unknown": {
+        "sentence_ro": "Nu știu costul de finanțare pentru acest CFD; verifică în xStation.",
+        "clause_ro": "nu știu costul CFD-ului",
+        "label_ro": "Nu știu costul CFD-ului"
+      },
+      "exposure": {
+        "sentence_ro": "Toate pozițiile ar ajunge la de {x} ori contul, peste limita ta de {max} ori.",
+        "clause_ro": "expunerea ar trece de limita ta",
+        "label_ro": "Expunerea ar ajunge la de {x} ori contul",
+        "cond_ro": "Expunerea totală sub limita ta (de {max} ori contul)"
+      },
+      "margin": {
+        "sentence_ro": "Banii liberi ({free}) nu acoperă de 3 ori garanția presupusă (~{margin_min}).",
+        "clause_ro": "banii liberi nu acoperă garanția de 3 ori",
+        "label_ro": "Banii liberi nu acoperă de 3 ori garanția",
+        "cond_ro": "Bani liberi pentru de 3 ori garanția"
+      }
+    },
+    "why": {
+      "fits_ro": "Încape în banii tăi: {V} din {free} liberi ({pct} din cont).",
+      "fits_label_ro": "motiv",
+      "reasons_title_ro": "Motive să nu folosești levier:",
+      "checklist_title_ro": "Ce ar trebui să fie adevărat ca levierul să aibă sens",
+      "met_ro": "îndeplinit",
+      "unmet_ro": "nu"
+    },
+    "calc": {
+      "size_ro": "Mărimea corectă: {ideal_qty} ≈ {V} ({pct} din cont)",
+      "stop_ro": "Distanța până la stop: {stop_pct} · pierderea la stop: ~{loss}, aceeași cu sau fără levier",
+      "free_ro": "Bani liberi acum: {free} (contul minus pozițiile reale deschise)",
+      "cost_off_ro": "Un CFD te-ar costa ~{cost_max} în {sessions_max}: finanțare ~{fin_max}, adaos ~{markup}{conv_part}",
+      "fin_on_ro": "Finanțare: ~{fin_exp} pe {nights_exp}, ~{fin_max} pe {nights_max}",
+      "markup_on_ro": "Adaos XTB în preț: ~{markup} (0,30% dus-întors){conv_part}",
+      "margin_on_ro": "Garanție presupusă: ~{margin_min} (50% din valoare; XTB cere 20–100% pe acțiuni, verifică în xStation, ⓘ)",
+      "gain_ro": "Câștigul posibil, dacă prețul ajunge la ținta 1: ~{gain_t1}; costul ar lua {cost_share} din el ({cost_R} R)",
+      "stress_ro": "Scenariu rău: deschidere cu {gap} mai jos → pierdere ~{gap_loss} (de {gap_R} ori riscul plănuit)",
+      "footer_ro": "Estimări din tabelele XTB în vigoare la {financing_as_of}; XTB le schimbă săptămânal.",
+      "stale_ro": "(cifre posibil vechi)",
+      "conv_part_ro": ", conversie ~{conv}"
+    },
+    "poate_lines": [
+      "La stop, pierderea rămâne ~{loss}, ca fără levier.",
+      "Dacă prețul se deschide cu {gap} mai jos, pierzi ~{gap_loss} cu CFD-ul (de {gap_R} ori riscul plănuit) și ~{gap_loss_fit} fără levier.",
+      "Garanția presupusă: ~{margin_min} (50% din valoare; valoarea exactă o vezi în xStation, ⓘ)."
+    ],
+    "cfd_title_ro": "Dacă alegi totuși CFD-ul",
+    "cfd_steps": [
+      "Încearcă întâi pașii în contul demo XTB.",
+      "În xStation alege CFD-ul pe {xtb_symbol} (nu acțiunea reală) și setează volumul la {ideal_qty}; verifică în fereastra ordinului că valoarea poziției e ~{V_inst}. Dacă nu se potrivește, nu deschide.",
+      "Atașează stop-loss la {stop} și take-profit la {t1} chiar pe ordin.",
+      "Verifică în xStation (ⓘ) garanția cerută și finanțarea pe noapte.",
+      "Seara, verifică nivelul marjei: sub 50%, XTB închide singur pozițiile."
+    ]
+  },
+  "steps": {
+    "title_ro": "Dacă hotărăști să intri:",
+    "real": {
+      "find_stock": "În xStation caută {xtb_symbol} și alege acțiunea reală (STC), nu CFD-ul.",
+      "find_etf": "În xStation caută {xtb_symbol} și alege ETF-ul real, nu CFD-ul.",
+      "find_none": "În xStation caută numele companiei și alege acțiunea reală (STC), nu CFD-ul.",
+      "find_other": "Caută fondul după nume în xStation; dacă îl găsești doar pe altă bursă sau în altă monedă, nu folosi prețurile din acest plan.",
+      "buy": "Când poți urmări piața, după {open30} (ora României), și doar dacă prețul e încă peste {stop}: Buy Limit (cumpărare la preț limită) la {entry}{entry_alt_part}, pentru ~{qty}, valabil doar azi.",
+      "buy_earnings": "Ideal, intri după raport ({earnings_ro}). Dacă intri înainte: după {open30} (ora României), doar dacă prețul e încă peste {stop}, Buy Limit la {entry}, pentru cel mult ~{qty} (jumătate), valabil doar azi.",
+      "buy_no_time": "după prima jumătate de oră de la deschidere",
+      "stop": "Imediat după execuție: Sell Stop (vânzare automată la un preț mai mic) la {stop}, pe toată cantitatea cumpărată.",
+      "cancel": "Seara, anulează Buy Limit-ul dacă nu s-a executat: verdictul și planul se refac în fiecare seară.",
+      "target": "La ținta 1 ({t1}), urmează «Pozițiile mele»: îți arată ce vinzi și unde muți Sell Stop-ul.",
+      "entry_alt_part": " (sau la {entry_alt}, dacă aștepți retestarea)"
+    }
+  },
+  "portfolio": {
+    "title_ro": "Portofoliul tău",
+    "order": [
+      "fara_stop",
+      "risc_total",
+      "corelatie",
+      "ritm",
+      "deja_detinut",
+      "cont_vechi"
+    ],
+    "summary_ro": "Risc total deschis: ~{total_risk} din cont",
+    "nostop_ro": "Poziții fără stop: {n}"
+  },
+  "settings_ro": {
+    "cont_help": "Valoarea totală a contului tău XTB: banii plus acțiunile și ETF-urile reale, la prețul de acum.",
+    "ccy_label": "Subconturile tale la XTB",
+    "ccy_help": "Pentru acțiunile în altă monedă decât subconturile tale, XTB ia 0,5% la schimb, la cumpărare și la vânzare.",
+    "ccy_main": "contul principal",
+    "ccy_last": "Păstrează cel puțin un subcont.",
+    "card_title": "CFD-uri și levier",
+    "card_sub": "La început: fără CFD-uri și fără levier",
+    "switch_title": "Accept CFD-uri",
+    "switch_help": "Recomandat la început: oprit. Chiar pornit, aplicația ia în calcul un CFD doar după 3 luni de la prima poziție salvată, după 7 zile de la pornire și doar când trec toate verificările.",
+    "sheet_title": "Înainte să pornești CFD-urile",
+    "sheet_intro": "Bifează doar ce e adevărat. Le poți opri oricând.",
+    "sheet_checks": [
+      "Știu că 79% dintre conturile de retail pierd bani pe CFD-uri la XTB (cifra afișată de XTB în decembrie 2026).",
+      "Știu că un CFD costă finanțare în fiecare noapte, pe toată valoarea, chiar fără levier (~7–9% pe an la acțiuni).",
+      "Știu că levierul nu micșorează pierderea la stop, iar un salt de preț peste stop mă poate costa mult mai mult.",
+      "Știu că la un CFD nu dețin nimic: contractul e cu XTB, iar sub 50% nivel de marjă XTB îmi închide pozițiile fără să fie obligat să mă anunțe.",
+      "Am încercat întâi în contul demo XTB cum se deschide și se închide un CFD."
+    ],
+    "sheet_help": "Bifează toate cele 5 ca să poți porni.",
+    "sheet_ok": "Pornește CFD-urile",
+    "sheet_cancel": "Renunță",
+    "toast_on": "CFD-urile sunt pornite. Aplicația îți arată un CFD doar ca variantă, când trec toate verificările, și nu înainte de {date_ro}.",
+    "toast_on_nofirst": "CFD-urile sunt pornite. Aplicația îți arată un CFD doar ca variantă, când trec toate verificările, și cel mai devreme la 3 luni după prima poziție salvată.",
+    "seg_label": "Levier maxim pe tot contul",
+    "seg_options": [
+      {
+        "value": 1,
+        "label": "Fără levier"
+      },
+      {
+        "value": 1.5,
+        "label": "1:1,5"
+      },
+      {
+        "value": 2,
+        "label": "1:2"
+      }
+    ],
+    "seg_help": "Valoarea tuturor pozițiilor împărțită la cont. Niciodată mai mult de 2 ori contul, chiar dacă XTB permite 1:5 pe acțiuni.",
+    "seg_disabled": "Pornește întâi «Accept CFD-uri».",
+    "seg_toast": "Aplicația îți arată un CFD doar ca variantă, când trec toate verificările; de cele mai multe ori răspunsul rămâne «nu»."
+  },
+  "summary_ro": "Pe scurt: pentru stilul tău (tranzacții de câteva zile până la câteva săptămâni) și costurile de azi ale XTB, levierul nu merită: la contul tău, regulile aplicației nu ajung niciodată la «da». Aplicația îți arată totuși, la fiecare instrument, de ce.",
+  "lessons": [
+    {
+      "id": "levier",
+      "title_ro": "Levierul, pe înțelesul tău",
+      "summary_ro": "Levierul nu schimbă cât pierzi la stop; schimbă doar câți bani blochezi și adaugă costuri și riscuri.",
+      "sections": [
+        {
+          "h_ro": "Ce este",
+          "p_ro": "Levierul înseamnă o expunere mai mare decât banii tăi liberi. La XTB îl primești doar prin CFD-uri: brokerul blochează o garanție (marja), iar tu câștigi sau pierzi din mișcarea întregii poziții. Acțiunile și ETF-urile reale nu au levier."
+        },
+        {
+          "h_ro": "Cât levier dă XTB",
+          "p_ro": "Pentru clienții de retail, maximul e 1:30 și e fixat pe fiecare instrument: nu îl poți micșora și nici opri. Pe acțiuni e cel mult 1:5 (la multe acțiuni, garanția cerută e de 25–100%), pe indicii mari 1:20, pe crypto 1:2. Limitele vin din regulile europene: 30:1 pe valutele mari, 20:1 pe indicii mari și pe aur, 10:1 pe alte mărfuri și indici, 5:1 pe acțiuni, 2:1 pe crypto."
+        },
+        {
+          "h_ro": "Calculul care contează",
+          "p_ro": "Mărimea poziției vine din stop, nu din levier. Exemplu: cont de 1.000 €, risc de 1% (10 €), stop la 4% sub intrare. Cumperi de 250 €, cu sau fără levier, iar la stop pierzi 10 € în ambele cazuri. Cu levier 1:5 ai bloca doar 50 € ca garanție; restul rămâne la fel."
+        },
+        {
+          "h_ro": "Ce adaugă levierul",
+          "p_ro": "Finanțare în fiecare noapte, pe toată valoarea poziției. Un salt de preț mai scump pe partea care nu încăpea în banii tăi: la un salt de 20%, o poziție de 250 € pierde 50 €, iar una de 1.000 € (stop la 1%) pierde 200 €. Și închiderea automată: sub 50% nivel de marjă, XTB îți închide pozițiile, începând cu cea mai mare pierdere."
+        },
+        {
+          "h_ro": "Ce spun cifrele",
+          "p_ro": "La XTB, 79% dintre conturile de retail pierd bani pe CFD-uri (cifra afișată în decembrie 2026). Studiile autorităților europene au găsit 74–89%. Experiența nu a schimbat rezultatul: în Franța, dintre cei care au tranzacționat patru ani la rând, procentul celor pe pierdere a crescut de la 82% la 88%."
+        },
+        {
+          "h_ro": "Când ar avea sens",
+          "p_ro": "Doar ca să încapă în cont o poziție calculată corect, cu riscul tău de 1%, și doar dacă trec toate verificările aplicației: încredere ridicată, fără rezultate financiare apropiate, volatilitate mică, cost mic și cel puțin 3 luni de la prima poziție. La contul tău de azi și la costurile XTB, regulile aplicației nu ajung la «da»: de exemplu, cel mai mic CFD pe DAX valorează în jur de 1.200 €, de câteva ori mărimea potrivită."
+        },
+        {
+          "h_ro": "Ce să nu faci",
+          "p_ro": "Nu cere statut de client profesional ca să primești levier mai mare: levierul de 1:200 vine fără protecțiile pentru clienții de retail."
+        }
+      ],
+      "terms": [
+        "Levier (leverage)",
+        "CFD",
+        "Marjă"
+      ]
+    },
+    {
+      "id": "cfd-sau-real",
+      "title_ro": "Acțiune reală, ETF sau CFD",
+      "summary_ro": "Pentru stilul tău, alegi aproape mereu varianta reală: o deții, fără finanțare peste noapte și fără marjă.",
+      "sections": [
+        {
+          "h_ro": "Acțiunea sau ETF-ul real",
+          "p_ro": "Cumperi cu banii tăi și deții instrumentul; în xStation apare ca STC. Comisionul e 0% până la 100.000 € rulaj pe lună, nu plătești finanțare peste noapte și XTB nu îți poate închide poziția din cauza marjei. La ETF-uri plătești doar comisionul anual al fondului (TER), inclus în preț."
+        },
+        {
+          "h_ro": "ETF și ETC",
+          "p_ro": "Un ETF urmărește un indice, de exemplu S&P 500 sau DAX; un ETC urmărește o marfă, ca aurul. Fondurile «Acc» (cu acumulare) reinvestesc dividendele, deci nu ai dividende de declarat. ETC-urile pe petrol urmăresc contracte futures, nu prețul zilei, și pot rămâne în urmă pe termen lung."
+        },
+        {
+          "h_ro": "CFD-ul",
+          "p_ro": "Un CFD e un contract cu XTB: nu deții nimic, doar câștigi sau pierzi din diferența de preț. Pe acțiuni, XTB adaugă 0,30% în preț (0,15% la intrare și 0,15% la ieșire) și ia finanțare în fiecare noapte, pe toată valoarea: ~7–9% pe an pe acțiuni și indici, ~12,7% pe aur, ~15,7% pe petrol, ~35% pe crypto. CFD-urile pe valute, indici și mărfuri se închid automat după 365 de zile."
+        },
+        {
+          "h_ro": "Ce alegi",
+          "p_ro": "Pentru tranzacții de câteva zile sau săptămâni: acțiunea sau ETF-ul real. Pe un indice sau pe aur: ETF-ul sau ETC-ul real, nu CFD-ul. Aplicația îți arată varianta reală la fiecare instrument, în cardul «Cum se tranzacționează la XTB»."
+        }
+      ],
+      "terms": [
+        "Acțiune",
+        "ETF",
+        "ETC",
+        "CFD"
+      ]
+    },
+    {
+      "id": "costuri",
+      "title_ro": "Ce plătești la XTB",
+      "summary_ro": "Acțiunile reale sunt ieftine la XTB; conversia valutară și CFD-urile sunt costurile care contează.",
+      "sections": [
+        {
+          "h_ro": "Comisionul",
+          "p_ro": "Acțiunile și ETF-urile reale au comision 0% până la 100.000 € rulaj pe lună (cumpărări plus vânzări). Peste această sumă, comisionul e 0,2%, cel puțin 10 €."
+        },
+        {
+          "h_ro": "Conversia valutară",
+          "p_ro": "Când cumperi o acțiune în altă monedă decât cea a subcontului, XTB ia 0,5% la cumpărare și încă 0,5% la vânzare. Un transfer între subconturile tale costă 0,5% o singură dată (0,8% în weekend și de sărbători)."
+        },
+        {
+          "h_ro": "Taxe locale la cumpărare",
+          "p_ro": "La unele burse se plătește o taxă la cumpărare: Regatul Unit 0,5% (la companiile cu sediul acolo), Franța 0,4% și Spania 0,2% (la companiile de peste 1 miliard €), Italia 0,1% (la companiile de peste 500 de milioane €)."
+        },
+        {
+          "h_ro": "Alte costuri",
+          "p_ro": "Custodia costă 0,02% pe an doar peste 250.000 €. Taxa de inactivitate, de cel mult 10 € pe lună, apare doar după un an fără tranzacții și 90 de zile fără depunere, și niciodată cât ai poziții deschise."
+        },
+        {
+          "h_ro": "Cât costă un CFD: un exemplu",
+          "p_ro": "Un CFD pe o acțiune americană de 250 €, ținut 28 de nopți: finanțare 250 € × 0,02367% × 28 ≈ 1,66 €, plus adaosul de 0,30% ≈ 0,75 €, deci ~2,41 €. Cu stop de 4% (risc de 10 €), asta înseamnă ~0,24 din riscul tău, plătite indiferent cum se termină tranzacția."
+        },
+        {
+          "h_ro": "Unde vezi costurile",
+          "p_ro": "În xStation, la detaliile instrumentului (ⓘ), și în tabelele XTB actualizate săptămânal. Cifrele din aplicație vin din tabelele XTB în vigoare la 7 decembrie 2026."
+        }
+      ],
+      "terms": [
+        "Comision",
+        "Conversie valutară",
+        "Swap/overnight",
+        "Spread"
+      ]
+    },
+    {
+      "id": "short",
+      "title_ro": "De ce nu pariezi pe scădere",
+      "summary_ro": "VINDE înseamnă pentru tine: ieși sau strângi stop-ul, nu deschizi short.",
+      "sections": [
+        {
+          "h_ro": "Ce e short-ul",
+          "p_ro": "Vinzi acum ceva ce nu ai, ca să cumperi înapoi mai ieftin. La XTB, acțiunile reale nu se pot vinde în lipsă: short se face doar prin CFD."
+        },
+        {
+          "h_ro": "De ce e riscant",
+          "p_ro": "Prețul poate urca oricât, deci pierderea poate depăși cu mult suma plănuită și poate goli contul. În ianuarie 2021, acțiunea GameStop a ajuns în câteva săptămâni la peste 20 de ori prețul de la începutul lunii, iar cei care pariaseră pe scădere au fost forțați să cumpere scump."
+        },
+        {
+          "h_ro": "Costuri ascunse",
+          "p_ro": "Pe un CFD short plătești în fiecare noapte, plătești dividendul în ziua ex-dividend, iar XTB poate închide poziția dacă cel care a împrumutat acțiunile le cere înapoi. Posibilitatea de short se schimbă de la o zi la alta."
+        },
+        {
+          "h_ro": "Ce înseamnă VINDE în aplicație",
+          "p_ro": "Dacă o ai: ieși sau strângi stop-ul, cum îți spune «Pozițiile mele». Dacă nu o ai: aștepți. Aplicația nu propune niciodată un short."
+        }
+      ],
+      "terms": [
+        "Short",
+        "CFD",
+        "Dividend"
+      ]
+    },
+    {
+      "id": "ordine",
+      "title_ro": "Ordinele în xStation",
+      "summary_ro": "La acțiunile reale: Buy Limit la intrare, Sell Stop separat imediat după execuție, fără trailing automat.",
+      "sections": [
+        {
+          "h_ro": "La piață, limită, stop",
+          "p_ro": "Un ordin «la piață» se execută aproape întotdeauna, dar fără un preț garantat. Un ordin limită (Buy Limit, Sell Limit) se execută doar la prețul ales sau la unul mai bun, dar s-ar putea să nu se execute. Un Sell Stop devine ordin la piață când prețul atinge nivelul, deci la un salt de preț se execută mai jos."
+        },
+        {
+          "h_ro": "La acțiunile reale, stop-ul e separat",
+          "p_ro": "La acțiunile și ETF-urile reale nu poți atașa stop-loss sau take-profit la cumpărare. Pui separat un Sell Stop (rolul de stop-loss) și, dacă vrei, un Sell Limit (rolul de take-profit), din «Tranzacțiile mele», cu butonul +. Ordinele de vânzare în așteptare nu pot depăși acțiunile pe care le ai: un Sell Stop pe toată cantitatea blochează un Sell Limit."
+        },
+        {
+          "h_ro": "Ordinea la vânzare",
+          "p_ro": "Ca să vinzi, anulează sau micșorează întâi Sell Stop-ul; altfel XTB refuză vânzarea cu mesajul «Lipsă acoperire la acțiuni». Dacă Sell Stop-ul s-a executat deja, poziția e închisă."
+        },
+        {
+          "h_ro": "Când le poți pune",
+          "p_ro": "Ordinele pe acțiuni se pun sau se modifică doar cu bursa deschisă sau în pre-deschidere. Un ordin fără termen rămâne activ până se execută sau îl anulezi: seara, anulează Buy Limit-ul neexecutat, pentru că planul se reface zilnic. La o deschidere cu salt, ordinele limită și stop se execută la primul preț disponibil."
+        },
+        {
+          "h_ro": "Trailing stop",
+          "p_ro": "La XTB nu există trailing stop pe acțiuni și ETF-uri, nici pe CFD-urile lor. Când aplicația spune MUTĂ STOP-UL, modifici tu Sell Stop-ul."
+        },
+        {
+          "h_ro": "Rețeta aplicației",
+          "p_ro": "1. Caută simbolul și alege acțiunea reală. 2. Când poți urmări piața, după prima jumătate de oră, pune un Buy Limit la intrarea din plan, valabil doar azi. 3. Imediat după execuție, pune un Sell Stop la stop-ul din plan, pe toată cantitatea. 4. Seara, anulează ce nu s-a executat. 5. La ținta 1, urmează «Pozițiile mele»: întâi micșorezi Sell Stop-ul, apoi vinzi jumătate."
+        },
+        {
+          "h_ro": "La un CFD",
+          "p_ro": "Stop-loss-ul și take-profit-ul se atașează chiar pe ordin, dar nici aici stop-ul nu e garantat: la un salt se execută la primul preț disponibil. Atenție și la acțiunile reale: un ordin «la piață» poate trece peste banii din cont, iar soldul negativ se plătește cu dobândă penalizatoare."
+        }
+      ],
+      "terms": [
+        "Ordin la piață",
+        "Ordin limită",
+        "Stop-loss",
+        "Take-profit",
+        "Trailing stop",
+        "Buy Limit / Sell Limit",
+        "Sell Stop"
+      ]
+    },
+    {
+      "id": "momentul",
+      "title_ro": "Când intri",
+      "summary_ro": "Evită prima jumătate de oră, zilele cu rezultate financiare și minutele dinaintea datelor economice mari.",
+      "sections": [
+        {
+          "h_ro": "Ora României",
+          "p_ro": "Tabelele XTB folosesc ora Poloniei; ora României e cu o oră mai târziu. Bursele europene se deschid la 10:00, ora României. Bursa americană se deschide de obicei la 16:30 și se închide la 23:00, dar în câteva săptămâni din martie și din octombrie–noiembrie, când SUA și Europa schimbă ora în zile diferite, se deschide la 15:30. Aplicația calculează ora exactă."
+        },
+        {
+          "h_ro": "Prima jumătate de oră",
+          "p_ro": "În primele 15 minute, mișcările de preț au fost de aproximativ 4 ori mai mari decât la prânz pe bursa americană și de 3,3 ori pe cele europene (măsurate pe ultimele ~60 de zile de bursă). Maximul sau minimul zilei s-a format în primele 30 de minute în 83% din zile în SUA. Nu cumpăra «la piață» atunci."
+        },
+        {
+          "h_ro": "Rezultatele financiare",
+          "p_ro": "În ziua raportului, prețul sare des peste stop. Pe 40 de acțiuni americane mari, în 2021–2026, un stop la 2 × ATR a fost sărit în 16,9% din zilele de rezultate, față de 0,10% în celelalte zile. Exemple: Meta s-a deschis cu −24% în februarie 2022, iar Netflix cu −30% în aprilie 2022."
+        },
+        {
+          "h_ro": "Datele economice",
+          "p_ro": "Datele americane importante, ca inflația sau locurile de muncă, apar de obicei la 15:30, ora României (14:30 în săptămânile cu ora decalată), și pot mișca brusc prețurile. Nu pune un ordin chiar înainte de anunț."
+        },
+        {
+          "h_ro": "Seara și weekendul",
+          "p_ro": "Vinerea, tranzacționarea CFD-urilor se oprește la 24:00, ora României, iar între 24:00 și 01:00 lichiditatea e mică. Tranzacționarea 24/5 pe acțiunile americane reale (opțională în setările XTB) are spread-uri mai mari: las-o oprită."
+        }
+      ],
+      "terms": [
+        "Sesiune de tranzacționare",
+        "Gap",
+        "Pre-deschidere",
+        "Pre-market"
+      ]
+    },
+    {
+      "id": "valuta",
+      "title_ro": "Subcontul în USD și conversia",
+      "summary_ro": "Acțiunile americane le cumperi din subcontul în USD, ca să nu plătești 1% la fiecare tranzacție.",
+      "sections": [
+        {
+          "h_ro": "De ce un subcont",
+          "p_ro": "Dacă cumperi o acțiune americană din contul în EUR, XTB ia 0,5% la cumpărare și încă 0,5% la vânzare: ~1% dus-întors. Cu stop de 4%, asta înseamnă un sfert din suma pe care o riști."
+        },
+        {
+          "h_ro": "Cum faci",
+          "p_ro": "Deschizi un subcont în USD și muți bani rar, în sume mai mari și în zile lucrătoare: transferul costă 0,5% o singură dată (0,8% în weekend și de sărbători). Ții dolarii acolo între tranzacții."
+        },
+        {
+          "h_ro": "Și cursul se mișcă",
+          "p_ro": "Cât ții o acțiune americană, cursul EUR/USD se mișcă și el: în 2021–2026, mișcarea obișnuită în 20 de zile de bursă a fost ~1,4%, iar într-un caz din zece peste 3,2%. Asta se adună la rezultat sau se scade din el."
+        },
+        {
+          "h_ro": "Dividendele",
+          "p_ro": "Și dividendele în altă monedă se convertesc, tot cu 0,5%."
+        }
+      ],
+      "terms": [
+        "Conversie valutară"
+      ]
+    },
+    {
+      "id": "fractiuni",
+      "title_ro": "Acțiuni fracționate",
+      "summary_ro": "Cu un cont mic, mărimea corectă iese des sub o acțiune; fracțiunile te lasă să respecți regula de 1%.",
+      "sections": [
+        {
+          "h_ro": "Ce sunt",
+          "p_ro": "Poți cumpăra o parte dintr-o acțiune sau dintr-un ETF, de la 0,0001 unități, pe multe instrumente XTB. Valoarea minimă a ordinului diferă de la un instrument la altul; o vezi în xStation."
+        },
+        {
+          "h_ro": "Ce primești",
+          "p_ro": "Dividendele vin proporțional cu fracțiunea. Nu ai drept de vot, iar XTB rămâne proprietarul legal și e partenerul tău în contract."
+        },
+        {
+          "h_ro": "Protecția",
+          "p_ro": "Fracțiunile nu sunt acoperite de fondul de compensare al investitorilor până nu ajung la o unitate întreagă. Pentru sume mari ținute mult timp, acțiunile întregi sunt mai bine protejate."
+        },
+        {
+          "h_ro": "De ce contează pentru tine",
+          "p_ro": "Cu riscul de 1%, mărimea corectă iese des sub o acțiune, de exemplu 0,52 acțiuni. Fracțiunile îți permit să respecți regula fără să mărești riscul."
+        }
+      ],
+      "terms": [
+        "Acțiune fracționată"
+      ]
+    },
+    {
+      "id": "bvb",
+      "title_ro": "Acțiunile de la București",
+      "summary_ro": "XTB nu are acțiuni BVB; analiza lor rămâne utilă ca informație.",
+      "sections": [
+        {
+          "h_ro": "La XTB nu sunt",
+          "p_ro": "XTB România nu oferă acțiuni de la Bursa de Valori București. Pentru ele îți trebuie cont la un broker român."
+        },
+        {
+          "h_ro": "Ce rămâne util",
+          "p_ro": "Analiza aplicației pentru acțiunile BVB rămâne bună ca informație: verdictul, nivelurile și planul. Mărimea o calculează în acțiuni întregi și în lei."
+        },
+        {
+          "h_ro": "Dacă tranzacționezi la BVB",
+          "p_ro": "Lichiditatea e mai mică decât la bursele mari, așa că folosește ordin limită, ca să controlezi prețul. Verifică la brokerul tău comisioanele, care pot fi mai mari decât la XTB."
+        }
+      ],
+      "terms": [
+        "Lichiditate",
+        "Ordin limită"
+      ]
+    },
+    {
+      "id": "crypto",
+      "title_ro": "Crypto la XTB",
+      "summary_ro": "La XTB, crypto există doar ca CFD cu levier 1:2; pentru tine, la început, crypto deloc.",
+      "sections": [
+        {
+          "h_ro": "Doar CFD",
+          "p_ro": "La XTB nu cumperi monede reale: crypto există doar ca CFD, cu levier fix 1:2. Asta înseamnă că orice poziție are levier și plătește finanțare."
+        },
+        {
+          "h_ro": "Cât costă",
+          "p_ro": "Finanțarea pe crypto e ~0,1% din valoare în fiecare noapte, adică ~35% pe an pentru o poziție de cumpărare. Crypto se tranzacționează aproape non-stop, așa că se plătesc toate nopțile."
+        },
+        {
+          "h_ro": "Cât se mișcă",
+          "p_ro": "În 2021–2026, Bitcoin a avut o volatilitate de ~51% pe an, iar Ethereum ~69%; cele mai rele zile au fost de −16% și −17,5%. Autoritatea europeană ESMA a numit crypto «o clasă de active imatură», cu riscuri mari."
+        },
+        {
+          "h_ro": "Regula aplicației",
+          "p_ro": "La început, crypto deloc. Aplicația îți arată analiza ca informație, dar nu-ți dă pași de cumpărare."
+        }
+      ],
+      "terms": [
+        "CFD",
+        "Levier (leverage)",
+        "Volatilitate"
+      ]
+    },
+    {
+      "id": "corelatie",
+      "title_ro": "Poziții care se mișcă împreună",
+      "summary_ro": "Pozițiile care seamănă contează ca una singură: ține riscul total sub 4–5% din cont.",
+      "sections": [
+        {
+          "h_ro": "Ce e corelația",
+          "p_ro": "Două instrumente corelate urcă și coboară în aceleași zile. Aplicația compară mișcările zilnice din ultimele 60 de zile de bursă (cel puțin 40 comune) și, de la 0,7 în sus, le consideră asemănătoare."
+        },
+        {
+          "h_ro": "De ce contează",
+          "p_ro": "La scăderi, corelațiile cresc de obicei: cinci poziții de 1% pe aceeași temă se pot comporta ca o singură poziție de 5%."
+        },
+        {
+          "h_ro": "Regula",
+          "p_ro": "Ține riscul deschis total sub 4–5% din cont și cel mult ~2% pe aceeași temă, de exemplu tehnologia americană. Dacă o idee nouă seamănă cu o poziție pe care o ai, ia jumătate din mărime sau alege altceva."
+        }
+      ],
+      "terms": [
+        "Diversificare",
+        "Dimensiunea poziției"
+      ]
+    },
+    {
+      "id": "impozit",
+      "title_ro": "Impozitul, pe scurt",
+      "summary_ro": "XTB reține impozitul pe câștiguri; tu declari dividendele din străinătate și, peste un prag, CASS.",
+      "sections": [
+        {
+          "h_ro": "Câștigurile",
+          "p_ro": "Pentru tranzacțiile din 2026, XTB calculează și reține impozitul pe fiecare câștig: 6% dacă ai ținut sub un an, 3% de la un an în sus, pe acțiuni, ETF-uri și CFD-uri. Impozitul reținut îl vezi în istoricul operațiunilor cu numerar."
+        },
+        {
+          "h_ro": "Pierderile",
+          "p_ro": "După cum aplică XTB regulile din 2026, impozitul pe câștig e final, iar pierderile, de regulă, nu se scad din câștiguri. Verifică pentru situația ta."
+        },
+        {
+          "h_ro": "Dividendele",
+          "p_ro": "Dividendele din 2026 se impozitează cu 16%. Pe cele din străinătate le declari tu în Declarația unică, până la 25 mai a anului următor, cu credit pentru impozitul reținut deja. Cu formularul W-8BEN, SUA rețin 10% în loc de 30%. ETF-urile «Acc» nu plătesc dividende, deci nu ai ce declara."
+        },
+        {
+          "h_ro": "CASS",
+          "p_ro": "Contribuția de sănătate (10%) se datorează doar dacă veniturile din afara salariului trec de 24.300 lei pe an; pragurile pentru 2026 sunt 24.300, 48.600 și 97.200 lei. Pragurile se schimbă anual: verifică-le."
+        },
+        {
+          "h_ro": "Documentele",
+          "p_ro": "XTB îți dă anual o fișă de portofoliu, în lei. Aceasta e o explicație generală, nu consultanță fiscală."
+        }
+      ],
+      "terms": [
+        "Declarația unică",
+        "Dividend"
+      ]
+    },
+    {
+      "id": "greseli",
+      "title_ro": "Greșeli frecvente de începător",
+      "summary_ro": "Zece greșeli pe care studiile le găsesc mereu la începători, mai ales cu levier.",
+      "sections": [
+        {
+          "h_ro": "Mărime și ritm",
+          "p_ro": "1. Mărimea aleasă după banii disponibili, nu după stop. 2. Prea multe tranzacții: cei care tranzacționează cel mai des câștigă de obicei cel mai puțin (într-un studiu american, 11,4% pe an față de 17,9% pentru piață). 3. Cumpărat în plus ca să faci medie la o pierdere, sau bani adăugați ca să salvezi o poziție."
+        },
+        {
+          "h_ro": "Stop și evenimente",
+          "p_ro": "4. Fără stop, iar închiderea automată a brokerului devine stop-ul tău. 5. Poziții ținute peste rezultatele financiare. 6. Finanțarea uitată la un CFD ținut săptămâni."
+        },
+        {
+          "h_ro": "Levier și short",
+          "p_ro": "7. Levier pe crypto sau pe acțiuni foarte volatile. 8. Short pe acțiuni care pot exploda în sus. 9. Statut de client profesional cerut pentru levier mai mare."
+        },
+        {
+          "h_ro": "Și cea mai comună",
+          "p_ro": "10. Credința că experiența rezolvă singură problema. Studiile arată că nu: în Franța, cei care au tranzacționat CFD-uri patru ani la rând au pierdut mai des, nu mai rar."
+        }
+      ],
+      "terms": [
+        "Jurnal de tranzacționare",
+        "Dimensiunea poziției"
+      ]
+    },
+    {
+      "id": "protectie",
+      "title_ro": "Ce te protejează (și ce nu)",
+      "summary_ro": "Protecțiile acoperă falimentul brokerului și soldul negativ, nu pierderile din piață.",
+      "sections": [
+        {
+          "h_ro": "Soldul negativ",
+          "p_ro": "Ca client de retail la XTB, pe CFD-uri nu poți pierde mai mult decât ai în cont. Dar un salt de preț la închiderea automată poate goli soldul."
+        },
+        {
+          "h_ro": "Fondul de compensare",
+          "p_ro": "Dacă XTB ar intra în faliment, fondul polonez de compensare acoperă cel mult 20.100 € de investitor. Nu acoperă niciodată pierderile din piață."
+        },
+        {
+          "h_ro": "Fracțiunile",
+          "p_ro": "Fracțiunile de acțiuni nu sunt acoperite până nu ajung la o unitate întreagă."
+        },
+        {
+          "h_ro": "Marja",
+          "p_ro": "Avertismentul de marjă (sub 80%) e doar un mesaj, iar notificările prin SMS sau e-mail sunt opționale. Sub 50%, XTB închide singur pozițiile, fără să fie obligat să te anunțe: urmărești tu contul."
+        }
+      ],
+      "terms": [
+        "Marjă",
+        "CFD"
+      ]
+    }
+  ]
+}

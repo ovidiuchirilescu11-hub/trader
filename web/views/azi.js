@@ -19,8 +19,10 @@ import { badge, conf, scoreRing, spark, chg, symIcon, chip, dot, pageHead, secti
 import { riskSize, isoDateRo, qtyText, qtyWithUnits } from "../lib/positions.js";
 import {
   ensureStyles, kbUi, onStore, instsNow, pending, loadInsts, posInfo, byUrgency, actionBadge, plMoney, px, staleText,
-  openPositionSheet, captureFocus, restoreFocus, focusEl, h2Title,
+  openPositionSheet, captureFocus, restoreFocus, focusEl, h2Title, positionLive, liveQuotes,
 } from "./pozitii.js";
+import { liveSlot, quoteOf, fillLiveStatus } from "../lib/live.js";
+import { planStatus, statusOpts } from "../lib/planstatus.js";
 
 export const selfManaged = true;
 export const live = true;
@@ -365,6 +367,28 @@ function sizeLine(t, settings, fx, { danger, tradable }) {
     h("span", null, "Cumperi ~", qty, ` (risc ${risk})`, r.capped ? h("span", { class: "muted" }, " · limitat de mărimea contului") : null));
 }
 
+/**
+ * The live line of a buy idea (M3 T10a): the live price against the plan; for an idea the owner already holds,
+ * against the position (the advice rules). An instrument that is only for context gets the price, no status.
+ */
+function ideaLive(t, ctx) {
+  return liveSlot(t.s, (el) => {
+    const quote = quoteOf(t.s);
+    const pos = ctx.state.positions.find((p) => p.symbol === t.s) ?? null;
+    const inst = pos ? instsNow([t.s], ctx.latest?.generated_at ?? null).get(t.s) ?? null : null;
+    const opts = inst ? statusOpts(inst) : { atr: isNum(t.ap) && isNum(t.l) ? (t.ap / 100) * t.l : null };
+    const status = quote && (pos || isTradable(ctx.latest, t)) ? planStatus(t.plan, pos, quote.last, t.c, opts) : null;
+    fillLiveStatus(el, { quote, status, cls: t.c, fmt: (x) => px(x, t.cur, t.c), subject: pos ? "Poziția ta" : "" });
+  });
+}
+
+/** An idea card with its live line at the end (attached here: ideaCard belongs to the execution-tips tasks). */
+function ideaWithLive(t, ctx, ui, danger) {
+  const el = ideaCard(t, ctx, ui, danger);
+  el.append(ideaLive(t, ctx));
+  return el;
+}
+
 function ideaCard(t, ctx, ui, danger) {
   const latest = ctx.latest;
   const plan = t.plan ?? {};
@@ -405,7 +429,7 @@ function topSection(ctx, mood, ui) {
     ? banner("warn", ui.moods?.PERICOL ?? "Cumpărările noi sunt riscante. Protejează pozițiile existente și ai răbdare.", { title: "Piața e în PERICOL." })
     : null;
   const body = top.length
-    ? h("div", { class: "azi-ideas" }, top.map((t) => ideaCard(t, ctx, ui, danger)))
+    ? h("div", { class: "azi-ideas" }, top.map((t) => ideaWithLive(t, ctx, ui, danger)))
     : card({}, empty({
       icon: "top", title: "Nicio oportunitate azi",
       text: "Analiza n-a găsit idei de cumpărare cu un plan bun. Nu forța o intrare: revino după analiza de mâine seară.",
@@ -422,7 +446,8 @@ function posRow(x) {
     symIcon(x.p.symbol, x.cls),
     h("span", { class: "row-main" },
       h("span", { class: "row-title" }, h("span", null, x.p.symbol), actionBadge(x.adv?.action)),
-      h("span", { class: ["row-sub", "azi-wrap", x.stale && "azi-reason"] }, x.stale ? icon("clock", { size: 14 }) : null, sub)),
+      h("span", { class: ["row-sub", "azi-wrap", x.stale && "azi-reason"] }, x.stale ? icon("clock", { size: 14 }) : null, sub),
+      positionLive(x, { compact: true })),
     h("span", { class: "row-end desktop-only azi-pos-px" },
       h("span", { class: "row-value" }, `acum ${px(x.last, x.cur, x.cls)}`),
       h("span", { class: "small muted num" }, `${qtyText(x.p.qty)} × ${px(x.p.entry, x.cur, x.cls)}`)),
@@ -576,9 +601,13 @@ export async function render(container, route, ctx) {
     restoreFocus(container, keep);
   };
 
+  // live lines (M3 T10a): today's ideas and the owner's positions
+  const live = liveQuotes(ctx, root);
+
   async function sync() {
     const seq = ++view.seq;
     const state = ctx.state;
+    live.update([...(ctx.latest.top ?? []).slice(0, 5).map((t) => t.s), ...state.positions.map((p) => p.symbol)]);
     const watch = [...new Set([...state.positions.map((p) => p.symbol), ...state.stars])].slice(0, MAX_WATCH);
     view.insts = instsNow(watch, gen);
     draw();

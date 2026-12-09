@@ -317,8 +317,15 @@ function fakeLib() {
   const charts = [];
   const makeSeries = (chart, type, options, pane) => {
     const s = {
-      type, pane, o: { visible: true, ...options }, data: [], lines: [], primitives: [], scale: {},
-      setData(d) { s.data = d; },
+      type, pane, o: { visible: true, ...options }, data: [], lines: [], primitives: [], scale: {}, sets: 0, updates: [],
+      setData(d) { s.data = Array.isArray(d) ? [...d] : d; s.sets += 1; },
+      // like Lightweight Charts: only the last bar can change, and a new bar must come after it
+      update(d) {
+        const last = s.data[s.data.length - 1];
+        assert.ok(!last || d.time >= last.time, `Cannot update oldest data (${d.time} < ${last?.time})`);
+        if (last && d.time === last.time) s.data[s.data.length - 1] = d; else s.data.push(d);
+        s.updates.push(d);
+      },
       applyOptions(o) { Object.assign(s.o, o); },
       options: () => s.o,
       priceScale: () => ({ applyOptions(o) { Object.assign(s.scale, o); } }),
@@ -433,10 +440,13 @@ function makeInst({ n = 400, symbol = "TEST", name = "Test Corp", last } = {}) {
 
 const ALL_ON = { ema: true, bb: true, ichimoku: true, supertrend: true, levels: true, fib: true, figures: true, markers: true, plan: true };
 
-function setup({ width = 800, panes = { rsi: true, macd: true } } = {}) {
+// The chart's clock (live bars stamped past it are a wrong time): after every bar these tests draw, unless set.
+const LATER = () => Date.parse("2026-12-20T00:00:00Z");
+
+function setup({ width = 800, panes = { rsi: true, macd: true }, now = LATER } = {}) {
   const { lib, charts } = fakeLib();
   const box = fakeContainer(width);
-  const handle = createInstrumentChart(box, { lib, overlays: ALL_ON, panes });
+  const handle = createInstrumentChart(box, { lib, overlays: ALL_ON, panes, now });
   const chart = charts[0];
   const candles = () => chart.series.find((s) => s.type === "Candlestick");
   const priceLine = (color, width = 1.5) => chart.series.find((s) => s.type === "Line" && s.pane === 0 && s.o.color === color && s.o.lineWidth === width);
@@ -668,4 +678,188 @@ test("handle: the legend lives in the container; destroy removes it and restores
   } finally {
     if (realGCS) globalThis.getComputedStyle = realGCS; else delete globalThis.getComputedStyle;
   }
+});
+
+/* ---------------------------------------------------------------------------------------------
+ * Live timeframes (M3 T10a): 1m / 5m / 15m bars from /api/quote, updated in place
+ * ------------------------------------------------------------------------------------------- */
+
+/** n bars of `step` seconds from `start` (epoch s), a gentle wave around 130. */
+function minuteBars(n, start = Date.parse("2026-12-08T14:30:00Z") / 1000, step = 60) {
+  const t = [], o = [], h = [], l = [], c = [], v = [];
+  for (let i = 0; i < n; i++) {
+    const close = 130 + Math.sin(i / 10);
+    const open = i ? c[i - 1] : close;
+    t.push(start + i * step); o.push(open); c.push(close);
+    h.push(Math.max(open, close) + 0.2); l.push(Math.min(open, close) - 0.2); v.push(1000 + i);
+  }
+  return { t, o, h, l, c, v };
+}
+
+test("handle: 1m/5m/15m draw the live bars with times on the axis; the daily overlays stay off", () => {
+  const { handle, chart, candles, box } = setup();
+  const inst = makeInst({ symbol: "NVDA", name: "Nvidia" });
+  handle.setData(inst);
+  assert.equal(candles().lines.length, 13);
+  const b = minuteBars(120);
+  handle.setData(inst, { tf: "1m", bars: b });
+  assert.equal(chart.state.ts.timeVisible, true);
+  assert.deepEqual(candles().data.map((d) => d.time), b.t);
+  assert.deepEqual(candles().data.at(-1), { time: b.t[119], open: b.o[119], high: b.h[119], low: b.l[119], close: b.c[119] });
+  assert.equal(candles().lines.length, 0, "no plan, Fibonacci or figure-target lines");
+  assert.deepEqual(candles().markersApi.list, [], "no daily signal markers");
+  assert.deepEqual(candles().primitives[0].bands(), [], "no support/resistance bands");
+  assert.equal(chart.series.filter((s) => s.o.color === "#e0e0e0").length, 0, "no figure drawings");
+  assert.equal(chart.series.filter((s) => s.o.color === "#b388ff" && s.o.lineWidth === 1).length, 0, "no divergence lines");
+  assert.deepEqual(handle.available(), { ema: true, bb: true, ich: false, st: true });   // computed from the live bars
+  assert.match(box.attrs["aria-label"], /^Grafic de 1 minut NVDA – Nvidia: ultimul preț 1\d\d,\d\d USD$/);
+  assert.equal(chart.panes()[1].getSeries()[0].data.length, 120, "RSI from the live bars");
+  handle.setOverlays({ plan: true, levels: true, fib: true, figures: true, markers: true });
+  assert.equal(candles().lines.length, 0, "switching the daily overlays on does not draw them on a live timeframe");
+  handle.setData(inst, { tf: "D" });
+  assert.equal(chart.state.ts.timeVisible, false);
+  assert.equal(candles().lines.length, 13, "back on 1Z the daily overlays return");
+  assert.equal(candles().data.length, inst.bars.t.length);
+});
+
+test("handle: switching to a live timeframe and back accumulates nothing", () => {
+  const { handle, chart, candles } = setup();
+  const inst = makeInst();
+  handle.setData(inst);
+  const count = () => [chart.series.length, candles().lines.length, candles().markersApi.list.length, chart.panes().length];
+  const first = count();
+  for (const tf of ["1m", "5m", "15m"]) handle.setData(inst, { tf, bars: minuteBars(80) });
+  handle.setData(inst, { tf: "W" });
+  handle.setData(inst, { tf: "D" });
+  assert.deepEqual(count(), first);
+});
+
+test("handle: a poll moves the last candle and appends new ones in place; a gap redraws everything", () => {
+  const { handle, chart, candles } = setup();
+  const volume = () => chart.series.find((s) => s.type === "Histogram" && s.pane === 0);
+  const inst = makeInst();
+  const b = minuteBars(100);
+  handle.setData(inst, { tf: "1m", bars: b });
+  const sets = candles().sets;
+  const next = minuteBars(102);                                      // two more minutes, and the old last one moved
+  next.c[99] += 0.5;
+  next.h[99] = Math.max(next.h[99], next.c[99]);
+  handle.update(next);
+  assert.equal(candles().sets, sets, "no full redraw");
+  assert.deepEqual(candles().updates.map((d) => d.time), [b.t[99], next.t[100], next.t[101]]);
+  assert.equal(candles().data.at(-3).close, next.c[99]);
+  assert.equal(volume().updates.length, 3);
+  assert.equal(chart.panes()[1].getSeries()[0].data.length, 102, "indicators follow the new bars");
+  handle.update(next);
+  assert.equal(candles().updates.length, 3, "the same answer again changes nothing");
+  handle.update(minuteBars(5, next.t[101] + 3600));                  // the page slept for an hour
+  assert.equal(candles().sets, sets + 1);
+  assert.equal(candles().data.length, 5);
+  handle.setData(inst, { tf: "D" });
+  const daily = candles().data.length;
+  handle.update(minuteBars(3));                                      // not on a live timeframe: ignored
+  assert.equal(candles().data.length, daily);
+});
+
+test("handle: a crypto trade moves the last candle; the next minute opens a new one", () => {
+  const { handle, candles } = setup();
+  const b = minuteBars(10);
+  handle.setData(makeInst(), { tf: "1m", bars: b });
+  const last = b.t[9];
+  handle.tick(b.c[9] + 5, last + 30);
+  assert.deepEqual(candles().updates.at(-1), { time: last, open: b.o[9], high: b.c[9] + 5, low: b.l[9], close: b.c[9] + 5 });
+  handle.tick(99, last + 61);
+  assert.deepEqual(candles().updates.at(-1), { time: last + 60, open: 99, high: 99, low: 99, close: 99 });
+  const n = candles().updates.length;
+  handle.tick(98, last - 600);                                       // a late trade
+  handle.tick(Number.NaN, last + 70);
+  handle.tick(-1, last + 70);
+  assert.equal(candles().updates.length, n);
+  handle.update(minuteBars(12));                                     // the next poll still lines up
+  assert.equal(candles().data.at(-1).time, b.t[0] + 11 * 60);
+});
+
+test("handle: a trade far past the bars (the socket was back first) waits for the poll, which draws every minute", () => {
+  const b = minuteBars(100);
+  const end = b.t[99] + 120 * 60;                                    // the tab was hidden for two hours
+  const { handle, candles } = setup({ now: () => (end + 90) * 1000 });
+  handle.setData(makeInst(), { tf: "1m", bars: b });
+  handle.tick(131, end + 5);                                         // a trade lands before the catch-up answer
+  handle.update(minuteBars(221));                                    // the catch-up answer: every minute through `end`
+  const times = candles().data.map((d) => d.time);
+  assert.equal(times.length, 221);
+  assert.ok(times.every((t, i) => !i || t - times[i - 1] === 60), "no minute missing");
+  assert.equal(times.at(-1), end + 60);
+  handle.tick(132, end + 75);
+  assert.equal(candles().data.at(-1).close, 132, "trades move the last candle again");
+});
+
+test("handle: a hole the chart has is filled by the next poll, without moving the owner's view", () => {
+  const b = minuteBars(100);
+  const { handle, chart, candles } = setup({ now: () => (b.t[99] + 600) * 1000 });
+  const holed = { ...b };
+  for (const k of ["t", "o", "h", "l", "c", "v"]) holed[k] = [...b[k].slice(0, 95), ...b[k].slice(97)];   // 2 minutes missing
+  handle.setData(makeInst(), { tf: "1m", bars: holed });
+  chart.state.range = { from: 40.5, to: 80.5 };                     // the owner looks back in time
+  const before = candles().data[80].time;
+  const sets = candles().sets;
+  handle.update(minuteBars(101));
+  assert.equal(candles().sets, sets + 1, "redrawn: a bar before the last cannot be added in place");
+  assert.deepEqual(candles().data.map((d) => d.time), minuteBars(101).t);
+  assert.deepEqual(chart.state.range, { from: 40.5, to: 80.5 }, "the bars in view did not move");
+  assert.equal(candles().data[80].time, before);
+});
+
+test("handle: past the bar cap the oldest bars go without moving the view, once every 200 bars (not every poll)", () => {
+  const start = Date.parse("2026-12-08T00:00:00Z") / 1000;
+  const { handle, chart, candles } = setup({ now: () => (start + 1100 * 60) * 1000 });
+  handle.setData(makeInst(), { tf: "1m", bars: minuteBars(1000, start) });
+  chart.state.range = { from: 500.5, to: 560.5 };                   // the owner scrolled back
+  const timeAt = (i) => candles().data[i].time;
+  const left = timeAt(501);
+  const sets = candles().sets;
+  handle.update(minuteBars(400, start + 601 * 60));                  // one more minute: 1001 bars
+  assert.equal(candles().data.length, 800, "down to 80% of the cap");
+  assert.equal(candles().sets, sets + 1);
+  assert.equal(timeAt(Math.ceil(chart.state.range.from)), left, "the same bars stay in view");
+  assert.equal(chart.state.range.to - chart.state.range.from, 60);
+  for (let k = 2; k <= 5; k++) handle.update(minuteBars(400, start + (600 + k) * 60));
+  assert.equal(candles().sets, sets + 1, "the next polls update in place");
+  assert.equal(candles().data.length, 804);
+  // at the live edge the newest bar stays in view, with the same zoom
+  const edge = setup({ now: () => (start + 1100 * 60) * 1000 });
+  edge.handle.setData(makeInst(), { tf: "1m", bars: minuteBars(1000, start) });
+  const r = edge.chart.state.range;
+  edge.handle.update(minuteBars(400, start + 601 * 60));
+  assert.deepEqual(edge.chart.state.range, { from: r.from - 200, to: r.to - 200 });   // 200 bars fewer, the new one in view
+  assert.equal(edge.candles().data.at(-1).time, start + 1000 * 60);
+});
+
+test("handle: a 15m chart groups trades by 15 minutes; the default view shows the latest bars", () => {
+  const { handle, chart, candles } = setup();
+  const b = minuteBars(400, Date.parse("2026-12-01T00:00:00Z") / 1000, 900);
+  handle.setData(makeInst(), { tf: "15m", bars: b });
+  assert.equal(chart.state.range.from, 400 - 104 - 0.5);
+  const last = b.t[399];
+  handle.tick(131, last + 899);
+  assert.equal(candles().updates.at(-1).time, last);
+  handle.tick(131, last + 900);
+  assert.equal(candles().updates.at(-1).time, last + 900);
+  chart.state.range = { from: 1, to: 50 };
+  handle.resetView();
+  assert.equal(chart.state.range.from, 401 - 104 - 0.5, "resetView: back to the latest bars, bars kept");
+  assert.equal(candles().data.length, 401);
+});
+
+test("intraday times on the axis and the crosshair are Bucharest times", () => {
+  const t = Date.parse("2026-12-08T14:45:00Z") / 1000;
+  assert.equal(tickLabel(t, 3), "16:45");
+  assert.equal(tickLabel(t + 30, 4), "16:45:30");
+  assert.equal(tickLabel(Date.parse("2026-07-08T14:45:00Z") / 1000, 3), "17:45");   // summer time
+  assert.equal(crosshairLabel(t, "1m"), "mar, 8 dec, 16:45");
+  assert.equal(crosshairLabel(t, "15m"), "mar, 8 dec, 16:45");
+  assert.equal(tickLabel(Date.parse("2026-12-07T00:00:00Z") / 1000, 2), "7 dec");  // daily marks as before
+  assert.equal(ariaLabel({ symbol: "X", last: 2, atr: 0.5 }, "5m"), "Grafic de 5 minute X: ultimul preț 2,00");
+  assert.equal(ariaLabel({ symbol: "X" }, "15m"), "Grafic de 15 minute X");
+  assert.equal(ariaLabel({ symbol: "X" }, "1m"), "Grafic de 1 minut X");
 });

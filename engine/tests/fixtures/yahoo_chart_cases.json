@@ -1,0 +1,312 @@
+{
+  "about": "Yahoo chart API answers (query1.finance.yahoo.com/v8/finance/chart), trimmed to their last bars, and what functions-lib/quote.js and engine/trader/serve.py must turn them into. Captured 2026-12-08 around 15:10 UTC. Both implementations read this file, so the cloud and the laptop answer the same.",
+  "charts": [
+    {
+      "name": "1m, Nasdaq: the empty forming minute is dropped and the live tick starts it; real time",
+      "interval": "1m", "range": "1d",
+      "expect": {
+        "t": [1796741940, 1796742000, 1796742060, 1796742120],
+        "o": [130.38, 130.745, 130.9699, 131],
+        "h": [130.81, 131.157, 131.26, 131],
+        "l": [130.15, 130.58, 130.85, 131],
+        "c": [130.7696, 130.96, 130.85, 131],
+        "v": [1032952, 881457, 662387, 0],
+        "last": 131, "last_t": 1796742130, "ch_pct": 0.1, "delayed_min": 0, "src": "yahoo"
+      },
+      "summary": {"last": 131, "t": 1796742130, "ch_pct": 0.1, "delayed_min": 0},
+      "payload": {"chart": {"error": null, "result": [{
+        "meta": {"currency": "USD", "symbol": "NVDA", "exchangeName": "NMS", "fullExchangeName": "NasdaqGS", "instrumentType": "EQUITY", "regularMarketTime": 1796742130, "gmtoffset": -18000, "exchangeTimezoneName": "America/New_York", "regularMarketPrice": 131.0, "regularMarketChangePercent": 0.099, "chartPreviousClose": 130.87, "previousClose": 130.87, "priceHint": 2, "dataGranularity": "1m", "range": "1d"},
+        "timestamp": [1796741940, 1796742000, 1796742060, 1796742120, 1796742130],
+        "indicators": {"quote": [{
+          "open": [130.3800048828125, 130.7449951171875, 130.9698944091797, null, 131.0],
+          "high": [130.80999755859375, 131.15699768066406, 131.25999450683594, null, 131.0],
+          "low": [130.14999389648438, 130.5800018310547, 130.85000610351562, null, 131.0],
+          "close": [130.7696075439453, 130.9600067138672, 130.85000610351562, null, 131.0],
+          "volume": [1032952, 881457, 662387, null, 0]
+        }]}
+      }]}}
+    },
+    {
+      "name": "1m, Xetra: 15 minutes late, change against previousClose",
+      "interval": "1m", "range": "1d",
+      "expect": {
+        "t": [1796741040, 1796741100, 1796741160, 1796741220],
+        "o": [192.36, 192.58, 192.96, 193.14],
+        "h": [192.56, 193.02, 193.3, 193.14],
+        "l": [192.34, 192.48, 192.96, 193.14],
+        "c": [192.56, 192.96, 193.28, 193.14],
+        "v": [6223, 8380, 6922, 0],
+        "last": 193.14, "last_t": 1796741238, "ch_pct": 2.07, "delayed_min": 15, "src": "yahoo"
+      },
+      "summary": {"last": 193.14, "t": 1796741238, "ch_pct": 2.07, "delayed_min": 15},
+      "payload": {"chart": {"error": null, "result": [{
+        "meta": {"currency": "EUR", "symbol": "SAP.DE", "exchangeName": "GER", "fullExchangeName": "XETRA", "instrumentType": "EQUITY", "regularMarketTime": 1796741238, "gmtoffset": 3600, "exchangeTimezoneName": "Europe/Berlin", "regularMarketPrice": 193.14, "regularMarketChangePercent": 2.072, "chartPreviousClose": 189.22, "previousClose": 189.22, "priceHint": 2, "dataGranularity": "1m", "range": "1d"},
+        "timestamp": [1796741040, 1796741100, 1796741160, 1796741220, 1796741238],
+        "indicators": {"quote": [{
+          "open": [192.36000061035156, 192.5800018310547, 192.9600067138672, null, 193.13999938964844],
+          "high": [192.55999755859375, 193.02000427246094, 193.3000030517578, null, 193.13999938964844],
+          "low": [192.33999633789062, 192.47999572753906, 192.9600067138672, null, 193.13999938964844],
+          "close": [192.55999755859375, 192.9600067138672, 193.27999877929688, null, 193.13999938964844],
+          "volume": [6223, 8380, 6922, null, 0]
+        }]}
+      }]}}
+    },
+    {
+      "name": "1m, crypto: real time, prices keep 7 significant digits (cents of a 46.000 $ coin)",
+      "interval": "1m", "range": "1d",
+      "expect": {
+        "t": [1796741940, 1796742000, 1796742060, 1796742120],
+        "o": [46627.58, 46668.62, 46753.59, 46676.72],
+        "h": [46691.58, 46738.27, 46786.37, 46676.72],
+        "l": [46627.58, 46666.75, 46717.83, 46676.72],
+        "c": [46662.23, 46738.27, 46717.83, 46676.72],
+        "v": [4648960, 0, 0, 0],
+        "last": 46676.72, "last_t": 1796742140, "ch_pct": -1.53, "delayed_min": 0, "src": "yahoo"
+      },
+      "summary": {"last": 46676.72, "t": 1796742140, "ch_pct": -1.53, "delayed_min": 0},
+      "payload": {"chart": {"error": null, "result": [{
+        "meta": {"currency": "USD", "symbol": "BTC-USD", "exchangeName": "CCC", "fullExchangeName": "CCC", "instrumentType": "CRYPTOCURRENCY", "regularMarketTime": 1796742140, "gmtoffset": 0, "exchangeTimezoneName": "UTC", "regularMarketPrice": 46676.72, "regularMarketChangePercent": -1.952, "chartPreviousClose": 47401.727, "previousClose": 47401.727, "priceHint": 2, "dataGranularity": "1m", "range": "1d"},
+        "timestamp": [1796741940, 1796742000, 1796742060, 1796742120, 1796742140],
+        "indicators": {"quote": [{
+          "open": [46627.578125, 46668.62109375, 46753.58984375, null, 46676.71875],
+          "high": [46691.578125, 46738.26953125, 46786.37109375, null, 46676.71875],
+          "low": [46627.578125, 46666.75, 46717.828125, null, 46676.71875],
+          "close": [46662.23046875, 46738.26953125, 46717.828125, null, 46676.71875],
+          "volume": [4648960, 0, 0, null, 0]
+        }]}
+      }]}}
+    },
+    {
+      "name": "15m: the live tick folds into the bar it belongs to (close, high/low, volume added)",
+      "interval": "15m", "range": "1mo",
+      "expect": {
+        "t": [1796676300, 1796740200, 1796741100, 1796742000],
+        "o": [129.935, 130.69, 131.49, 130.745],
+        "h": [131.18, 132.93, 132.28, 131.26],
+        "l": [129.9, 130.6399, 130.15, 130.58],
+        "c": [130.82, 131.47, 130.7696, 131.0784],
+        "v": [18126207, 34438460, 12829357, 1543844],
+        "last": 131.078, "last_t": 1796742142, "ch_pct": 0.16, "delayed_min": 0, "src": "yahoo"
+      },
+      "summary": {"last": 131.078, "t": 1796742142, "ch_pct": 0.16, "delayed_min": 0},
+      "payload": {"chart": {"error": null, "result": [{
+        "meta": {"currency": "USD", "symbol": "NVDA", "exchangeName": "NMS", "fullExchangeName": "NasdaqGS", "instrumentType": "EQUITY", "regularMarketTime": 1796742142, "gmtoffset": -18000, "exchangeTimezoneName": "America/New_York", "regularMarketPrice": 131.078, "regularMarketChangePercent": 0.159, "chartPreviousClose": 186.64, "previousClose": 130.87, "priceHint": 2, "dataGranularity": "15m", "range": "1mo"},
+        "timestamp": [1796676300, 1796740200, 1796741100, 1796742000, 1796742142],
+        "indicators": {"quote": [{
+          "open": [129.93499755859375, 130.69000244140625, 131.49000549316406, 130.7449951171875, 131.07839965820312],
+          "high": [131.17999267578125, 132.92999267578125, 132.27999877929688, 131.25999450683594, 131.07839965820312],
+          "low": [129.89999389648438, 130.639892578125, 130.14999389648438, 130.5800018310547, 131.07839965820312],
+          "close": [130.82000732421875, 131.47000122070312, 130.7696075439453, 130.85000610351562, 131.07839965820312],
+          "volume": [18126207, 34438460, 12829357, 1543844, 0]
+        }]}
+      }]}}
+    },
+    {
+      "name": "1wk: weeks start on Monday 00:00 UTC of the exchange date; the live entry of today joins this week",
+      "interval": "1wk", "range": "5y",
+      "expect": {
+        "t": [1794787200, 1795392000, 1795996800, 1796601600],
+        "o": [159.02, 167.04, 147.32, 129.68],
+        "h": [163.2, 171.5, 159.98, 132.93],
+        "l": [124.5, 141.17, 136.51, 126.54],
+        "c": [125.53, 150.49, 138.81, 131.06],
+        "v": [2046957100, 1721148400, 1333648700, 378041693],
+        "last": 131.06, "last_t": 1796742144, "ch_pct": 0.14, "delayed_min": 0, "src": "yahoo"
+      },
+      "summary": {"last": 131.06, "t": 1796742144, "ch_pct": 0.14, "delayed_min": 0},
+      "payload": {"chart": {"error": null, "result": [{
+        "meta": {"currency": "USD", "symbol": "NVDA", "exchangeName": "NMS", "fullExchangeName": "NasdaqGS", "instrumentType": "EQUITY", "regularMarketTime": 1796742144, "gmtoffset": -18000, "exchangeTimezoneName": "America/New_York", "regularMarketPrice": 131.06, "regularMarketChangePercent": 0.145, "chartPreviousClose": 31.826, "priceHint": 2, "dataGranularity": "1wk", "range": "5y"},
+        "timestamp": [1794805200, 1795410000, 1796014800, 1796619600, 1796742144],
+        "indicators": {"quote": [{
+          "open": [159.02000427246094, 167.0399932861328, 147.32000732421875, 129.67999267578125, 130.69000244140625],
+          "high": [163.1999969482422, 171.5, 159.97999572753906, 132.4600067138672, 132.92999267578125],
+          "low": [124.5, 141.1699981689453, 136.50999450683594, 126.54000091552734, 130.14999389648438],
+          "close": [125.52999877929688, 150.49000549316406, 138.80999755859375, 130.8699951171875, 131.05999755859375],
+          "volume": [2046957100, 1721148400, 1333648700, 328936700, 49104993]
+        }]}
+      }]}}
+    },
+    {
+      "name": "1d, New York: bars stamped at the session open become midnight UTC of that date (the app's daily bars)",
+      "interval": "1d", "range": "1y",
+      "expect": {
+        "t": [1796342400, 1796601600, 1796688000],
+        "o": [140.05, 129.68, 130.69],
+        "h": [141.18, 132.46, 132.93],
+        "l": [136.51, 126.54, 130.15],
+        "c": [138.81, 130.87, 131.06],
+        "v": [345830900, 328936700, 49104993],
+        "last": 131.06, "last_t": 1796742144, "ch_pct": 0.14, "delayed_min": 0, "src": "yahoo"
+      },
+      "summary": {"last": 131.06, "t": 1796742144, "ch_pct": 0.14, "delayed_min": 0},
+      "payload": {"chart": {"error": null, "result": [{
+        "meta": {"currency": "USD", "symbol": "NVDA", "exchangeName": "NMS", "fullExchangeName": "NasdaqGS", "instrumentType": "EQUITY", "regularMarketTime": 1796742144, "gmtoffset": -18000, "exchangeTimezoneName": "America/New_York", "regularMarketPrice": 131.06, "regularMarketChangePercent": 0.145, "chartPreviousClose": 185.55, "priceHint": 2, "dataGranularity": "1d", "range": "1y"},
+        "timestamp": [1796394600, 1796653800, 1796740200],
+        "indicators": {"quote": [{
+          "open": [140.0500030517578, 129.67999267578125, 130.69000244140625],
+          "high": [141.17999267578125, 132.4600067138672, 132.92999267578125],
+          "low": [136.50999450683594, 126.54000091552734, 130.14999389648438],
+          "close": [138.80999755859375, 130.8699951171875, 131.05999755859375],
+          "volume": [345830900, 328936700, 49104993]
+        }]}
+      }]}}
+    },
+    {
+      "name": "1d, Xetra (UTC+1): same dates; without previousClose the change is the one Yahoo reports",
+      "interval": "1d", "range": "1y",
+      "expect": {
+        "t": [1796601600, 1796688000],
+        "o": [189.36, 189.28],
+        "h": [192.7, 193.3],
+        "l": [188.86, 188.14],
+        "c": [189.22, 193.02],
+        "v": [1388490, 614581],
+        "last": 193.02, "last_t": 1796741245, "ch_pct": 2.01, "delayed_min": 15, "src": "yahoo"
+      },
+      "summary": {"last": 193.02, "t": 1796741245, "ch_pct": 2.01, "delayed_min": 15},
+      "payload": {"chart": {"error": null, "result": [{
+        "meta": {"currency": "EUR", "symbol": "SAP.DE", "exchangeName": "GER", "fullExchangeName": "XETRA", "instrumentType": "EQUITY", "regularMarketTime": 1796741245, "gmtoffset": 3600, "exchangeTimezoneName": "Europe/Berlin", "regularMarketPrice": 193.02, "regularMarketChangePercent": 2.008, "chartPreviousClose": 210.1, "priceHint": 2, "dataGranularity": "1d", "range": "1y"},
+        "timestamp": [1796630400, 1796716800],
+        "indicators": {"quote": [{
+          "open": [189.36000061035156, 189.27999877929688],
+          "high": [192.6999969482422, 193.3000030517578],
+          "low": [188.86000061035156, 188.13999938964844],
+          "close": [189.22000122070312, 193.02000427246094],
+          "volume": [1388490, 614581]
+        }]}
+      }]}}
+    },
+    {
+      "name": "1d over 1d (the /api/quotes call): chartPreviousClose is the previous close; currencies are real time",
+      "interval": "1d", "range": "1d",
+      "expect": {
+        "t": [1796688000],
+        "o": [1.087075],
+        "h": [1.087903],
+        "l": [1.083893],
+        "c": [1.085423],
+        "v": [0],
+        "last": 1.0854, "last_t": 1796742131, "ch_pct": -0.16, "delayed_min": 0, "src": "yahoo"
+      },
+      "summary": {"last": 1.0854, "t": 1796742131, "ch_pct": -0.16, "delayed_min": 0},
+      "payload": {"chart": {"error": null, "result": [{
+        "meta": {"currency": "USD", "symbol": "EURUSD=X", "exchangeName": "CCY", "fullExchangeName": "CCY", "instrumentType": "CURRENCY", "regularMarketTime": 1796742131, "gmtoffset": 0, "exchangeTimezoneName": "Europe/London", "regularMarketPrice": 1.0854, "regularMarketChangePercent": -0.152, "chartPreviousClose": 1.0871, "priceHint": 4, "dataGranularity": "1d", "range": "1d"},
+        "timestamp": [1796742131],
+        "indicators": {"quote": [{
+          "open": [1.087074637413025],
+          "high": [1.087902545928955],
+          "low": [1.0838934183120728],
+          "close": [1.0854227542877197],
+          "volume": [0]
+        }]}
+      }]}}
+    },
+    {
+      "name": "1d over 1d, COMEX gold: futures are 10 minutes late",
+      "interval": "1d", "range": "1d",
+      "expect": {
+        "t": [1796688000],
+        "o": [3805.2],
+        "h": [3826.3],
+        "l": [3781.5],
+        "c": [3808.7],
+        "v": [59909],
+        "last": 3808.7, "last_t": 1796741547, "ch_pct": 0.63, "delayed_min": 10, "src": "yahoo"
+      },
+      "summary": {"last": 3808.7, "t": 1796741547, "ch_pct": 0.63, "delayed_min": 10},
+      "payload": {"chart": {"error": null, "result": [{
+        "meta": {"currency": "USD", "symbol": "GC=F", "exchangeName": "CMX", "fullExchangeName": "COMEX", "instrumentType": "FUTURE", "regularMarketTime": 1796741547, "gmtoffset": -18000, "exchangeTimezoneName": "America/New_York", "regularMarketPrice": 3808.7, "regularMarketChangePercent": 0.631, "chartPreviousClose": 3784.8, "priceHint": 2, "dataGranularity": "1d", "range": "1d"},
+        "timestamp": [1796741547],
+        "indicators": {"quote": [{
+          "open": [3805.199951171875],
+          "high": [3826.300048828125],
+          "low": [3781.5],
+          "close": [3808.699951171875],
+          "volume": [59909]
+        }]}
+      }]}}
+    },
+    {
+      "name": "numbers past float range are no numbers (a 401-digit price and volume, 1e400, two 1e308 volumes added, a ratio over a 1e-320 close): an answer, never an error",
+      "interval": "1m", "range": "1d",
+      "expect": {
+        "t": [1796741940, 1796742000],
+        "o": [130.38, 130.745],
+        "h": [130.81, 131.157],
+        "l": [130.15, 130.58],
+        "c": [130.7696, 131],
+        "v": [0, 0],
+        "last": 131, "last_t": 1796742030, "ch_pct": null, "delayed_min": 0, "src": "yahoo"
+      },
+      "summary": {"last": 131, "t": 1796742030, "ch_pct": null, "delayed_min": 0},
+      "payload": {"chart": {"error": null, "result": [{
+        "meta": {"currency": "USD", "symbol": "BAD", "exchangeName": "NMS", "instrumentType": "EQUITY", "regularMarketTime": 1e400, "gmtoffset": -18000, "regularMarketPrice": 10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, "previousClose": 1e-320},
+        "timestamp": [1796741940, 1796742000, 1796742030],
+        "indicators": {"quote": [{
+          "open": [130.3800048828125, 130.7449951171875, 131.0],
+          "high": [130.80999755859375, 131.15699768066406, 131.0],
+          "low": [130.14999389648438, 130.5800018310547, 131.0],
+          "close": [130.7696075439453, 130.9600067138672, 131.0],
+          "volume": [10000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000, 1e308, 1e308]
+        }]}
+      }]}}
+    },
+    {
+      "name": "an unknown symbol: the error object of Yahoo, never data",
+      "interval": "1m", "range": "1d",
+      "error": true,
+      "payload": {"chart": {"result": null, "error": {"code": "Not Found", "description": "No data found, symbol may be delisted"}}}
+    }
+  ],
+  "delays": [
+    {"meta": {"exchangeName": "NMS"}, "delayed_min": 0},
+    {"meta": {"exchangeName": "NGM"}, "delayed_min": 0},
+    {"meta": {"exchangeName": "NCM"}, "delayed_min": 0},
+    {"meta": {"exchangeName": "NYQ"}, "delayed_min": 0},
+    {"meta": {"exchangeName": "ASE"}, "delayed_min": 0},
+    {"meta": {"exchangeName": "PCX"}, "delayed_min": 0},
+    {"meta": {"exchangeName": "BTS"}, "delayed_min": 0},
+    {"meta": {"exchangeName": "SNP"}, "delayed_min": 0},
+    {"meta": {"exchangeName": "DJI"}, "delayed_min": 0},
+    {"meta": {"exchangeName": "NIM"}, "delayed_min": 0},
+    {"meta": {"exchangeName": "CCC", "instrumentType": "CRYPTOCURRENCY"}, "delayed_min": 0},
+    {"meta": {"exchangeName": "CCY", "instrumentType": "CURRENCY"}, "delayed_min": 0},
+    {"meta": {"exchangeName": "STO"}, "delayed_min": 0},
+    {"meta": {"exchangeName": "CMX", "instrumentType": "FUTURE"}, "delayed_min": 10},
+    {"meta": {"exchangeName": "NYM", "instrumentType": "FUTURE"}, "delayed_min": 10},
+    {"meta": {"exchangeName": "CBT", "instrumentType": "FUTURE"}, "delayed_min": 10},
+    {"meta": {"exchangeName": "CME", "instrumentType": "FUTURE"}, "delayed_min": 10},
+    {"meta": {"exchangeName": "NYB", "instrumentType": "FUTURE"}, "delayed_min": 20},
+    {"meta": {"exchangeName": "CXI", "instrumentType": "INDEX"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "CGI", "instrumentType": "INDEX"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "WCB", "instrumentType": "INDEX"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "FGI", "instrumentType": "INDEX"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "ZRH", "instrumentType": "INDEX"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "HKG", "instrumentType": "INDEX"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "OSA", "instrumentType": "INDEX"}, "delayed_min": 20},
+    {"meta": {"exchangeName": "JPX", "instrumentType": "INDEX"}, "delayed_min": 20},
+    {"meta": {"exchangeName": "GER"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "FRA"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "PAR"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "AMS"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "MIL"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "MCE"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "EBS"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "LSE"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "WSE"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "BVB"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "nms"}, "delayed_min": 0},
+    {"meta": {"instrumentType": "CRYPTOCURRENCY"}, "delayed_min": 0},
+    {"meta": {"instrumentType": "CURRENCY"}, "delayed_min": 0},
+    {"meta": {"instrumentType": "EQUITY"}, "delayed_min": 15},
+    {"meta": {}, "delayed_min": 15},
+    {"meta": {"exchangeName": "XYZ", "instrumentType": "EQUITY"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "GER", "exchangeDataDelayedBy": 20}, "delayed_min": 20},
+    {"meta": {"exchangeName": "LSE", "exchangeDataDelayedBy": 0}, "delayed_min": 0},
+    {"meta": {"exchangeName": "LSE", "exchangeDataDelayedBy": -5}, "delayed_min": 15},
+    {"meta": {"exchangeName": "LSE", "exchangeDataDelayedBy": "7"}, "delayed_min": 15},
+    {"meta": {"exchangeName": "LSE", "exchangeDataDelayedBy": 1000000000.0}, "delayed_min": 15},
+    {"meta": {"exchangeName": "NMS", "exchangeDataDelayedBy": 2.6}, "delayed_min": 3},
+    {"meta": {"exchangeName": "LSE", "exchangeDataDelayedBy": true}, "delayed_min": 15}
+  ]
+}

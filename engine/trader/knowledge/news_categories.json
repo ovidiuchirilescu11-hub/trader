@@ -42,10 +42,13 @@
   {
     "key": "legal_win",
     "match": [
-      "\\b(wins|prevails?|prevailed)\\b.*\\b(lawsuit|case|suit|appeal|ruling|court|legal (battle|fight))\\b",
-      "\\b(drops|dropped|dismiss(es|ed)?|tosses|tossed|throws out|threw out|ends|ended|closes|closed)\\b.*\\b(lawsuit|case|suit|charges|probe|investigation)\\b",
-      "\\b(lawsuit|case|suit|charges|probe|investigation)\\b.*\\b(dismissed|dropped|tossed|thrown out|closed)\\b",
-      "\\b(cleared of|acquitted)\\b"
+      "\\b(?:wins|won|prevails?|prevailed)\\s+(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:lawsuits?|(?<!follow )(?<!follows )(?<!followed )(?<!following )suits?|appeals?|ruling|court|(?:(?:antitrust|anti-trust|patent|legal|court|copyright|trademark|tax|securities|fraud|criminal|civil|bribery|corruption|discrimination|class[- ]action|privacy|defamation|libel|negligence|price[- ]fixing|insider[- ]trading|monopoly|sec|ftc|doj|government|federal|state)\\s+case|case\\s+against)|legal (?:battle|fight|challenge))\\b",
+      "\\b(?:drops|dropped|dismiss(?:es|ed)?|tosses|tossed|throws out|threw out)\\s+(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:lawsuits?|(?<!follow )(?<!follows )(?<!followed )(?<!following )suits?|charges|probe|investigation|inquiry|(?:(?:antitrust|anti-trust|patent|legal|court|copyright|trademark|tax|securities|fraud|criminal|civil|bribery|corruption|discrimination|class[- ]action|privacy|defamation|libel|negligence|price[- ]fixing|insider[- ]trading|monopoly|sec|ftc|doj|government|federal|state)\\s+case|case\\s+against))\\b",
+      "\\b(?:drops|dropped|removes|removed)\\s+(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,4}?from\\s+(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:lawsuits?|probe|investigation|inquiry|(?:(?:antitrust|anti-trust|patent|legal|court|copyright|trademark|tax|securities|fraud|criminal|civil|bribery|corruption|discrimination|class[- ]action|privacy|defamation|libel|negligence|price[- ]fixing|insider[- ]trading|monopoly|sec|ftc|doj|government|federal|state)\\s+case|case\\s+against))\\b",
+      "\\b(?:ends|ended|closes|closed|concludes|concluded)\\s+(?:(?:its|the|an?|their|his|her)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:probe|investigation|inquiry)\\b",
+      "^(?=.*\\b(?:dismissed|tossed|thrown out)\\b).*\\b(?:lawsuits?|(?:(?:antitrust|anti-trust|patent|legal|court|copyright|trademark|tax|securities|fraud|criminal|civil|bribery|corruption|discrimination|class[- ]action|privacy|defamation|libel|negligence|price[- ]fixing|insider[- ]trading|monopoly|sec|ftc|doj|government|federal|state)\\s+case|case\\s+against)|suits? against|charges|probe|investigation|inquiry)\\b(?:(?!\\s(?:as|after|amid|while|despite|when|since|because|but|so|though|although|then)\\s)[^.;:!?|]){0,80}?\\b(?:dismissed|tossed|thrown out)\\b",
+      "^(?=.*\\b(?:dropped|closed)\\b).*\\b(?:lawsuits?|(?:(?:antitrust|anti-trust|patent|legal|court|copyright|trademark|tax|securities|fraud|criminal|civil|bribery|corruption|discrimination|class[- ]action|privacy|defamation|libel|negligence|price[- ]fixing|insider[- ]trading|monopoly|sec|ftc|doj|government|federal|state)\\s+case|case\\s+against)|charges|probe|investigation|inquiry)\\s+(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet|shares?|stocks?|markets?|index|futures)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:is|was|were|are|has been|have been|now)\\s+)?(?:dropped|closed)\\b",
+      "\\b(?:cleared of|acquitted)\\b"
     ],
     "direction": 1,
     "strength": 1,
@@ -58,7 +61,8 @@
   {
     "key": "crypto_crackdown",
     "match": [
-      "^(?=.*\\b(bitcoin|btc|ether|ethereum|crypto\\w*|stablecoins?|defi|tokens?|blockchain|coinbase|binance|kraken|tether|solana|xrp|ripple|dogecoin|altcoins?|web3|bybit|okx|bitfinex|ftx)\\b).*\\b(sues|sued|charges|charged|cracks? down|crackdown|bans?|banned|outlaws?|clamps? down|enforcement action|lawsuit|rejects?|rejected|denies|denied|indicted|arrested|seized|seizes|fined|fines|probe|investigation|restrictions?)\\b"
+      "^(?=.*\\b(bitcoin|btc|ether|ethereum|crypto\\w*|stablecoins?|defi|tokens?|blockchain|coinbase|binance|kraken|tether|solana|xrp|ripple|dogecoin|altcoins?|web3|bybit|okx|bitfinex|ftx)\\b).*\\b(sues|sued|charges|charged|cracks? down|crackdown|bans?|banned|outlaws?|clamps? down|enforcement action|lawsuit|indicted|arrested|seized|seizes|fined|fines|probe|investigation|restrictions?)\\b",
+      "^(?=.*\\b(?:rejects?|rejected|denies|denied)\\b)(?=.*\\b(bitcoin|btc|ether|ethereum|crypto\\w*|stablecoins?|defi|tokens?|blockchain|coinbase|binance|kraken|tether|solana|xrp|ripple|dogecoin|altcoins?|web3|bybit|okx|bitfinex|ftx)\\b).*(?:\\b(?:sec|cftc|regulators?|regulatory|governments?|courts?|judges?|treasury|irs|doj|justice department|watchdogs?|authorit(?:y|ies)|central bank|fed|federal reserve|congress|senate|lawmakers?|eu|esma|fca|finma|pboc|beijing|state|states|ministry|officials)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:rejects?|rejected|denies|denied)\\b|\\b(?:rejected|denied)\\s+by\\s+(?:(?:the|a|an)\\s+)?(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,1}?(?:sec|cftc|regulators?|regulatory|governments?|courts?|judges?|treasury|irs|doj|justice department|watchdogs?|authorit(?:y|ies)|central bank|fed|federal reserve|congress|senate|lawmakers?|eu|esma|fca|finma|pboc|beijing|state|states|ministry|officials)\\b)"
     ],
     "direction": -1,
     "strength": 2,
@@ -71,10 +75,14 @@
   {
     "key": "inflation_hot",
     "match": [
-      "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b.*\\b(hotter|hot|accelerat\\w*|re-?accelerat\\w*|jump(s|ed)?|surg(e|es|ed)|soar(s|ed)?|spik(e|es|ed)|heat(s|ed)? up|pick(s|ed)? up|sticky|stubborn|persistent|elevated|rebound(s|ed)?)\\b",
-      "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b.*\\b(rises?|rose|climb(s|ed)?|increas(e|es|ed)|edg(es|ed) up|tick(s|ed) up)\\b(?! less than)",
-      "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b.*\\b(more than expected|higher than expected|above (expectations|estimates|forecasts)|stronger than expected|hotter than expected|(falls?|fell|eases?|eased|cools?|cooled) less than expected)",
-      "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(hot|hotter|sticky|stubborn|persistent|elevated|rising|surging|accelerating|higher|firmer)(-than-expected| than expected)? (inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b"
+      "^(?=.*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b(?:\\s+(?!(?:cool(?:s|ed|ing|er)?|eas(?:e|es|ed|ing)|slow(?:s|ed|ing|er|down)?|soft(?:er|ens|ened|ening)?|decelerat\\w*|falls?|fell|falling|drop(?:s|ped|ping)?|declin(?:e|es|ed|ing)|moderat(?:e|es|ed|ing)|retreat(?:s|ed|ing)?|dips?|dipped|lower|lowest|tame[sd]?|subdued|benign)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)){0,4}?\\s+(hotter|hot|accelerat\\w*|re-?accelerat\\w*|jump(s|ed)?|surg(e|es|ed)|soar(s|ed)?|spik(e|es|ed)|heat(s|ed)? up|pick(s|ed)? up|sticky|stubborn|persistent|elevated|rebound(s|ed)?)\\b)(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b)(?!.*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:cool(?:s|ed|ing|er)?|eas(?:e|es|ed|ing)|slow(?:s|ed|ing|er|down)?|soft(?:er|ens|ened|ening)?|decelerat\\w*|falls?|fell|falling|drop(?:s|ped|ping)?|declin(?:e|es|ed|ing)|moderat(?:e|es|ed|ing)|retreat(?:s|ed|ing)?|dips?|dipped|lower|lowest|tame[sd]?|subdued|benign)\\b(?!\\s+less than))",
+      "^(?=.*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b(?:\\s+(?!(?:cool(?:s|ed|ing|er)?|eas(?:e|es|ed|ing)|slow(?:s|ed|ing|er|down)?|soft(?:er|ens|ened|ening)?|decelerat\\w*|falls?|fell|falling|drop(?:s|ped|ping)?|declin(?:e|es|ed|ing)|moderat(?:e|es|ed|ing)|retreat(?:s|ed|ing)?|dips?|dipped|lower|lowest|tame[sd]?|subdued|benign)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)){0,4}?\\s+(rises?|rose|climb(s|ed)?|increas(e|es|ed)|edg(es|ed) up|tick(s|ed) up)\\b(?! less than))(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b)(?!.*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:cool(?:s|ed|ing|er)?|eas(?:e|es|ed|ing)|slow(?:s|ed|ing|er|down)?|soft(?:er|ens|ened|ening)?|decelerat\\w*|falls?|fell|falling|drop(?:s|ped|ping)?|declin(?:e|es|ed|ing)|moderat(?:e|es|ed|ing)|retreat(?:s|ed|ing)?|dips?|dipped|lower|lowest|tame[sd]?|subdued|benign)\\b(?!\\s+less than))",
+      "^(?=.*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b(?:\\s+(?!(?:cool(?:s|ed|ing|er)?|eas(?:e|es|ed|ing)|slow(?:s|ed|ing|er|down)?|soft(?:er|ens|ened|ening)?|decelerat\\w*|falls?|fell|falling|drop(?:s|ped|ping)?|declin(?:e|es|ed|ing)|moderat(?:e|es|ed|ing)|retreat(?:s|ed|ing)?|dips?|dipped|lower|lowest|tame[sd]?|subdued|benign)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)){0,6}?\\s+(more than expected|higher than expected|above (expectations|estimates|forecasts)|stronger than expected|hotter than expected|(falls?|fell|eases?|eased|cools?|cooled) less than expected))(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b)(?!.*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:cool(?:s|ed|ing|er)?|eas(?:e|es|ed|ing)|slow(?:s|ed|ing|er|down)?|soft(?:er|ens|ened|ening)?|decelerat\\w*|falls?|fell|falling|drop(?:s|ped|ping)?|declin(?:e|es|ed|ing)|moderat(?:e|es|ed|ing)|retreat(?:s|ed|ing)?|dips?|dipped|lower|lowest|tame[sd]?|subdued|benign)\\b(?!\\s+less than))",
+      "^(?=.*\\b(hot|hotter|sticky|stubborn|persistent|elevated|rising|surging|accelerating|higher|firmer)(-than-expected| than expected)? (inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b)(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b)(?!.*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:cool(?:s|ed|ing|er)?|eas(?:e|es|ed|ing)|slow(?:s|ed|ing|er|down)?|soft(?:er|ens|ened|ening)?|decelerat\\w*|falls?|fell|falling|drop(?:s|ped|ping)?|declin(?:e|es|ed|ing)|moderat(?:e|es|ed|ing)|retreat(?:s|ed|ing)?|dips?|dipped|lower|lowest|tame[sd]?|subdued|benign)\\b(?!\\s+less than))",
+      "^(?=.*\\b(?:rata\\s+(?:anual[aăâ]\\s+)?a\\s+infla[tț\\u0163]iei|infla[tț\\u0163]i(?:a|ei|e)\\b|infla[tț\\u0163]ioni[sș\\u015f]t\\w*|pre[tț\\u0163]urile\\s+de\\s+consum|indicele\\s+pre[tț\\u0163]urilor\\s+de\\s+consum)(?:\\s+(?!(?:(?:a|au|s-a|s-au)\\s+)?(?:sc[aăâ]zut|scade|cobor[aâ]t|coboar[aăâ]|[iî]ncetinit|[iî]ncetine[sș\\u015f]te|temperat|tempereaz[aăâ]|redus|reduce|diminuat|diminueaz[aăâ]|domolit|moderat)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)){0,4}?\\s+(?:(?:a|au|s-a|s-au)\\s+)?(?:cre[sș\\u015f]cut|cre[sș\\u015f]te|urcat|urc[aăâ]|accelerat|accelereaz[aăâ]|avansat|avanseaz[aăâ]|s[aăâ]rit|explodat|dep[aăâ][sș\\u015f]it)\\b(?!\\s+mai\\s+pu[tț\\u0163]in))(?!.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b.*\\bdob[aâ]n[dz]\\w*)(?!.*\\bdob[aâ]n[dz]\\w*.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b)(?!.*\\b(?:rata\\s+(?:anual[aăâ]\\s+)?a\\s+infla[tț\\u0163]iei|infla[tț\\u0163]i(?:a|ei|e)\\b|infla[tț\\u0163]ioni[sș\\u015f]t\\w*|pre[tț\\u0163]urile\\s+de\\s+consum|indicele\\s+pre[tț\\u0163]urilor\\s+de\\s+consum)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:(?:a|au|s-a|s-au)\\s+)?(?:sc[aăâ]zut|scade|cobor[aâ]t|coboar[aăâ]|[iî]ncetinit|[iî]ncetine[sș\\u015f]te|temperat|tempereaz[aăâ]|redus|reduce|diminuat|diminueaz[aăâ]|domolit|moderat)\\b)",
+      "^(?=.*\\b(?:cre[sș\\u015f]te|a\\s+crescut|urc[aăâ]|a\\s+urcat|accelereaz[aăâ]|a\\s+accelerat)\\s+infla[tț\\u0163]ia\\b)(?!.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b.*\\bdob[aâ]n[dz]\\w*)(?!.*\\bdob[aâ]n[dz]\\w*.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b)",
+      "^(?=.*\\b(?:cre[sș\\u015f]terea|accelerarea|avansul)\\s+(?:ratei\\s+)?infla[tț\\u0163]iei\\b)(?!.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b.*\\bdob[aâ]n[dz]\\w*)(?!.*\\bdob[aâ]n[dz]\\w*.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b)",
+      "^(?=.*\\b(?:rata\\s+(?:anual[aăâ]\\s+)?a\\s+infla[tț\\u0163]iei|infla[tț\\u0163]i(?:a|ei|e)\\b|infla[tț\\u0163]ioni[sș\\u015f]t\\w*|pre[tț\\u0163]urile\\s+de\\s+consum|indicele\\s+pre[tț\\u0163]urilor\\s+de\\s+consum)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,5}?(?:peste\\s+a[sș\\u015f]tept[aăâ]ri|peste\\s+estim[aăâ]ri|mai\\s+mare\\s+dec[aâ]t\\s+(?:se\\s+)?a[sș\\u015f]tept))(?!.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b.*\\bdob[aâ]n[dz]\\w*)(?!.*\\bdob[aâ]n[dz]\\w*.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b)"
     ],
     "direction": -1,
     "strength": 3,
@@ -89,7 +97,11 @@
     "match": [
       "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b.*\\b(cool(s|ed|ing)?|eas(es|ed|ing)|slow(s|ed|ing)?|soft(er|ens|ened)?|decelerat\\w*|falls?|fell|drop(s|ped)?|declin(es|ed)|moderat(es|ed)|retreat(s|ed)?|lowest|tame[sd]?|subdued|benign)\\b",
       "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b.*\\b(less than expected|lower than expected|below (expectations|estimates|forecasts)|weaker than expected|cooler than expected|softer than expected)",
-      "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(cool|cooler|soft|softer|lower|tame|benign|easing|slowing|falling)(-than-expected| than expected)? (inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b"
+      "^(?!.*\\b(raises|raised|hikes|hiked|lifts|lifted|cuts|cut|lowers|lowered|holds|held|keeps|kept|leaves|left|trims|trimmed|slashes|slashed|pauses|paused)\\b[\\w\\s-]{0,25}\\brates?\\b).*\\b(cool|cooler|soft|softer|lower|tame|benign|easing|slowing|falling)(-than-expected| than expected)? (inflation|cpi|consumer prices|core prices|pce|ppi|producer prices|price index|price pressures|price growth|wages|wage growth|average hourly earnings)\\b",
+      "^(?=.*\\b(?:rata\\s+(?:anual[aăâ]\\s+)?a\\s+infla[tț\\u0163]iei|infla[tț\\u0163]i(?:a|ei|e)\\b|infla[tț\\u0163]ioni[sș\\u015f]t\\w*|pre[tț\\u0163]urile\\s+de\\s+consum|indicele\\s+pre[tț\\u0163]urilor\\s+de\\s+consum)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,4}?(?:(?:a|au|s-a|s-au)\\s+)?(?:sc[aăâ]zut|scade|cobor[aâ]t|coboar[aăâ]|[iî]ncetinit|[iî]ncetine[sș\\u015f]te|temperat|tempereaz[aăâ]|redus|reduce|diminuat|diminueaz[aăâ]|domolit|moderat)\\b)(?!.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b.*\\bdob[aâ]n[dz]\\w*)(?!.*\\bdob[aâ]n[dz]\\w*.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b)",
+      "^(?=.*\\b(?:sc[aăâ]derea|[iî]ncetinirea|temperarea|reducerea|diminuarea|domolirea)\\s+(?:ratei\\s+)?infla[tț\\u0163]iei\\b)(?!.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b.*\\bdob[aâ]n[dz]\\w*)(?!.*\\bdob[aâ]n[dz]\\w*.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b)",
+      "\\bdezinfla[tț\\u0163]i\\w*",
+      "^(?=.*\\b(?:rata\\s+(?:anual[aăâ]\\s+)?a\\s+infla[tț\\u0163]iei|infla[tț\\u0163]i(?:a|ei|e)\\b|infla[tț\\u0163]ioni[sș\\u015f]t\\w*|pre[tț\\u0163]urile\\s+de\\s+consum|indicele\\s+pre[tț\\u0163]urilor\\s+de\\s+consum)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,5}?(?:sub\\s+a[sș\\u015f]tept[aăâ]ri|sub\\s+estim[aăâ]ri|mai\\s+mic[aăâ]\\s+dec[aâ]t\\s+(?:se\\s+)?a[sș\\u015f]tept|mai\\s+pu[tț\\u0163]in\\s+dec[aâ]t))(?!.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b.*\\bdob[aâ]n[dz]\\w*)(?!.*\\bdob[aâ]n[dz]\\w*.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b)"
     ],
     "direction": 1,
     "strength": 3,
@@ -111,7 +123,11 @@
       "\\brate[- ]cut (hopes|bets|expectations) (fade|fades|faded|dim|dims|dimmed|recede|recedes)\\b",
       "\\bpush(es|ed)? back (on|against)\\b.*\\brate cuts?\\b",
       "\\b(fed|federal reserve|fomc|ecb|european central bank|boe|bank of england|boj|bank of japan|bank of canada|boc|rba|reserve bank|rbnz|snb|swiss national bank|pboc|people's bank|bnr|national bank|central bank|riksbank|norges bank)\\b (rate )?hikes?\\b",
-      "\\b(no hurry|not in a hurry|in no rush|no rush|wary of|cautious (on|about)|patient (on|about)|hold off on|resists?|resisting)\\b.*\\b(cut\\w*|easing)\\b"
+      "\\b(no hurry|not in a hurry|in no rush|no rush|wary of|cautious (on|about)|patient (on|about)|hold off on|resists?|resisting)\\b.*\\b(cut\\w*|easing)\\b",
+      "\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:a|au)\\s+)?(?:majoreaz[aăâ]|majorat|cre[sș\\u015f]te|crescut|ridic[aăâ]|ridicat|m[aăâ]re[sș\\u015f]te|m[aăâ]rit|urc[aăâ]|urcat)\\s+(?:rata\\s+)?dob[aâ]n[dz]\\w*\\b",
+      "\\b(?:majorarea|cre[sș\\u015f]terea)\\s+(?:ratei\\s+)?dob[aâ]nzii\\s+(?:de\\s+politic[aăâ]\\s+monetar[aăâ]|cheie|de\\s+referin[tț\\u0163][aăâ])",
+      "^(?=.*\\b(?:majorarea|cre[sș\\u015f]terea)\\s+(?:ratei\\s+)?dob[aâ]nzii\\b)(?=.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b)",
+      "\\b(?:rata\\s+)?dob[aâ]n[dz]\\w*\\s+(?:de\\s+politic[aăâ]\\s+monetar[aăâ]|cheie|de\\s+referin[tț\\u0163][aăâ])\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:(?:a\\s+fost\\s+)?majorat[aăâ]|a\\s+crescut|cre[sș\\u015f]te|urc[aăâ]|a\\s+urcat)"
     ],
     "direction": -1,
     "strength": 3,
@@ -129,7 +145,11 @@
       "\\brate cuts?\\b",
       "\\bdovish\\b",
       "\\b(monetary|policy) easing\\b",
-      "\\b(fed|federal reserve|fomc|ecb|european central bank|boe|bank of england|boj|bank of japan|bank of canada|boc|rba|reserve bank|rbnz|snb|swiss national bank|pboc|people's bank|bnr|national bank|central bank|riksbank|norges bank)\\b (rate )?cuts?\\b"
+      "\\b(fed|federal reserve|fomc|ecb|european central bank|boe|bank of england|boj|bank of japan|bank of canada|boc|rba|reserve bank|rbnz|snb|swiss national bank|pboc|people's bank|bnr|national bank|central bank|riksbank|norges bank)\\b (rate )?cuts?\\b",
+      "\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:a|au)\\s+)?(?:reduce|redus|scade|sc[aăâ]zut|coboar[aăâ]|cobor[aâ]t|taie|t[aăâ]iat|diminueaz[aăâ]|diminuat)\\s+(?:rata\\s+)?dob[aâ]n[dz]\\w*\\b",
+      "\\b(?:reducerea|sc[aăâ]derea|diminuarea|t[aăâ]ierea)\\s+(?:ratei\\s+)?dob[aâ]nzii\\s+(?:de\\s+politic[aăâ]\\s+monetar[aăâ]|cheie|de\\s+referin[tț\\u0163][aăâ])",
+      "^(?=.*\\b(?:reducerea|sc[aăâ]derea|diminuarea|t[aăâ]ierea)\\s+(?:ratei\\s+)?dob[aâ]nzii\\b)(?=.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b)",
+      "\\b(?:rata\\s+)?dob[aâ]n[dz]\\w*\\s+(?:de\\s+politic[aăâ]\\s+monetar[aăâ]|cheie|de\\s+referin[tț\\u0163][aăâ])\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:(?:a\\s+fost\\s+)?(?:redus[aăâ]|diminuat[aăâ])|a\\s+sc[aăâ]zut|scade|coboar[aăâ]|a\\s+cobor[aâ]t)"
     ],
     "direction": 1,
     "strength": 3,
@@ -143,7 +163,12 @@
     "key": "rate_hold",
     "match": [
       "\\b(holds?|held|keeps?|kept|leaves?|left|maintains?|maintained|pauses?|paused|stands? pat)\\b[\\w\\s-]{0,25}\\brates?\\b",
-      "\\brates? (unchanged|steady|on hold)\\b"
+      "\\brates? (unchanged|steady|on hold)\\b",
+      "\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:a|au)\\s+)?(?:men[tț\\u0163]ine|men[tț\\u0163]inut|p[aăâ]streaz[aăâ]|p[aăâ]strat|las[aăâ]|l[aăâ]sat)\\s+(?:rata\\s+)?dob[aâ]n[dz]\\w*\\b",
+      "\\b(?:men[tț\\u0163]inerea|p[aăâ]strarea)\\s+(?:ratei\\s+)?dob[aâ]nzii\\s+(?:de\\s+politic[aăâ]\\s+monetar[aăâ]|cheie|de\\s+referin[tț\\u0163][aăâ])",
+      "^(?=.*\\b(?:men[tț\\u0163]inerea|p[aăâ]strarea)\\s+(?:ratei\\s+)?dob[aâ]nzii\\b)(?=.*\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b)",
+      "\\b(?:rata\\s+)?dob[aâ]n[dz]\\w*\\s+(?:de\\s+politic[aăâ]\\s+monetar[aăâ]|cheie|de\\s+referin[tț\\u0163][aăâ])\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:r[aăâ]m[aâ]ne|a\\s+r[aăâ]mas|neschimbat[aăâ])",
+      "\\b(?:bnr|banca na[tț\\u0163]ional[aăâ](?:\\s+a\\s+rom[aâ]niei)?|banca central[aăâ](?:\\s+european[aăâ])?|bce|fed|rezerva federal[aăâ])\\b\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?nu\\s+(?:a\\s+)?modific(?:[aăâ]|at)\\s+(?:rata\\s+)?dob[aâ]n[dz]\\w*\\b"
     ],
     "direction": 0,
     "strength": 1,
@@ -156,11 +181,14 @@
   {
     "key": "jobs_weak",
     "match": [
-      "\\b(payrolls?|nonfarm|non-farm|jobs report|job growth|job gains|labor market|labour market|job openings|jolts|employment report|employers|private sector jobs)\\b.*\\b(weak\\w*|slow(s|ed|ing|down)?|disappoint\\w*|miss(es|ed)?|cool(s|ed|ing)?|soft(er|ens|ening)?|stall(s|ed)?|shrinks?|shrank|contract\\w*|falls?|fell|drop(s|ped)?|declin(e|es|ed)|plunge\\w*|lowest|fewer than expected|less than expected|below (expectations|estimates|forecasts)|weaker than expected|loses? steam|falter\\w*|sluggish)\\b",
-      "\\bunemployment( rate)?\\b.*\\b(rises?|rose|jumps?|jumped|climbs?|climbed|increases?|increased|ticks? up|ticked up|edges? up|highest)\\b",
-      "\\b(jobless|unemployment) claims\\b.*\\b(rise|rises|rose|jump|jumps|jumped|climb|climbs|climbed|increase|increases|increased|surge|surges|surged|highest)\\b",
-      "\\b(economy|employers|us|u\\.s\\.) (sheds?|loses?|lost|cuts?)\\b.*\\bjobs\\b",
-      "\\b(us|u\\.s\\.|american|uk|british|euro zone) hiring\\b.*\\b(slow\\w*|weak\\w*|stall\\w*|cool\\w*)\\b"
+      "^(?=.*\\b(payrolls?|nonfarm|non-farm|jobs report|job growth|job gains|labor market|labour market|job openings|jolts|employment report|employers|private sector jobs)\\b(?:\\s+(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)){0,4}?\\s+(weak\\w*|slow(s|ed|ing|down)?|disappoint\\w*|miss(es|ed)?|cool(s|ed|ing)?|soft(er|ens|ening)?|stall(s|ed)?|shrinks?|shrank|contract\\w*|falls?|fell|drop(s|ped)?|declin(e|es|ed)|plunge\\w*|lowest|fewer than expected|less than expected|below (expectations|estimates|forecasts)|weaker than expected|loses? steam|falter\\w*|sluggish)\\b)(?!.*\\b(?:unemployment|jobless)(?: rate| claims)?\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:falls?|fell|drops?|dropped|declines?|declined|eases?|eased|ticks? down|ticked down|lowest|slips?|slipped|dips?|dipped)\\b)",
+      "^(?=.*\\bunemployment( rate)?\\b(?:\\s+(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)){0,3}?\\s+(rises?|rose|jumps?|jumped|climbs?|climbed|increases?|increased|ticks? up|ticked up|edges? up|highest)\\b)(?!.*\\b(?:unemployment|jobless)(?: rate| claims)?\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:falls?|fell|drops?|dropped|declines?|declined|eases?|eased|ticks? down|ticked down|lowest|slips?|slipped|dips?|dipped)\\b)",
+      "^(?=.*\\b(jobless|unemployment) claims\\b.*\\b(rise|rises|rose|jump|jumps|jumped|climb|climbs|climbed|increase|increases|increased|surge|surges|surged|highest)\\b)(?!.*\\b(?:unemployment|jobless)(?: rate| claims)?\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:falls?|fell|drops?|dropped|declines?|declined|eases?|eased|ticks? down|ticked down|lowest|slips?|slipped|dips?|dipped)\\b)",
+      "\\b(economy|employers|us|u\\.s\\.|jobs? market|labou?r market)\\s+(?:unexpectedly\\s+|surprisingly\\s+)?(sheds?|loses?|lost|cuts?)\\b.*\\bjobs\\b",
+      "\\b(us|u\\.s\\.|american|uk|british|euro zone) hiring\\b.*\\b(slow\\w*|weak\\w*|stall\\w*|cool\\w*)\\b",
+      "\\b(?:falls?|drops?|declines?|plunges?|slumps?)\\s+in\\s+(?:(?:nonfarm|private|private-sector|us|u\\.s\\.)\\s+)?(?:payrolls?|employment|hiring|jobs|job growth)\\b",
+      "\\b(?:rises?|jumps?|increases?|spikes?|surges?)\\s+in\\s+(?:the\\s+)?unemployment\\b",
+      "\\b(?:weak|weaker|soft|softer|disappointing|dismal|sluggish|tepid|poor)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:jobs report|payrolls?|job growth|employment report|labou?r market)\\b"
     ],
     "direction": 0,
     "strength": 2,
@@ -448,7 +476,8 @@
       "\\bfine of\\b",
       "\\b(record|antitrust|hefty|massive|huge) fine\\b",
       "[$€£][\\d.,]+ ?(million|billion|bn|m)? fine\\b",
-      "\\bto pay [$€£]?[\\d.,]+ ?(million|billion|bn|m)\\b",
+      "\\bto pay [$€£]?[\\d.,]+ ?(million|billion|bn|m)\\b(?=\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,5}?(?:fines?|fined|settle\\w*|damages|penalt(?:y|ies)|restitution|compensation|refunds?)\\b)",
+      "\\b(?:fines?|fined|settle\\w*|damages|penalt(?:y|ies)|restitution|compensation|refunds?)\\b\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,4}?to pay [$€£]?[\\d.,]+ ?(?:million|billion|bn|m)\\b",
       "\\bsettle(s|d)? (with|for|charges)\\b"
     ],
     "direction": -1,
@@ -462,8 +491,9 @@
   {
     "key": "regulator_probe",
     "match": [
-      "\\b(probe[sd]?|probing|investigat\\w*|inquiry|antitrust|anti-trust|subpoena\\w*|raid(s|ed)?|scrutiny)\\b",
-      "\\b(sec|doj|ftc|justice department|department of justice|federal trade commission|european commission|eu regulators?|cma|competition (authority|regulator|watchdog)|regulators?|watchdog|attorneys? general|finra|cfpb|fca|bafin)\\b.*\\b(charges?|charged|sues|sued|suing|accuses?|accused|blocks?|blocked|challenges?|challenged|orders?|ordered|opens? case)\\b"
+      "\\b(probe[sd]?|probing|investigat\\w*|inquiry|antitrust|anti-trust|subpoena\\w*|raid(s|ed)?)\\b",
+      "\\b(sec|doj|ftc|justice department|department of justice|federal trade commission|european commission|eu regulators?|cma|competition (authority|regulator|watchdog)|regulators?|watchdog|attorneys? general|finra|cfpb|fca|bafin)\\b.*\\b(charges?|charged|sues|sued|suing|accuses?|accused|blocks?|blocked|challenges?|challenged|orders?|ordered|opens? case)\\b",
+      "^(?=.*\\bscrutiny\\b)(?=.*\\b(?:regulat\\w*|governments?|govt|lawmakers?|legislators?|congress\\w*|senat\\w*|parliament\\w*|white house|administration|authorit(?:y|ies)|watchdogs?|ministry|ministries|ministers?|officials?|federal|feds|sec|doj|ftc|fcc|fda|faa|nhtsa|cfpb|finra|cma|ofcom|eu|european commission|brussels|antitrust|competition|justice department|attorneys? general|prosecutors?|police|courts?|judges?|cia|fbi|china|chinese|beijing|washington|kremlin|pentagon|trump|biden|state|states)\\b)"
     ],
     "direction": -1,
     "strength": 2,
@@ -493,12 +523,30 @@
     "action_ro": "Dacă ai acțiunea, păstreaz-o cu stop-ul din plan; dacă voiai s-o cumperi, așteaptă o zi să se liniștească prețul."
   },
   {
+    "key": "deal_off",
+    "match": [
+      "^(?=.*\\b(?:[\\w]+-)?(?:merger|takeover|acquisition|buyout|tie-up)s?(?:\\s+(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)){0,3}?\\s+(?:collaps(?:e|es|ed|ing)|falls? (?:apart|through)|fell (?:apart|through)|fail(?:s|ed)?(?!\\s+to\\b)|(?:(?:is|are|was|were|been)\\s+)?(?:called off|scrapped|abandoned|terminated|cancell?ed|blocked)|off the table|unravel(?:s|ed|led|ing)?|(?:breaks?|broke) down)\\b)(?!.*\\b(?:upgrades?|upgraded|downgrades?|downgraded|price target)\\b)",
+      "^(?=.*(?:\\b|(?<=-))(?:merger|takeover|acquisition|buyout|tie-up)s?\\b)(?=.*\\b(?:deal|talks|bid|offer|negotiations|discussions)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:collaps(?:e|es|ed|ing)|falls? (?:apart|through)|fell (?:apart|through)|fail(?:s|ed)?(?!\\s+to\\b)|(?:(?:is|are|was|were|been)\\s+)?(?:called off|scrapped|abandoned|terminated|cancell?ed|blocked)|off the table|unravel(?:s|ed|led|ing)?|(?:breaks?|broke) down)\\b)(?!.*\\b(?:upgrades?|upgraded|downgrades?|downgraded|price target)\\b)",
+      "^(?=.*\\b(?:[\\w]+-)?(?:merger|takeover|acquisition|buyout|tie-up)s?\\s+(?:talks|negotiations|discussions)\\b(?:\\s+(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)){0,3}?\\s+(?:end|ends|ended)\\b)(?!.*\\b(?:upgrades?|upgraded|downgrades?|downgraded|price target)\\b)",
+      "^(?=.*\\b(?:[\\w]+-)?(?:merger|takeover|acquisition|buyout|tie-up)s?\\s+(?:(?:is|are|was|were)\\s+)?off(?=\\s*(?:[,.;:!?|]|-\\s|$)))(?!.*\\b(?:upgrades?|upgraded|downgrades?|downgraded|price target)\\b)",
+      "^(?=.*\\b(?:calls? off|called off|scraps?|scrapped|abandons?|abandoned|terminates?|terminated|cancels?|cancell?ed|walks? away from|walked away from|pulls? out of|pulled out of|drops?|dropped|ends?|ended|blocks?|blocked|rejects?|rejected|spurns?|spurned|rebuffs?|rebuffed|sinks?|sank|sunk|kills?|killed|nix(?:es|ed)?|torpedo(?:es|ed)?)\\s+(?:(?:(?:its|the|their|an?|his|her)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:[\\w]+-)?(?:merger|takeover|acquisition|buyout|tie-up)s?\\b|(?:(?:its|the|their|an?|his|her)\\s+)?(?:deal|bid|offer)\\s+to\\s+(?:acquire|buy|purchase)\\b|(?:(?:merger|takeover|acquisition|buyout|deal)\\s+)?(?:talks|negotiations|discussions)\\s+(?:on|over|about|for|to)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:[\\w]+-)?(?:merger|takeover|acquisition|buyout|tie-up)s?\\b))(?!.*\\b(?:upgrades?|upgraded|downgrades?|downgraded|price target)\\b)",
+      "^(?=.*(?:\\b|(?<=-))(?:merger|takeover|acquisition|buyout|tie-up)s?\\b)(?=.*\\b(?:calls? off|called off|scraps?|scrapped|abandons?|abandoned|terminates?|terminated|cancels?|cancell?ed|walks? away from|walked away from|pulls? out of|pulled out of|drops?|dropped|ends?|ended|blocks?|blocked|rejects?|rejected|spurns?|spurned|rebuffs?|rebuffed|sinks?|sank|sunk|kills?|killed|nix(?:es|ed)?|torpedo(?:es|ed)?)\\s+(?:(?:its|the|their|an?|his|her)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:deal|bid|offer|transaction)\\b)(?!.*\\b(?:upgrades?|upgraded|downgrades?|downgraded|price target)\\b)"
+    ],
+    "direction": 0,
+    "strength": 2,
+    "scope": "company",
+    "label_ro": "Achiziție sau fuziune anulată",
+    "means_ro": "O achiziție sau o fuziune anunțată ori negociată a fost abandonată, blocată sau respinsă.",
+    "impact_ro": "Acțiunea firmei care urma să fie cumpărată scade de obicei, uneori mult, pentru că dispare prima (prețul mai mare oferit de cumpărător). Pentru firma care cumpăra, reacția e mixtă: uneori piața se bucură că nu mai plătește prea mult.",
+    "action_ro": "Verifică despre ce firmă e știrea: cea care urma să fie cumpărată sau cea care cumpăra. Nu cumpăra în ziua anunțului; așteaptă să se liniștească prețul."
+  },
+  {
     "key": "acquisition_target",
     "match": [
       "\\b(to be|agrees to be|agreed to be|will be|set to be|being) (acquired|bought|purchased|taken private|snapped up)\\b",
       "\\b(accepts?|accepted|receives?|received|weighs|considers|backs) (a |an )?([\\w$.,-]+ ){0,4}(takeover|buyout|acquisition|purchase|merger) (offer|bid|proposal|approach)\\b",
-      "\\btakeover (bid|offer|approach|target)\\b",
-      "\\b(buyout|take-private|go-private) (deal|offer|bid)\\b",
+      "\\btakeover (?:(?:bid|offer|approach)(?!\\s+for\\b)|target)\\b",
+      "\\b(buyout|take-private|go-private) (deal|offer|bid)\\b(?!\\s+for\\b)",
       "\\bin talks to be (acquired|bought)\\b",
       "\\bexplor(es|ing) (a )?sale\\b",
       "\\bputs? itself up for sale\\b",
@@ -516,11 +564,11 @@
   {
     "key": "insider_selling",
     "match": [
-      "\\binsiders? (sell|sells|sold|selling|dump\\w*|unload\\w*)\\b",
-      "\\binsider (selling|sale|sales)\\b",
-      "\\b(insiders?|ceo|cfo|coo|chief executive|chief financial officer|chairman|chairwoman|director|directors|founder|co-founder|executive|executives|board member)\\b.*\\b(sells|sold|unloads|unloaded|dumps|dumped|offloads|offloaded|cashes out|cashed out)\\b.*\\b(shares|stock|stake)\\b",
-      "\\bsells?\\b.*\\b(shares|stock)\\b.*\\b(trading plan|10b5-1|pre-arranged plan)\\b",
-      "\\b10b5-1\\b"
+      "^(?=.*\\binsiders? (sell|sells|sold|selling|dump\\w*|unload\\w*)\\b)(?!.*\\b(?:cancel(?:s|ed|led|ing)?|scrap(?:s|ped)?|withdr(?:aws?|ew|awn)|abandon(?:s|ed)?|calls? off|called off|halts?|halted|terminat(?:es|ed)|shelves|shelved|postpones?|postponed|pulls?|pulled|suspends?|suspended|drops?|dropped)\\s+(?:(?:its|his|her|their|the|a|an)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:share|stock|equity)\\s+)?(?:sales?|offerings?|programs?|plans?|ipo)\\b)",
+      "^(?=.*\\binsider (selling|sale|sales)\\b)(?!.*\\b(?:cancel(?:s|ed|led|ing)?|scrap(?:s|ped)?|withdr(?:aws?|ew|awn)|abandon(?:s|ed)?|calls? off|called off|halts?|halted|terminat(?:es|ed)|shelves|shelved|postpones?|postponed|pulls?|pulled|suspends?|suspended|drops?|dropped)\\s+(?:(?:its|his|her|their|the|a|an)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:share|stock|equity)\\s+)?(?:sales?|offerings?|programs?|plans?|ipo)\\b)",
+      "^(?=.*\\b(?:sells|sold|unloads|unloaded|dumps|dumped|offloads|offloaded|cashes out|cashed out)\\b)(?=.*\\b(insiders?|ceo|cfo|coo|evp|svp|executive vice president|senior vice president|chief executive|chief financial officer|chairman|chairwoman|director|directors|founder|co-founder|executive|executives|board member)\\b.*\\b(sells|sold|unloads|unloaded|dumps|dumped|offloads|offloaded|cashes out|cashed out)\\b.*\\b(shares|stock|stake)\\b)(?!.*\\b(?:cancel(?:s|ed|led|ing)?|scrap(?:s|ped)?|withdr(?:aws?|ew|awn)|abandon(?:s|ed)?|calls? off|called off|halts?|halted|terminat(?:es|ed)|shelves|shelved|postpones?|postponed|pulls?|pulled|suspends?|suspended|drops?|dropped)\\s+(?:(?:its|his|her|their|the|a|an)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:share|stock|equity)\\s+)?(?:sales?|offerings?|programs?|plans?|ipo)\\b)",
+      "^(?=.*\\bsells?\\b.*\\b(shares|stock)\\b.*\\b(trading plan|10b5-1|pre-arranged plan)\\b)(?!.*\\b(?:cancel(?:s|ed|led|ing)?|scrap(?:s|ped)?|withdr(?:aws?|ew|awn)|abandon(?:s|ed)?|calls? off|called off|halts?|halted|terminat(?:es|ed)|shelves|shelved|postpones?|postponed|pulls?|pulled|suspends?|suspended|drops?|dropped)\\s+(?:(?:its|his|her|their|the|a|an)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:share|stock|equity)\\s+)?(?:sales?|offerings?|programs?|plans?|ipo)\\b)",
+      "^(?=.*\\b10b5-1\\b)(?!.*\\b(?:cancel(?:s|ed|led|ing)?|scrap(?:s|ped)?|withdr(?:aws?|ew|awn)|abandon(?:s|ed)?|calls? off|called off|halts?|halted|terminat(?:es|ed)|shelves|shelved|postpones?|postponed|pulls?|pulled|suspends?|suspended|drops?|dropped)\\s+(?:(?:its|his|her|their|the|a|an)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:share|stock|equity)\\s+)?(?:sales?|offerings?|programs?|plans?|ipo)\\b)"
     ],
     "direction": 0,
     "strength": 1,
@@ -562,7 +610,8 @@
     "key": "investor_stake_up",
     "match": [
       "\\b(takes|took|taking|builds|built|building|discloses|disclosed|reveals|revealed|boosts|boosted|raises|raised|increases|increased|ups|upped|buys|bought|acquires|acquired|adds to|doubles|doubled|amasses|amassed|snaps up)\\b.*\\b(stake|position|holding|holdings)\\b",
-      "\\bactivist (investor|fund|stake|hedge fund)\\b"
+      "\\bactivist (investor|fund|stake|hedge fund)\\b",
+      "^(?=.*\\b(?:buys|bought|adds|added|scoops up|scooped up|snaps up|snapped up|loads up on|loaded up on|purchases|purchased|piles into|boosts|ups)\\b).*\\b(?:ark invest|ark|cathie wood|berkshire(?: hathaway)?|warren buffett|buffett|bill ackman|ackman|pershing square|carl icahn|icahn|elliott|third point|dan loeb|loeb|tiger global|george soros|soros|druckenmiller|michael burry|burry|scion|bridgewater|ray dalio|dalio|citadel|ken griffin|renaissance|blackrock|vanguard|hedge funds?|wealth fund|pension fund|billionaires?|famous investors?)(?:'s?)?\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:buys|bought|adds|added|scoops up|scooped up|snaps up|snapped up|loads up on|loaded up on|purchases|purchased|piles into|boosts|ups)\\s+(?:(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,4}?(?:shares|stock|stocks)\\b|(?:another\\s+|nearly\\s+|over\\s+|about\\s+|more than\\s+)?[$€£][\\d.,]+\\s*(?:million|billion|m|bn)\\s+(?:of|in|worth)\\b)"
     ],
     "direction": 1,
     "strength": 1,
@@ -575,7 +624,7 @@
   {
     "key": "acquirer",
     "match": [
-      "^(?!.*\\b(upgrades?|upgraded|downgrades?|downgraded|rating|rated|reiterates?|initiates?|stocks? to buy|shares to buy|time to buy|should you buy|buy the dip|buy now|buy or sell|worth buying|buy back|buyback|buy-back)\\b)(?!.*\\b(buys|bought|purchases|purchased|acquires|acquired|adds)\\b.{0,40}\\b(bitcoin|btc|ether|ethereum|eth)\\b).*\\b(acquires|acquired|to acquire|acquiring|agrees? to (buy|acquire|purchase)|agreed to (buy|acquire|purchase)|to buy|buys|bought|to purchase|purchases|completes (the )?(acquisition|purchase|takeover|merger)|takeover of|acquisition of|bid for|offer for|to merge|mergers?|merges|merging)\\b"
+      "^(?=.*\\b(acquires|acquired|to acquire|acquiring|agrees? to (buy|acquire|purchase)|agreed to (buy|acquire|purchase)|to buy|buys|bought|to purchase|purchases|completes (the )?(acquisition|purchase|takeover|merger)|takeover of|acquisition of|bid for|offer for|(?:buyout|takeover|acquisition|merger|take-private|go-private|purchase) (?:deal|agreement|proposal) for|to merge|mergers?|merges|merging)\\b)(?!.*\\b(upgrades?|upgraded|downgrades?|downgraded|rating|rated|reiterates?|initiates?|stocks? to buy|shares to buy|time to buy|should you buy|buy the dip|buy now|buy or sell|worth buying|buy back|buyback|buy-back|(?:buys|bought|buying) back|too late to buy|reasons? to buy|(?:right|good|best|smart|great) (?:stocks? )?to buy|(?:time|chance|opportunity) to buy|(?:how|where|what|ways) to buy|\\d+ to buy|(?:candidates?|picks?|etfs?|reits?|funds) to buy|to buy (?:before|right now|today|for the long)|buy (?:the |this |these )?(?:stock|stocks|shares)|buys? the dips?|bought the dips?|buying the dips?|bought[- ]deal|who (?:bought|buys|is buying|are buying)|while \\d+ (?:bought|sold)|funds? (?:just )?(?:bought|sold)|(?:holders|investors|traders|shareholders) (?:\\w+ )?(?:bought|buying)|(?:i|you|we|he|she|they|trump|pelosi) (?:just )?(?:bought|buys|acquired)|(?:your|their|our|my|his|her|gun|steam|consumer|customer|holiday|online|retail|in-app|card|home) purchases|share purchases?|repurchases?)\\b)(?!.*\\b(buys|bought|purchases|purchased|acquires|acquired|adds)\\b.{0,40}\\b(bitcoin|btc|ether|ethereum|eth)\\b)(?!.*\\b(?:buys|bought|buying|purchases|purchased|adds|added|scoops up|scooped up|snaps up|snapped up|loads up on|loaded up on)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,4}?(?:shares|stock|stocks|stake)\\b)(?!.*\\b(?:buys|bought|buying)\\s+(?:another\\s+|nearly\\s+|over\\s+|about\\s+|more than\\s+)?(?:[$€£][\\d.,]+\\s*(?:million|billion|m|bn|k)?|[\\d.]+%\\s+(?:of|in|stake))\\b)(?!.*\\b(?:stocks?|shares)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:bought|buys)\\b)"
     ],
     "direction": 0,
     "strength": 2,
@@ -589,7 +638,9 @@
     "key": "ceo_exit",
     "match": [
       "\\b(ceo|chief executive|cfo|chief financial officer|chairman|chairwoman|coo|founder|boss)\\b.*\\b(resigns?|resigned|steps? down|stepping down|to step down|quits?|ousted|departs?|departing|to depart|leaves|leaving|to leave|exits|fired|sacked|retires?|retiring|to retire|out as|replaced)\\b",
-      "\\b(resignation|departure|ouster|firing) of\\b.*\\b(ceo|chief executive|cfo|chief financial officer|chairman|chairwoman|coo|founder|boss)\\b"
+      "\\b(resignation|departure|ouster|firing) of\\b.*\\b(ceo|chief executive|cfo|chief financial officer|chairman|chairwoman|coo|founder|boss)\\b",
+      "^(?=.*\\b(?:ceo|chief executive|cfo|chief financial officer|chairman|chairwoman|coo|chief operating officer|boss)\\b).*\\b(?:resigns?|resigned|resigning|steps? down|stepped down|stepping down|to step down|quits?|departs?|departed|exits?|exited|retires?|retired|retiring|to retire|ousted|removed|fired|sacked|out)\\s+as\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:ceo|chief executive|cfo|chief financial officer|chairman|chairwoman|coo|chief operating officer|boss)\\b",
+      "^(?=.*\\b(?:ceo|chief executive|cfo|chief financial officer|chairman|chairwoman|coo|chief operating officer|boss)\\b).*\\b(?:fires|fired|ousts|ousted|replaces|replaced|removes|removed|sacks|sacked|dismisses|dismissed|pushes out|pushed out|forces out|forced out)\\s+(?!up\\b)(?:(?:its|the|their)\\s+)?(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:as\\s+)?(?:ceo|chief executive|cfo|chief financial officer|chairman|chairwoman|coo|chief operating officer|boss)\\b"
     ],
     "direction": -1,
     "strength": 2,
@@ -604,8 +655,9 @@
     "match": [
       "\\b(names|named|appoints|appointed|hires|hired|taps|tapped|picks|picked|selects|selected|promotes|promoted|elevates)\\b.*\\b(ceo|chief executive|cfo|chief financial officer|chairman|chairwoman)\\b",
       "\\bnew (ceo|chief executive|cfo|chairman)\\b",
-      "\\bas (new |next |interim )?(ceo|chief executive|cfo)\\b",
-      "\\b(ceo|chief executive) (successor|succession)\\b"
+      "\\bas (?:(?:its|the) )?(?:new|next|interim|incoming|permanent|acting) (?:ceo|chief executive|cfo|chief financial officer)\\b",
+      "\\b(ceo|chief executive) (successor|succession)\\b",
+      "\\b(?:joins?|joined|joining|to join)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?as\\s+(?:(?:its|the)\\s+)?(?:new\\s+)?(?:ceo|chief executive|cfo|chief financial officer)\\b"
     ],
     "direction": 0,
     "strength": 1,
@@ -671,8 +723,13 @@
   {
     "key": "dividend_cut",
     "match": [
-      "\\b(cuts?|slash(es|ed)?|suspends?|suspended|halts?|halted|scraps?|scrapped|eliminates?|eliminated|omits?|reduces?|reduced|lowers?|lowered|skips?|skipped|pauses?|paused)\\b.*\\bdividends?\\b",
-      "\\bdividends?\\b.*\\b(cut|suspended|halted|slashed|scrapped|eliminated|reduced|paused)\\b"
+      "^(?=.*\\bdividends?\\b)(?=.*\\b(cuts?|slash(es|ed)?|suspends?|suspended|halts?|halted|scraps?|scrapped|eliminates?|eliminated|omits?|reduces?|reduced|lowers?|lowered|skips?|skipped|pauses?|paused)\\b.*\\bdividends?\\b)(?!.*\\bnow\\b.{0,40}\\b(?:rais\\w*|hik\\w*|boost\\w*|increas\\w*|lift\\w*|buy-?backs?|repurchases?)\\b)",
+      "^(?=.*\\bdividends?\\b)(?=.*\\bdividends?\\b.*\\b(cut|suspended|halted|slashed|scrapped|eliminated|reduced|paused)\\b)(?!.*\\bnow\\b.{0,40}\\b(?:rais\\w*|hik\\w*|boost\\w*|increas\\w*|lift\\w*|buy-?backs?|repurchases?)\\b)",
+      "^(?=.*\\bdividend).*(?<!\\bnu )\\b(?:reduce|a\\s+redus|au\\s+redus|scade|a\\s+sc[aăâ]zut|taie|a\\s+t[aăâ]iat|suspend[aăâ]|a\\s+suspendat|anuleaz[aăâ]|a\\s+anulat|elimin[aăâ]|a\\s+eliminat|am[aâ]n[aăâ]|a\\s+am[aâ]nat|renun[tț\\u0163][aăâ]\\s+la|a\\s+renun[tț\\u0163]at\\s+la)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?dividend\\w*",
+      "^(?=.*\\bdividend).*\\bnu\\s+(?:(?:va|vor|mai|a|au)\\s+)?(?:mai\\s+)?(?:pl[aăâ]ti|pl[aăâ]te[sș\\u015f]te|pl[aăâ]tesc|pl[aăâ]tit|acorda|acord[aăâ]|acordat|distribui|distribuie|distribuit)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,1}?dividend\\w*",
+      "^(?=.*\\bdividend).*\\bf[aăâ]r[aăâ]\\s+dividend\\w*",
+      "^(?=.*\\bdividend).*\\bdividend\\w*\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:mai\\s+mici?|redus\\w*|[iî]n\\s+sc[aăâ]dere|t[aăâ]iat\\w*|suspendat\\w*|anulat\\w*)",
+      "^(?=.*\\bdividend).*\\b(?:reducerea|sc[aăâ]derea|t[aăâ]ierea|suspendarea|anularea|eliminarea)\\s+dividend\\w*"
     ],
     "direction": -1,
     "strength": 2,
@@ -686,7 +743,8 @@
     "key": "guidance_raised",
     "match": [
       "^(?!.*\\b(imf|world bank|oecd|economists?|fed|ecb|central bank|opec|iea|eia)\\b).*\\b(raises?|raised|lifts?|lifted|boosts?|boosted|ups|upped|hikes?|hiked|increases?|increased)\\b.*\\b(guidance|outlook|forecasts?|full-year targets?|annual targets?)\\b",
-      "^(?!.*\\b(imf|world bank|oecd|economists?|fed|ecb|central bank|opec|iea|eia)\\b).*\\b(strong|stronger|upbeat|bullish|rosy|robust|optimistic|solid|bright|better-than-expected|above-consensus)\\b (\\w+ ){0,2}(guidance|outlook|forecast)\\b"
+      "^(?!.*\\b(imf|world bank|oecd|economists?|fed|ecb|central bank|opec|iea|eia)\\b).*\\b(strong|stronger|upbeat|bullish|rosy|robust|optimistic|solid|bright|better-than-expected|above-consensus)\\b (\\w+ ){0,2}(guidance|outlook|forecast)\\b",
+      "^(?=.*\\b(?:guidance|outlook)\\s+upgrades?\\b)(?!.*\\b(imf|world bank|oecd|economists?|fed|ecb|central bank|opec|iea|eia)\\b)"
     ],
     "direction": 1,
     "strength": 2,
@@ -699,9 +757,16 @@
   {
     "key": "earnings_miss",
     "match": [
-      "^(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b).*\\b(miss(es|ed)?|falls? short of|fell short of|below|lags?|lagged|trails?|trailed|disappoint\\w*|weaker than expected|worse than expected|short of)\\b.*\\b(estimates?|expectations?|forecasts?|consensus|views?|wall street)\\b",
-      "^(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b).*\\b(profits?|earnings|revenues?|sales|results)\\b.*\\b(miss(es|ed)?|disappoint\\w*|plunges?|plunged|slumps?|slumped|tumbles?|tumbled|sinks?|sank|falls short)\\b",
-      "^(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b).*\\b(disappointing|weak|weaker|dismal|poor) (quarterly |q[1-4] |first-quarter |second-quarter |third-quarter |fourth-quarter |annual )?(results|earnings|quarter|profit|sales|revenue)\\b"
+      "^(?=.*\\b(miss(es|ed)?|falls? short of|fell short of|below|lags?|lagged|trails?|trailed|disappoint\\w*|weaker than expected|worse than expected|short of)\\b.*\\b(estimates?|expectations?|forecasts?|consensus|views?|wall street)\\b)(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b)(?!.*\\b(?:set to (?:report|post|announce|release|unveil)|(?:scheduled|due|expected|slated|poised) to (?:report|post|announce|release)|to report (?:earnings|results|q[1-4]|its|their|fiscal|quarterly|first|second|third|fourth)|on deck|earnings preview|preview|faces? (?:an? |its |key )?(?:earnings|results|q[1-4]) test|earnings test|what to (?:expect|watch)|ahead of (?:its |the |their )?(?:q[1-4] |quarterly |fiscal |first-quarter |second-quarter |third-quarter |fourth-quarter )?(?:earnings|results|report)|into (?:its |the )?earnings|earnings (?:due|next week|this week|tomorrow|tonight)|will \\w+(?:'s)?(?: \\w+){0,2} (?:beat|top|miss|surpass|exceed|crush)|can \\w+(?:'s)?(?: \\w+){0,3} (?:beat|top|surpass|exceed|drive|deliver)|could (?:beat|top|miss|surpass))\\b)(?!.*\\b(?:beat|beats|top|tops|miss|misses)\\?)",
+      "^(?=.*\\b(profits?|earnings|eps|revenues?|sales|results)\\b.*\\b(miss(es|ed)?|disappoint\\w*|plunges?|plunged|slumps?|slumped|tumbles?|tumbled|sinks?|sank|falls short)\\b)(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b)(?!.*\\b(?:set to (?:report|post|announce|release|unveil)|(?:scheduled|due|expected|slated|poised) to (?:report|post|announce|release)|to report (?:earnings|results|q[1-4]|its|their|fiscal|quarterly|first|second|third|fourth)|on deck|earnings preview|preview|faces? (?:an? |its |key )?(?:earnings|results|q[1-4]) test|earnings test|what to (?:expect|watch)|ahead of (?:its |the |their )?(?:q[1-4] |quarterly |fiscal |first-quarter |second-quarter |third-quarter |fourth-quarter )?(?:earnings|results|report)|into (?:its |the )?earnings|earnings (?:due|next week|this week|tomorrow|tonight)|will \\w+(?:'s)?(?: \\w+){0,2} (?:beat|top|miss|surpass|exceed|crush)|can \\w+(?:'s)?(?: \\w+){0,3} (?:beat|top|surpass|exceed|drive|deliver)|could (?:beat|top|miss|surpass))\\b)(?!.*\\b(?:beat|beats|top|tops|miss|misses)\\?)",
+      "^(?=.*\\b(disappointing|weak|weaker|dismal|poor) (quarterly |q[1-4] |first-quarter |second-quarter |third-quarter |fourth-quarter |annual )?(results|earnings|eps|quarter|profit|sales|revenue)\\b)(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b)(?!.*\\b(?:set to (?:report|post|announce|release|unveil)|(?:scheduled|due|expected|slated|poised) to (?:report|post|announce|release)|to report (?:earnings|results|q[1-4]|its|their|fiscal|quarterly|first|second|third|fourth)|on deck|earnings preview|preview|faces? (?:an? |its |key )?(?:earnings|results|q[1-4]) test|earnings test|what to (?:expect|watch)|ahead of (?:its |the |their )?(?:q[1-4] |quarterly |fiscal |first-quarter |second-quarter |third-quarter |fourth-quarter )?(?:earnings|results|report)|into (?:its |the )?earnings|earnings (?:due|next week|this week|tomorrow|tonight)|will \\w+(?:'s)?(?: \\w+){0,2} (?:beat|top|miss|surpass|exceed|crush)|can \\w+(?:'s)?(?: \\w+){0,3} (?:beat|top|surpass|exceed|drive|deliver)|could (?:beat|top|miss|surpass))\\b)(?!.*\\b(?:beat|beats|top|tops|miss|misses)\\?)",
+      "^(?=.*\\b(?:(?:a|au)\\s+)?(?:trecut|trece|trec|intrat|intr[aăâ])\\s+pe\\s+pierdere\\b)(?!.*\\b(?:redus|reduce|diminuat|diminueaz[aăâ]|[iî]njum[aăâ]t[aăâ][tț\\u0163]it)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?pierder\\w*)(?!.*\\bpierder\\w*\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:s-a\\s+|s-au\\s+|a\\s+|au\\s+)?(?:redus\\w*|diminuat\\w*|mai\\s+mic\\w*|[iî]njum[aăâ]t[aăâ][tț\\u0163]it\\w*))(?!.*\\bprofit\\w*\\s*(?:de\\s+)?\\+)",
+      "^(?=.*\\bpierder(?:e|ea|i|ile)\\s+net[aăâ]?\\w*)(?!.*\\b(?:redus|reduce|diminuat|diminueaz[aăâ]|[iî]njum[aăâ]t[aăâ][tț\\u0163]it)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?pierder\\w*)(?!.*\\bpierder\\w*\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:s-a\\s+|s-au\\s+|a\\s+|au\\s+)?(?:redus\\w*|diminuat\\w*|mai\\s+mic\\w*|[iî]njum[aăâ]t[aăâ][tț\\u0163]it\\w*))(?!.*\\bprofit\\w*\\s*(?:de\\s+)?\\+)",
+      "^(?=.*\\b(?:raporteaz[aăâ]|a\\s+raportat|au\\s+raportat|[iî]nregistreaz[aăâ]|a\\s+[iî]nregistrat|au\\s+[iî]nregistrat|anun[tț\\u0163][aăâ]|a\\s+anun[tț\\u0163]at|consemneaz[aăâ]|a\\s+consemnat)\\s+(?:o\\s+)?pierder\\w*)(?!.*\\b(?:redus|reduce|diminuat|diminueaz[aăâ]|[iî]njum[aăâ]t[aăâ][tț\\u0163]it)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?pierder\\w*)(?!.*\\bpierder\\w*\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:s-a\\s+|s-au\\s+|a\\s+|au\\s+)?(?:redus\\w*|diminuat\\w*|mai\\s+mic\\w*|[iî]njum[aăâ]t[aăâ][tț\\u0163]it\\w*))(?!.*\\bprofit\\w*\\s*(?:de\\s+)?\\+)",
+      "^(?=.*\\bpierder(?:e|ea|i|ile)\\s+(?:de\\s+)?[\\d.,]+\\s*(?:mil|mld|milioane|miliarde|lei|euro|dolari)\\b)(?!.*\\b(?:redus|reduce|diminuat|diminueaz[aăâ]|[iî]njum[aăâ]t[aăâ][tț\\u0163]it)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?pierder\\w*)(?!.*\\bpierder\\w*\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:s-a\\s+|s-au\\s+|a\\s+|au\\s+)?(?:redus\\w*|diminuat\\w*|mai\\s+mic\\w*|[iî]njum[aăâ]t[aăâ][tț\\u0163]it\\w*))(?!.*\\bprofit\\w*\\s*(?:de\\s+)?\\+)",
+      "^(?=.*\\bprofitul\\b(?:\\s+(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)){0,4}?\\s+(?:(?:a|s-a)\\s+)?(?:sc[aăâ]zut|scade|pr[aăâ]bu[sș\\u015f]it|pr[aăâ]bu[sș\\u015f]e[sș\\u015f]te|[iî]njum[aăâ]t[aăâ][tț\\u0163]it|redus|diminuat|cobor[aâ]t)\\b)(?!.*\\b(?:redus|reduce|diminuat|diminueaz[aăâ]|[iî]njum[aăâ]t[aăâ][tț\\u0163]it)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?pierder\\w*)(?!.*\\bpierder\\w*\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:s-a\\s+|s-au\\s+|a\\s+|au\\s+)?(?:redus\\w*|diminuat\\w*|mai\\s+mic\\w*|[iî]njum[aăâ]t[aăâ][tț\\u0163]it\\w*))(?!.*\\bprofit\\w*\\s*(?:de\\s+)?\\+)",
+      "^(?=.*\\bprofit\\w*\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?[iî]n\\s+sc[aăâ]dere\\b)(?!.*\\b(?:redus|reduce|diminuat|diminueaz[aăâ]|[iî]njum[aăâ]t[aăâ][tț\\u0163]it)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?pierder\\w*)(?!.*\\bpierder\\w*\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:s-a\\s+|s-au\\s+|a\\s+|au\\s+)?(?:redus\\w*|diminuat\\w*|mai\\s+mic\\w*|[iî]njum[aăâ]t[aăâ][tț\\u0163]it\\w*))(?!.*\\bprofit\\w*\\s*(?:de\\s+)?\\+)",
+      "^(?=.*\\b(?:sc[aăâ]derea|pr[aăâ]bu[sș\\u015f]irea|[iî]njum[aăâ]t[aăâ][tț\\u0163]irea)\\s+profitului\\b)(?!.*\\b(?:redus|reduce|diminuat|diminueaz[aăâ]|[iî]njum[aăâ]t[aăâ][tț\\u0163]it)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?pierder\\w*)(?!.*\\bpierder\\w*\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:s-a\\s+|s-au\\s+|a\\s+|au\\s+)?(?:redus\\w*|diminuat\\w*|mai\\s+mic\\w*|[iî]njum[aăâ]t[aăâ][tț\\u0163]it\\w*))(?!.*\\bprofit\\w*\\s*(?:de\\s+)?\\+)"
     ],
     "direction": -1,
     "strength": 2,
@@ -714,9 +779,10 @@
   {
     "key": "earnings_beat",
     "match": [
-      "^(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b).*\\b(beats?|tops?|topped|surpass(es|ed)?|exceeds?|exceeded|crushes|crushed|smashes|smashed|trounces|blows past|outpaces|ahead of|above|better than expected|stronger than expected)\\b.*\\b(estimates?|expectations?|forecasts?|consensus|views?|wall street)\\b",
-      "^(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b).*\\b(record|blowout|stellar|strong|bumper|robust|forecast-beating)\\b (\\w+ ){0,2}(profits?|earnings|revenues?|results|sales|quarter)\\b",
-      "^(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b).*\\b(profits?|earnings|revenues?|sales)\\b.*\\b(soars?|soared|surges?|surged|jumps?|jumped|beats?|tops)\\b"
+      "^(?=.*\\b(beats?|tops|topped|surpass(es|ed)?|exceeds?|exceeded|crushes|crushed|smashes|smashed|trounces|blows past|outpaces|ahead of|above|better than expected|stronger than expected)\\b.*\\b(estimates?|expectations?|forecasts?|consensus|views?|wall street)\\b)(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b)(?!.*\\b(?:set to (?:report|post|announce|release|unveil)|(?:scheduled|due|expected|slated|poised) to (?:report|post|announce|release)|to report (?:earnings|results|q[1-4]|its|their|fiscal|quarterly|first|second|third|fourth)|on deck|earnings preview|preview|faces? (?:an? |its |key )?(?:earnings|results|q[1-4]) test|earnings test|what to (?:expect|watch)|ahead of (?:its |the |their )?(?:q[1-4] |quarterly |fiscal |first-quarter |second-quarter |third-quarter |fourth-quarter )?(?:earnings|results|report)|into (?:its |the )?earnings|earnings (?:due|next week|this week|tomorrow|tonight)|will \\w+(?:'s)?(?: \\w+){0,2} (?:beat|top|miss|surpass|exceed|crush)|can \\w+(?:'s)?(?: \\w+){0,3} (?:beat|top|surpass|exceed|drive|deliver)|could (?:beat|top|miss|surpass))\\b)(?!.*\\b(?:beat|beats|top|tops|miss|misses)\\?)",
+      "^(?=.*\\b(record|blowout|stellar|strong|bumper|robust|forecast-beating)\\b (\\w+ ){0,2}(profits?|earnings|revenues?|results|sales|quarter)\\b)(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b)(?!.*\\b(?:set to (?:report|post|announce|release|unveil)|(?:scheduled|due|expected|slated|poised) to (?:report|post|announce|release)|to report (?:earnings|results|q[1-4]|its|their|fiscal|quarterly|first|second|third|fourth)|on deck|earnings preview|preview|faces? (?:an? |its |key )?(?:earnings|results|q[1-4]) test|earnings test|what to (?:expect|watch)|ahead of (?:its |the |their )?(?:q[1-4] |quarterly |fiscal |first-quarter |second-quarter |third-quarter |fourth-quarter )?(?:earnings|results|report)|into (?:its |the )?earnings|earnings (?:due|next week|this week|tomorrow|tonight)|will \\w+(?:'s)?(?: \\w+){0,2} (?:beat|top|miss|surpass|exceed|crush)|can \\w+(?:'s)?(?: \\w+){0,3} (?:beat|top|surpass|exceed|drive|deliver)|could (?:beat|top|miss|surpass))\\b)(?!.*\\b(?:beat|beats|top|tops|miss|misses)\\?)",
+      "^(?=.*\\b(profits?|earnings|eps|revenues?|sales)\\b.*\\b(soars?|soared|surges?|surged|jumps?|jumped|beats?|tops)\\b)(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b)(?!.*\\b(?:set to (?:report|post|announce|release|unveil)|(?:scheduled|due|expected|slated|poised) to (?:report|post|announce|release)|to report (?:earnings|results|q[1-4]|its|their|fiscal|quarterly|first|second|third|fourth)|on deck|earnings preview|preview|faces? (?:an? |its |key )?(?:earnings|results|q[1-4]) test|earnings test|what to (?:expect|watch)|ahead of (?:its |the |their )?(?:q[1-4] |quarterly |fiscal |first-quarter |second-quarter |third-quarter |fourth-quarter )?(?:earnings|results|report)|into (?:its |the )?earnings|earnings (?:due|next week|this week|tomorrow|tonight)|will \\w+(?:'s)?(?: \\w+){0,2} (?:beat|top|miss|surpass|exceed|crush)|can \\w+(?:'s)?(?: \\w+){0,3} (?:beat|top|surpass|exceed|drive|deliver)|could (?:beat|top|miss|surpass))\\b)(?!.*\\b(?:beat|beats|top|tops|miss|misses)\\?)",
+      "^(?=.*\\b(?:earnings|results|profits?|revenues?|sales|eps)\\s+top\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:estimates?|expectations?|forecasts?|consensus|views?|wall street)\\b)(?!.*\\b(gdp|economy|economic|payrolls|jobs report|inflation|cpi|pmi|retail sales|home sales|housing|consumer confidence|consumer sentiment|jobless|unemployment)\\b)(?!.*\\b(?:set to (?:report|post|announce|release|unveil)|(?:scheduled|due|expected|slated|poised) to (?:report|post|announce|release)|to report (?:earnings|results|q[1-4]|its|their|fiscal|quarterly|first|second|third|fourth)|on deck|earnings preview|preview|faces? (?:an? |its |key )?(?:earnings|results|q[1-4]) test|earnings test|what to (?:expect|watch)|ahead of (?:its |the |their )?(?:q[1-4] |quarterly |fiscal |first-quarter |second-quarter |third-quarter |fourth-quarter )?(?:earnings|results|report)|into (?:its |the )?earnings|earnings (?:due|next week|this week|tomorrow|tonight)|will \\w+(?:'s)?(?: \\w+){0,2} (?:beat|top|miss|surpass|exceed|crush)|can \\w+(?:'s)?(?: \\w+){0,3} (?:beat|top|surpass|exceed|drive|deliver)|could (?:beat|top|miss|surpass))\\b)(?!.*\\b(?:beat|beats|top|tops|miss|misses)\\?)"
     ],
     "direction": 1,
     "strength": 2,
@@ -731,7 +797,11 @@
     "match": [
       "\\b(raises?|raised|hikes?|hiked|boosts?|boosted|increases?|increased|lifts?|lifted|ups|upped)\\b.*\\bdividends?\\b",
       "\\bdividends?\\b.*\\b(increase|hike|raise|boost)\\b",
-      "\\b(special|record|higher|bigger) dividend\\b"
+      "\\b(special|record|higher|bigger) dividend\\b",
+      "^(?=.*\\b(?:dividend|payout)).*\\b(?:raises?|raised|raising|hikes?|hiked|hiking|boosts?|boosted|boosting|increases?|increased|increasing|lifts?|lifted|lifting|ups|upped)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:dividends?|payouts?)\\b",
+      "^(?=.*\\b(?:dividend|payout))(?=.*\\b(?:majoreaz[aăâ]|a\\s+majorat|au\\s+majorat|cre[sș\\u015f]te|cresc|a\\s+crescut|au\\s+crescut|m[aăâ]re[sș\\u015f]te|a\\s+m[aăâ]rit|dubleaz[aăâ]|a\\s+dublat|suplimenteaz[aăâ]|a\\s+suplimentat)\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?dividend\\w*)(?!.*\\b(?:nu|niciun|nicio|f[aăâ]r[aăâ])\\b)",
+      "^(?=.*\\b(?:dividend|payout))(?=.*\\b(?:dividend\\w*\\s+(?:(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,2}?(?:mai\\s+mari?|majorat\\w*|suplimentar\\w*|dublu|dublat\\w*|[iî]n\\s+cre[sș\\u015f]tere)|dividend(?:ul|e|ele)?\\s+special(?:e|[aăâ])?|dividend(?:ul|e|ele)\\s+record)\\b)(?!.*\\b(?:nu|niciun|nicio|f[aăâ]r[aăâ])\\b)",
+      "^(?=.*\\b(?:dividend|payout))(?=.*\\b(?:majorarea|cre[sș\\u015f]terea|dublarea)\\s+dividend\\w*)(?!.*\\b(?:nu|niciun|nicio|f[aăâ]r[aăâ])\\b)"
     ],
     "direction": 1,
     "strength": 1,
@@ -747,7 +817,9 @@
       "\\bbuy-?backs?\\b",
       "\\bbuy back\\b",
       "\\b(share|stock) repurchases?\\b",
-      "\\brepurchase (program|plan|authorization)\\b"
+      "\\brepurchase (program|plan|authorization)\\b",
+      "\\b(?:buys|bought|buying) back\\b",
+      "\\b(?:shares?|share purchases?)\\s+(?:for\\s+cancell?ation|to\\s+cancel)\\b"
     ],
     "direction": 1,
     "strength": 1,
@@ -808,12 +880,13 @@
   {
     "key": "share_offering",
     "match": [
-      "\\b(stock|share|equity|secondary|follow-on|public|convertible( notes| bonds| debt)?|at-the-market) offering\\b",
-      "\\boffering of\\b.*\\b(shares|stock|notes)\\b",
-      "\\bconvertible (notes|bonds|debt|senior notes)\\b",
-      "\\bshare sale\\b",
-      "\\b(sells?|selling|to sell) [$€£]?[\\d.,]+ ?(million|billion|bn|m)? (of |in |worth of )?(new )?(shares|stock)\\b",
-      "\\bdilut\\w*"
+      "^(?=.*\\b(stock|share|equity|secondary|follow-on|public|convertible( notes| bonds| debt)?|at-the-market) offering\\b)(?!.*\\b(?:cancel(?:s|ed|led|ing)?|scrap(?:s|ped)?|withdr(?:aws?|ew|awn)|abandon(?:s|ed)?|calls? off|called off|halts?|halted|terminat(?:es|ed)|shelves|shelved|postpones?|postponed|pulls?|pulled|suspends?|suspended|drops?|dropped)\\s+(?:(?:its|his|her|their|the|a|an)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:share|stock|equity)\\s+)?(?:sales?|offerings?|programs?|plans?|ipo)\\b)",
+      "^(?=.*\\boffering of\\b.*\\b(shares|stock|notes)\\b)(?!.*\\b(?:cancel(?:s|ed|led|ing)?|scrap(?:s|ped)?|withdr(?:aws?|ew|awn)|abandon(?:s|ed)?|calls? off|called off|halts?|halted|terminat(?:es|ed)|shelves|shelved|postpones?|postponed|pulls?|pulled|suspends?|suspended|drops?|dropped)\\s+(?:(?:its|his|her|their|the|a|an)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:share|stock|equity)\\s+)?(?:sales?|offerings?|programs?|plans?|ipo)\\b)",
+      "^(?=.*\\bconvertible (notes|bonds|debt|senior notes)\\b)(?!.*\\b(?:cancel(?:s|ed|led|ing)?|scrap(?:s|ped)?|withdr(?:aws?|ew|awn)|abandon(?:s|ed)?|calls? off|called off|halts?|halted|terminat(?:es|ed)|shelves|shelved|postpones?|postponed|pulls?|pulled|suspends?|suspended|drops?|dropped)\\s+(?:(?:its|his|her|their|the|a|an)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:share|stock|equity)\\s+)?(?:sales?|offerings?|programs?|plans?|ipo)\\b)",
+      "^(?=.*\\bshare sale\\b)(?!.*\\b(?:cancel(?:s|ed|led|ing)?|scrap(?:s|ped)?|withdr(?:aws?|ew|awn)|abandon(?:s|ed)?|calls? off|called off|halts?|halted|terminat(?:es|ed)|shelves|shelved|postpones?|postponed|pulls?|pulled|suspends?|suspended|drops?|dropped)\\s+(?:(?:its|his|her|their|the|a|an)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:share|stock|equity)\\s+)?(?:sales?|offerings?|programs?|plans?|ipo)\\b)",
+      "^(?=.*\\b(sells?|selling|to sell) [$€£]?[\\d.,]+ ?(million|billion|bn|m)? (of |in |worth of )?(new )?(shares|stock)\\b)(?!.*\\b(?:cancel(?:s|ed|led|ing)?|scrap(?:s|ped)?|withdr(?:aws?|ew|awn)|abandon(?:s|ed)?|calls? off|called off|halts?|halted|terminat(?:es|ed)|shelves|shelved|postpones?|postponed|pulls?|pulled|suspends?|suspended|drops?|dropped)\\s+(?:(?:its|his|her|their|the|a|an)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:share|stock|equity)\\s+)?(?:sales?|offerings?|programs?|plans?|ipo)\\b)",
+      "^(?=.*\\bdilut\\w*)(?!.*\\b(?:cancel(?:s|ed|led|ing)?|scrap(?:s|ped)?|withdr(?:aws?|ew|awn)|abandon(?:s|ed)?|calls? off|called off|halts?|halted|terminat(?:es|ed)|shelves|shelved|postpones?|postponed|pulls?|pulled|suspends?|suspended|drops?|dropped)\\s+(?:(?:its|his|her|their|the|a|an)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:share|stock|equity)\\s+)?(?:sales?|offerings?|programs?|plans?|ipo)\\b)",
+      "^(?=.*\\bbought[- ]deal\\b)(?!.*\\b(?:cancel(?:s|ed|led|ing)?|scrap(?:s|ped)?|withdr(?:aws?|ew|awn)|abandon(?:s|ed)?|calls? off|called off|halts?|halted|terminat(?:es|ed)|shelves|shelved|postpones?|postponed|pulls?|pulled|suspends?|suspended|drops?|dropped)\\s+(?:(?:its|his|her|their|the|a|an)\\s+)?(?:(?!(?:as|after|amid|while|despite|when|since|because|following|ahead|before|but|and|or|so|then|though|although|than|with|on|at|to|for|into|over|under|via|if|until|unless|yet)\\b)(?:(?:[a-z]\\.){2,}|[\\w'&$€£%-]+(?:[.,][\\w%]+)*)\\s+){0,3}?(?:(?:share|stock|equity)\\s+)?(?:sales?|offerings?|programs?|plans?|ipo)\\b)"
     ],
     "direction": -1,
     "strength": 2,
@@ -824,11 +897,25 @@
     "action_ro": "Nu cumpăra în ziua anunțului. Prețul ofertei devine uneori un suport; vezi nivelurile în aplicație."
   },
   {
+    "key": "analyst_mixed",
+    "match": [
+      "^(?=.*\\bdowngrad(?:e|es|ed|ing)\\b)(?=.*\\bupgrad(?:e|es|ed|ing)\\b(?!\\s+(?:cycle|supercycle)\\b))(?!.*\\b(imf|world bank|oecd)\\b)"
+    ],
+    "direction": 0,
+    "strength": 1,
+    "scope": "company",
+    "label_ro": "Recomandări îmbunătățite și retrogradate",
+    "means_ro": "Titlul anunță mai multe schimbări de recomandare: unele acțiuni au primit o recomandare mai bună, altele una mai slabă.",
+    "impact_ro": "Fiecare acțiune din titlu poate reacționa altfel: cele cu recomandare mai bună urcă de obicei puțin, cele retrogradate scad puțin. Efectul e mic și de scurtă durată.",
+    "action_ro": "Verifică ce s-a întâmplat cu acțiunea ta: a primit o recomandare mai bună sau mai slabă? Nu decide doar pe baza titlului."
+  },
+  {
     "key": "analyst_downgrade",
     "match": [
       "^(?!.*\\b(imf|world bank|oecd)\\b).*\\bdowngrade[sd]?\\b",
-      "\\b(cut|cuts|lowered|lowers|moved|moves) to (sell|underperform|underweight|neutral|hold|equal[- ]weight|market perform|sector perform|reduce|in-line|peer perform)\\b",
-      "\\binitiat\\w*\\b.*\\b(sell|underperform|underweight)\\b"
+      "\\b(cut|cuts|cutting|lowered|lowers|lowering|moved|moves|moving) to (sell|underperform|underweight|neutral|hold|equal[- ]weight|market perform|sector perform|reduce|in-line|peer perform)\\b",
+      "\\binitiat\\w*\\b.*\\b(sell|underperform|underweight)\\b",
+      "^(?=.*\\brating (?:cut|lowered|reduced)\\b)(?!.*\\b(?:s&p|moody'?s|fitch|dbrs|credit|debt|bond|sovereign|issuer)\\b)"
     ],
     "direction": -1,
     "strength": 1,
@@ -845,7 +932,7 @@
       "\\b(stock|shares|analysts?)\\b.*\\bupgrade[sd]?\\b",
       "\\bupgrade[sd]?\\b.*\\b(at|by) (goldman|morgan stanley|jpmorgan|jp morgan|bofa|bank of america|citi|citigroup|ubs|barclays|jefferies|wells fargo|bernstein|deutsche bank|hsbc|rbc|evercore|piper sandler|raymond james|mizuho|oppenheimer|baird|wedbush|td cowen|kepler|berenberg|macquarie|bmo|needham|truist|stifel|bnp paribas)\\b",
       "\\b(goldman|morgan stanley|jpmorgan|jp morgan|bofa|bank of america|citi|citigroup|ubs|barclays|jefferies|wells fargo|bernstein|deutsche bank|hsbc|rbc|evercore|piper sandler|raymond james|mizuho|oppenheimer|baird|wedbush|td cowen|kepler|berenberg|macquarie|bmo|needham|truist|stifel|bnp paribas)\\b.*\\bupgrade[sd]?\\b",
-      "\\b(raised|raises|lifted|lifts) to (buy|outperform|overweight|strong buy)\\b",
+      "\\b(raised|raises|raising|lifted|lifts|lifting) to (buy|outperform|overweight|strong buy)\\b",
       "\\binitiat\\w*\\b.*\\b(buy|outperform|overweight|strong buy)\\b"
     ],
     "direction": 1,
@@ -859,8 +946,9 @@
   {
     "key": "price_target_cut",
     "match": [
-      "\\b(cuts?|lowers?|lowered|slash(es|ed)?|trims?|trimmed|reduces?|reduced)\\b.*\\b(price target|target price|pt)\\b",
-      "\\b(price target|target price)\\b.*\\b(cut|lowered|reduced|slashed|trimmed)\\b"
+      "^(?=.*\\b(?:price target|target price|pt)\\b).*\\b(cuts?|cutting|lowers?|lowered|lowering|slash(es|ed|ing)?|trims?|trimmed|trimming|reduces?|reduced|reducing)\\b.*\\b(price target|target price|pt)\\b",
+      "\\b(price target|target price)\\b.*\\b(cut|lowered|reduced|slashed|trimmed)\\b",
+      "\\b(?:cut|cuts|lowers|lowered|trims|trimmed|slashes|slashed)\\s+(?:its\\s+|their\\s+|the\\s+)?(?:(?!(?:inflation|emissions?|growth|sales|production|output|deficit|climate|carbon|revenue|margin|profit|earnings|capacity|deliver(?:y|ies)|rates?|dividend|costs?|savings|synerg(?:y|ies)|spending|capex|debt|leverage|hiring|headcount|price|\\d+)\\b)[\\w.&'-]+\\s+){1,2}target\\b"
     ],
     "direction": -1,
     "strength": 1,
@@ -873,8 +961,9 @@
   {
     "key": "price_target_raised",
     "match": [
-      "\\b(raises?|raised|lifts?|lifted|boosts?|boosted|ups|upped|hikes?|hiked|increases?|increased|bumps? up)\\b.*\\b(price target|target price|pt)\\b",
-      "\\b(price target|target price)\\b.*\\b(raised|increased|lifted|boosted|hiked)\\b"
+      "^(?=.*\\b(?:price target|target price|pt)\\b).*\\b(raises?|raised|raising|lifts?|lifted|lifting|boosts?|boosted|boosting|ups|upped|upping|hikes?|hiked|hiking|increases?|increased|increasing|bumps? up|bumping up)\\b.*\\b(price target|target price|pt)\\b",
+      "\\b(price target|target price)\\b.*\\b(raised|increased|lifted|boosted|hiked)\\b",
+      "\\b(?:raises|raised|lifts|lifted|boosts|boosted|hikes|hiked)\\s+(?:its\\s+|their\\s+|the\\s+)?(?:(?!(?:inflation|emissions?|growth|sales|production|output|deficit|climate|carbon|revenue|margin|profit|earnings|capacity|deliver(?:y|ies)|rates?|dividend|costs?|savings|synerg(?:y|ies)|spending|capex|debt|leverage|hiring|headcount|price|\\d+)\\b)[\\w.&'-]+\\s+){1,2}target\\b"
     ],
     "direction": 1,
     "strength": 1,

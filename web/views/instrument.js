@@ -1,4 +1,5 @@
-// Instrument view: #/i/<symbol>?tf=D|W. The app's main screen: the verdict at a glance, the
+// Instrument view: #/i/<symbol>?tf=W|1m|5m|15m (1Z, the daily analysis, without tf; the live timeframes
+// 1m/5m/15m poll /api/quote, M3 T10a). The app's main screen: the verdict at a glance, the
 // chart, what the consultant says (reasons with their measured history), the trade plan with a
 // position calculator, the actions (copy for Claude, add to my positions, watch), every signal,
 // the price levels, figures/divergences and (from M3) news and events.
@@ -19,6 +20,11 @@ import {
   positionSize, convert, amountText, parseNum, unitOf, qtyStep, qtyDecimals, defaultStop, positionRecord,
 } from "../lib/sizing.js";
 import { buildPrompt, pricer, qtyText, stepText, boughtText, trimNum, nearestZones } from "../lib/claude.js";
+import {
+  isLiveTf, createLiveChart, rememberQuotes, quoteOf, watchQuotes, liveSlot, refreshLive, fillLiveStatus,
+  ensureLiveStyles, XSTATION_NOTE, LIVE_DOWN,
+} from "../lib/live.js";
+import { planStatus, statusOpts } from "../lib/planstatus.js";
 
 // The view follows the store itself (stars, positions, settings: see watchStore), so the shell
 // must not re-render it on store load or merge (that would rebuild the chart and lose the zoom).
@@ -49,7 +55,21 @@ const DEFAULT_FLAGS = {
   },
 };
 const FLAGS_KEY = "trader.chart.v1";
-const PHONE_BARS = { D: 90, W: 78 };
+const PHONE_BARS = { D: 90, W: 78, "1m": 90, "5m": 90, "15m": 78 };
+// The timeframe switch (M3 T10a): three live timeframes polled from /api/quote, then the daily analysis (default).
+// A live answer holds the 400 most recent bars of Yahoo's range (1 day, 5 days, a month): on a market that trades
+// around the clock 400 minutes are under 7 hours, so the titles promise the bars, and the range only as a limit.
+const TF_OPTIONS = [
+  { value: "1m", label: "1m", title: "1 minut: o lumânare pe minut, cele mai recente 400 (cel mult o zi)" },
+  { value: "5m", label: "5m", title: "5 minute: o lumânare la 5 minute, cele mai recente 400 (cel mult 5 zile)" },
+  { value: "15m", label: "15m", title: "15 minute: o lumânare la 15 minute, cele mai recente 400 (cel mult o lună)" },
+  { value: "D", label: "1Z", title: "Zilnic: o lumânare pe zi, cu analiza zilnică" },
+  { value: "W", label: "1S", title: "Săptămânal: o lumânare pe săptămână" },
+];
+const TF_NAME = { "1m": "de 1 minut", "5m": "de 5 minute", "15m": "de 15 minute", D: "zilnic", W: "săptămânal" };
+const tfOf = (tf) => (TF_OPTIONS.some((o) => o.value === tf) ? tf : "D");
+// Overlays of the daily analysis: shown on 1Z and 1S only.
+const DAILY_ONLY = new Set(["levels", "fib", "figures", "markers", "plan"]);
 const FAMILY_SHOW = 5;
 const PHONE_MQ = "(max-width: 899.98px)";
 const PSEUDO_EXCHANGES = new Set(["FX", "CRYPTO", "INDEX", "CCY"]);
@@ -284,28 +304,37 @@ function headerView(v) {
 function chartCard(v) {
   const { inst } = v;
   const box = h("div", { class: "chart-box" });
-  const label = () => `Grafic ${v.tf === "W" ? "săptămânal" : "zilnic"} cu lumânări pentru ${inst.name || inst.symbol}`;
+  // the freshness label of the live timeframes, or "Prețul live nu e disponibil acum"
+  const liveLine = h("div", { class: "chart-live", hidden: true, "aria-live": "polite" });
+  const label = () => `Grafic ${TF_NAME[v.tf]} cu lumânări pentru ${inst.name || inst.symbol}`;
   const chips = new Map();
 
-  const tfSeg = seg([{ value: "D", label: "1Z" }, { value: "W", label: "1S" }], v.tf, (next) => {
-    v.tf = next === "W" ? "W" : "D";
-    if (v.chart) {
+  // 1Z / 1S draw the daily analysis; 1m / 5m / 15m the live bars (liveChart), without the daily overlays.
+  const showTf = () => {
+    if (!v.chart) return;
+    if (isLiveTf(v.tf)) v.live?.start(v.tf);
+    else {
+      v.live?.stop();
       v.chart.setData(inst, { tf: v.tf });
-      syncAvailability();
     }
+    syncAvailability();
+  };
+
+  const tfSeg = seg(TF_OPTIONS.map(({ value, label: text }) => ({ value, label: text })), v.tf, (next) => {
+    v.tf = tfOf(next);
+    showTf();
     box.setAttribute("aria-label", label());
-    go(hrefQ("i", [v.symbol], { tf: v.tf === "W" ? "W" : null }), { silent: true });
+    go(hrefQ("i", [v.symbol], { tf: v.tf === "D" ? null : v.tf }), { silent: true });
     v.refreshList?.();
   }, { label: "Interval de timp" });
-  const tfNames = ["Zilnic: o lumânare pe zi", "Săptămânal: o lumânare pe săptămână"];
-  tfSeg.querySelectorAll("button").forEach((b, i) => { b.title = tfNames[i]; b.setAttribute("aria-label", tfNames[i]); });
+  tfSeg.querySelectorAll("button").forEach((b, i) => { b.title = TF_OPTIONS[i].title; b.setAttribute("aria-label", TF_OPTIONS[i].title); });
 
   const toggle = (group, key, text) => {
     const b = chip(text, {
       on: v.flags[group][key],
       onClick: () => {
         if (b.getAttribute("aria-disabled") === "true") {
-          toast(`${text}: disponibil doar pe graficul zilnic (1Z).`);
+          toast(`${text}: ${b.dataset.why || "disponibil doar pe graficul zilnic (1Z)"}.`);
           return;
         }
         const on = b.getAttribute("aria-pressed") !== "true";
@@ -323,23 +352,27 @@ function chartCard(v) {
 
   function syncAvailability() {
     const av = v.chart?.available?.() ?? ALL_AVAILABLE;
-    for (const [key, avKey] of Object.entries(AVAIL_KEY)) {
-      const b = chips.get(key);
-      if (!b) continue;
-      const ok = av[avKey] !== false;
-      if (ok) {
+    const live = isLiveTf(v.tf);
+    for (const [key, b] of chips) {
+      let why = null;
+      if (live && DAILY_ONLY.has(key)) why = "disponibil doar pe 1Z și 1S";
+      else if (AVAIL_KEY[key] && av[AVAIL_KEY[key]] === false) why = "disponibil doar pe graficul zilnic (1Z)";
+      if (why) {
+        b.setAttribute("aria-disabled", "true");
+        b.title = why[0].toUpperCase() + why.slice(1);
+        b.dataset.why = why;
+      } else {
         b.removeAttribute("aria-disabled");
         b.removeAttribute("title");
-      } else {
-        b.setAttribute("aria-disabled", "true");
-        b.title = "Disponibil doar pe 1Z";
+        delete b.dataset.why;
       }
     }
   }
 
   const reset = h("button", {
     class: "btn icon ghost sm chart-reset", type: "button", title: "Vederea inițială a graficului", "aria-label": "Vederea inițială a graficului",
-    onClick: () => v.chart?.setData(inst, { tf: v.tf }),
+    // live timeframes keep their bars: only the view goes back to the latest ones
+    onClick: () => (isLiveTf(v.tf) ? v.chart?.resetView() : v.chart?.setData(inst, { tf: v.tf })),
   }, icon("refresh"));
 
   const bar = h("div", { class: "chart-bar", role: "toolbar", "aria-label": "Opțiuni grafic" },
@@ -350,7 +383,8 @@ function chartCard(v) {
     PANES.map(([k, t]) => toggle("panes", k, t)),
     reset);
 
-  const el = h("section", { class: "card inst-chart", "aria-label": "Grafic" }, bar, box, mtfStrip(inst.mtf));
+  ensureLiveStyles();
+  const el = h("section", { class: "card inst-chart", "aria-label": "Grafic" }, bar, liveLine, box, mtfStrip(inst.mtf));
 
   v.initChart = () => {
     if (!arr(inst.bars?.t).length) {
@@ -363,10 +397,10 @@ function chartCard(v) {
         overlays: { ...v.flags.overlays }, panes: { ...v.flags.panes },
         visibleBars: v.layout === "phone" ? PHONE_BARS : undefined,
       });
-      v.chart.setData(inst, { tf: v.tf });
+      v.live = liveChart(v, liveLine, syncAvailability);
+      showTf();
       box.setAttribute("role", "img");
       box.setAttribute("aria-label", label());
-      syncAvailability();
     } catch (e) {
       console.error(e);
       v.chart = null;
@@ -375,6 +409,92 @@ function chartCard(v) {
     }
   };
   return el;
+}
+
+/**
+ * The live timeframes of the chart (M3 T10a): createLiveChart (web/lib/live.js) drives the polling, Coinbase's feed
+ * for crypto and the chart; this draws its label: „Se încarcă prețul live…”, how fresh the price is with the xStation
+ * note, or „Prețul live nu e disponibil acum” (with „Reîncearcă” once polling stopped after three failures). Every
+ * price also feeds the live status line. onBars() runs when the chart's bars change shape (the overlay chips follow).
+ * -> {start(tf), stop(), retry()}
+ */
+function liveChart(v, line, onBars) {
+  const ctl = createLiveChart({
+    symbol: v.symbol, cls: v.inst.class,
+    load: (tf) => api.getQuote(v.symbol, tf),
+    draw: (tf, bars) => {
+      v.chart?.setData(v.inst, { tf, bars });
+      onBars?.();
+    },
+    update: (bars) => v.chart?.update(bars),
+    tick: (price, t) => v.chart?.tick(price, t),
+    onQuote: (q) => {
+      rememberQuotes({ [v.symbol]: q });
+      v.onQuote?.();
+    },
+    onView: (view) => showLive(line, view, () => ctl.retry()),
+  });
+  return ctl;
+}
+
+// The label's dot: green and pulsing for a real-time price, accent for a delayed one, still for the last price.
+const LIVE_DOT = { live: ["dot", "live", "up"], delayed: ["dot", "live", "accent"], stale: ["dot"] };
+
+function showLive(line, view, retry) {
+  if (!view) {
+    line.hidden = true;
+    mount(line);
+    return;
+  }
+  line.hidden = false;
+  if (view.state === "loading") {
+    mount(line, h("span", null, "Se încarcă prețul live…"));
+  } else if (view.state === "down") {
+    mount(line,
+      h("span", { class: "chart-live-down" }, icon("warning", { size: 16 }), `${LIVE_DOWN}.`),
+      view.gaveUp ? h("button", { class: "btn ghost sm", type: "button", onClick: retry }, icon("refresh"), "Reîncearcă") : null);
+  } else {
+    mount(line,
+      h("span", { class: "chart-live-fresh" }, h("span", { class: LIVE_DOT[view.fresh.kind], "aria-hidden": "true" }), view.fresh.text),
+      h("span", null, XSTATION_NOTE));
+  }
+}
+
+const hasPlanOf = (v) => !!(v.a?.plan && fin(v.a.plan.entry));
+const heldPosition = (v) => v.ctx.state.positions.find((p) => p.symbol === v.symbol) ?? null;
+
+/**
+ * The instrument page's live status line (M3 T10a): the live price against the buy plan, or against the owner's
+ * position on this symbol. render() puts it under the plan card's title; without a plan (AȘTEAPTĂ, VINDE, FĂRĂ
+ * ANALIZĂ) above the actions, where it shows only while the owner holds the symbol. An instrument that is only for
+ * context gets the price without a status (its plan is no buy).
+ */
+export function planLive(v) {
+  return liveSlot(v.symbol, (el) => {
+    const pos = heldPosition(v);
+    const plan = hasPlanOf(v) ? v.a.plan : null;
+    const quote = plan || pos ? quoteOf(v.symbol) : null;
+    const status = quote && (pos || v.inst.tradable !== false)
+      ? planStatus(plan, pos, quote.last, v.inst.class, statusOpts(v.inst))
+      : null;
+    fillLiveStatus(el, { quote, status, cls: v.inst.class, fmt: (x) => v.P.money(x), subject: pos ? "Poziția ta" : "" });
+  });
+}
+
+/**
+ * Follow the page's symbol on /api/quotes (watchQuotes) while there is something to check its price against: the
+ * buy plan, or a position the owner holds, also one added while the page is open. sync() again whenever the
+ * positions change; it starts once. -> {sync(), stop()}
+ */
+export function followQuotes(v, { watch = watchQuotes } = {}) {
+  let watcher = null;
+  return {
+    sync() {
+      if (watcher || v.ctx.signal?.aborted || !(hasPlanOf(v) || heldPosition(v))) return;
+      watcher = watch([v.symbol], { signal: v.ctx.signal, onUpdate: () => v.onQuote?.() });
+    },
+    stop: () => watcher?.stop(),
+  };
 }
 
 function mtfStrip(mtf) {
@@ -1224,7 +1344,7 @@ function keepSideScroll(side, symbol) {
 
 export async function render(container, route, ctx) {
   const symbol = route.params[0];
-  const tf = route.query?.tf === "W" ? "W" : "D";
+  const tf = tfOf(route.query?.tf);
   const row = api.findInstrument(ctx.latest, symbol);
   const layout = typeof matchMedia === "function" && matchMedia(PHONE_MQ).matches ? "phone" : "desktop";
   const data = Promise.all([api.getInst(symbol), ctx.kb.ui(), ctx.kb.signals(), ctx.kb.patterns()]);
@@ -1238,7 +1358,7 @@ export async function render(container, route, ctx) {
   const settings = ctx.state.settings;
   const v = {
     ctx, symbol, tf, layout, ui: ui ?? {}, kb: { signals: signals ?? {}, patterns: patterns ?? {} },
-    flags: loadFlags(layout), chart: null, syncers: [], refreshList: null, initChart: null,
+    flags: loadFlags(layout), chart: null, syncers: [], refreshList: null, initChart: null, live: null, onQuote: null,
     calc: { account: settings.account, risk: settings.risk_pct, size: null },
   };
   if (!inst) {
@@ -1253,12 +1373,19 @@ export async function render(container, route, ctx) {
   v.lastT = lastBarTime(inst, row);
   ctx.setTitle(`${inst.symbol}${inst.name && inst.name !== inst.symbol ? ` · ${inst.name}` : ""}`);
 
-  const hasPlan = v.a.plan && fin(v.a.plan.entry);
+  // The live status line (M3 T10a) goes under the plan card's title; without a plan, above the actions (it shows
+  // while the owner holds the symbol). Attached here: planCard belongs to the execution-tips tasks.
+  const live = planLive(v);
+  const plan = hasPlanOf(v) ? planCard(v) : null;
+  const head = plan?.querySelector(":scope > .card-head");
+  if (head) head.after(live);
+  else plan?.prepend(live);
   // DOM order is the phone reading order (consultant, plan, actions); from 900px the CSS puts
   // the plan and the actions first in the right column.
   const side = h("div", { class: "inst-side" },
     consultantCard(v),
-    hasPlan ? planCard(v) : null,
+    plan,
+    plan ? null : live,
     actionsCard(v));
   mount(container,
     h("div", { class: ["inst", `v-${v.code.toLowerCase()}`] },
@@ -1273,8 +1400,16 @@ export async function render(container, route, ctx) {
         liveCards(v))));
   keepSideScroll(side, symbol);
 
+  // Live prices (M3 T10a): the status line follows /api/quotes (and the live chart's own prices) for the plan or the
+  // owner's position, and the position when it changes. Shown only: nothing is stored.
+  v.onQuote = () => refreshLive(container);
+  const quotes = followQuotes(v);
+  v.syncers.push(v.onQuote, quotes.sync);
   v.initChart();
+  quotes.sync();
   return watchStore(v, ctx, () => {
+    quotes.stop();
+    v.live?.stop();
     v.chart?.destroy();
     v.chart = null;
   });

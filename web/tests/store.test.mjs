@@ -218,6 +218,33 @@ test("update() refuses new or changed positions the server would reject", async 
   assert.equal(store.pending(), false);
 });
 
+test("update() refuses a vehicle the server would reject: nothing is sent and the server keeps the position", async () => {
+  memoryStorage();
+  const p1 = { id: "p1", symbol: "NVDA", entry: 130, qty: 2, stop: 120, date: "2026-12-01" };
+  const srv = server({ doc: { v: 1, settings: {}, positions: [p1], stars: [], updated_at: T1 } });
+  const store = await fresh();
+  await store.load();
+  const before = JSON.stringify(store.get());
+  // One-line slips such as `cb.checked && "cfd"` (false), null or "CFD": a position like that would be left out of the
+  // PUT body, and the server would store the document without it.
+  for (const vehicle of [null, true, false, "CFD", "", 1]) {
+    await assert.rejects(store.update((d) => { d.positions[0].vehicle = vehicle; }), { message: "poziție invalidă" }, `changed: ${vehicle}`);
+    await assert.rejects(store.update((d) => { d.positions.push({ id: "p2", symbol: "SAP.DE", entry: 190, qty: 3, stop: null, vehicle }); }),
+      { message: "poziție invalidă" }, `new: ${vehicle}`);
+  }
+  assert.equal(JSON.stringify(store.get()), before, "nothing changed");
+  assert.equal(store.pending(), false);
+  assert.equal(srv.puts.length, 0, "nothing sent");
+  assert.deepEqual(srv.doc.positions, [p1], "the server copy is intact");
+  await store.update((d) => {
+    d.positions[0].vehicle = "cfd";
+    d.positions.push({ id: "p2", symbol: "SAP.DE", entry: 190, qty: 3, stop: null, vehicle: "real" });
+  });
+  assert.deepEqual(srv.puts.at(-1).positions.map((p) => [p.id, p.vehicle]), [["p1", "cfd"], ["p2", "real"]], "real and cfd are sent");
+  await store.update((d) => { delete d.positions[0].vehicle; d.positions[1].vehicle = undefined; });
+  assert.deepEqual(srv.doc.positions.map((p) => [p.id, "vehicle" in p]), [["p1", false], ["p2", false]], "an absent vehicle (a real position) is fine");
+});
+
 test("normalize: date defaults to today in Bucharest, an invalid t1 is dropped, stars unique and capped", async () => {
   memoryStorage();
   server({});
@@ -605,4 +632,250 @@ test("reset() forgets state, pending changes and bookkeeping; in-flight saves ar
   assert.equal(store.get().updated_at, null);
   assert.equal(ls.getItem("trader.state"), null, "nothing written back");
   assert.ok(reasons.includes("reset"));
+});
+
+// ---- optional owner settings (cfd_ok, max_lev, acc_ccys, first_trade, cfd_ok_at) --------------
+
+test("normalize(null) is still exactly the default document: no optional setting is inserted", async () => {
+  const { normalize, defaultState } = await fresh();
+  assert.deepEqual(normalize(null), defaultState());
+});
+
+test("normalize: an invalid max_lev keeps the previous valid value, or is dropped when there is none", async () => {
+  const { normalize } = await fresh();
+  let kept;
+  const w1 = await warnings(() => { kept = normalize({ settings: { max_lev: 3 } }, { settings: { max_lev: 1.5 } }); });
+  assert.equal(kept.settings.max_lev, 1.5);
+  assert.equal(w1.length, 1, w1.join("\n"));
+  let dropped;
+  const w2 = await warnings(() => { dropped = normalize({ settings: { max_lev: 3 } }); });
+  assert.equal("max_lev" in dropped.settings, false);
+  assert.equal(w2.length, 1, w2.join("\n"));
+  let invalidPrev;
+  const w3 = await warnings(() => { invalidPrev = normalize({ settings: { max_lev: true } }, { settings: { max_lev: 5 } }); });
+  assert.equal("max_lev" in invalidPrev.settings, false, "an invalid previous value is not kept either");
+  assert.equal(w3.length, 1, w3.join("\n"));
+});
+
+test("normalize: acc_ccys is filtered to the allowed codes and deduplicated, in order", async () => {
+  const { normalize } = await fresh();
+  assert.deepEqual(normalize({ settings: { acc_ccys: ["USD", "usd", "USD", "EUR"] } }).settings.acc_ccys, ["USD", "EUR"]);
+  assert.deepEqual(normalize({ settings: { acc_ccys: ["BTC", "RON", 1, null] } }).settings.acc_ccys, ["RON"]);
+  const prev = { settings: { acc_ccys: ["EUR", "USD"] } };
+  const w = await warnings(() => {
+    assert.deepEqual(normalize({ settings: { acc_ccys: ["btc"] } }, prev).settings.acc_ccys, ["EUR", "USD"], "nothing left: the previous list");
+    assert.deepEqual(normalize({ settings: { acc_ccys: "EUR" } }, prev).settings.acc_ccys, ["EUR", "USD"], "not a list: the previous list");
+  });
+  assert.equal(w.length, 2, w.join("\n"));
+});
+
+test("normalize never inserts an optional setting: absent stays absent, even when the previous document has it", async () => {
+  const { normalize } = await fresh();
+  const out = normalize({ v: 1, settings: { account: 1000 }, positions: [], stars: [] }, { settings: { cfd_ok: true } });
+  assert.equal("cfd_ok" in out.settings, false);
+  const all = { cfd_ok: true, max_lev: 2, acc_ccys: ["EUR", "USD", "RON"], first_trade: "2026-08-01", cfd_ok_at: "2026-11-20" };
+  const none = normalize({ settings: { account: 1000 } }, { settings: { account: 1000, ...all } }).settings;
+  for (const key of Object.keys(all)) assert.equal(key in none, false, key);
+  const undef = normalize({ settings: { account: 1000, max_lev: undefined, cfd_ok_at: undefined } }, { settings: all }).settings;
+  assert.equal("max_lev" in undef || "cfd_ok_at" in undef, false, "undefined counts as absent");
+});
+
+test("normalize keeps valid optional settings as they are, next to unknown keys", async () => {
+  const { normalize } = await fresh();
+  const all = { cfd_ok: false, max_lev: 1, acc_ccys: ["RON", "EUR"], first_trade: "2026-08-01", cfd_ok_at: "2026-11-20", note: "x" };
+  const w = await warnings(() => {
+    const s = normalize({ settings: { account: 2000, ...all } }).settings;
+    for (const [key, value] of Object.entries(all)) assert.deepEqual(s[key], value, key);
+    assert.equal(s.account, 2000);
+  });
+  assert.deepEqual(w, []);
+});
+
+const ok = (at) => ({ status: 200, body: { ok: true, updated_at: at } });
+const ownerDoc = (settings, at) => ({ v: 1, settings, positions: [], stars: [], updated_at: at });
+
+test("a stale phone does not bring CFDs back: on a 409 the settings merge per key", async () => {
+  memoryStorage();
+  const srv = scriptedServer(ownerDoc({ account: 1000, cfd_ok: true, max_lev: 2 }, T1), [
+    conflict(ownerDoc({ account: 1000, cfd_ok: false }, T2)), ok(T3),
+  ]);
+  const store = await fresh();
+  await store.load();
+  await store.update((d) => { d.settings.risk_pct = 0.5; });
+  assert.equal(srv.puts.length, 2);
+  const sent = srv.puts[1].body.settings;
+  assert.equal(sent.cfd_ok, false, "turned off on the other device: stays off");
+  assert.equal("max_lev" in sent, false, "deleted on the other device: stays deleted");
+  assert.equal(sent.risk_pct, 0.5, "the change made here is kept");
+  assert.equal(store.get().settings.cfd_ok, false, "the merged settings are shown");
+  assert.equal(store.pending(), false);
+});
+
+test("both sides changed cfd_ok: the merge keeps CFDs off and drops cfd_ok_at", async () => {
+  memoryStorage();
+  const srv = scriptedServer(ownerDoc({ account: 1000 }, T1), [conflict(ownerDoc({ account: 1000, cfd_ok: false }, T2)), ok(T3)]);
+  const store = await fresh();
+  await store.load();
+  await store.update((d) => { d.settings.cfd_ok = true; d.settings.cfd_ok_at = "2026-12-08"; });
+  const sent = srv.puts[1].body.settings;
+  assert.equal(sent.cfd_ok, false);
+  assert.equal("cfd_ok_at" in sent, false);
+});
+
+test("both sides changed max_lev: the merge keeps the lower", async () => {
+  memoryStorage();
+  const on = { account: 1000, cfd_ok: true, cfd_ok_at: "2026-11-20" };
+  const srv = scriptedServer(ownerDoc({ ...on, max_lev: 1.5 }, T1), [conflict(ownerDoc({ ...on, max_lev: 1 }, T2)), ok(T3)]);
+  const store = await fresh();
+  await store.load();
+  await store.update((d) => { d.settings.max_lev = 2; });
+  const sent = srv.puts[1].body.settings;
+  assert.equal(sent.max_lev, 1);
+  assert.equal(sent.cfd_ok, true, "unchanged on both sides");
+  assert.equal(sent.cfd_ok_at, "2026-11-20", "kept while CFDs stay on");
+});
+
+// One save that meets a 409: the server held `was`, this device edits its settings with `edit`, and the conflict
+// brings `theirs`. Returns the settings of the retried PUT.
+async function settingsAfterConflict(was, edit, theirs) {
+  memoryStorage();
+  const srv = scriptedServer(ownerDoc(was, T1), [conflict(ownerDoc(theirs, T2)), ok(T3)]);
+  const store = await fresh();
+  await store.load();
+  await store.update((d) => { edit(d.settings); });
+  assert.equal(srv.puts.length, 2, "one conflict, one retry");
+  return srv.puts[1].body.settings;
+}
+
+// The safer value must win whichever side holds it: the mirrors of the two tests above, with the safer value here.
+test("both sides changed max_lev, the lower one here: the merge keeps it", async () => {
+  const on = { account: 1000, cfd_ok: true, cfd_ok_at: "2026-11-20" };
+  const sent = await settingsAfterConflict({ ...on, max_lev: 1.5 }, (s) => { s.max_lev = 1; }, { ...on, max_lev: 2 });
+  assert.equal(sent.max_lev, 1);
+});
+
+test("both sides changed cfd_ok, switched off here: CFDs stay off and the other device's cfd_ok_at goes", async () => {
+  const sent = await settingsAfterConflict({ account: 1000 }, (s) => { s.cfd_ok = false; },
+    { account: 1000, cfd_ok: true, cfd_ok_at: "2026-12-07" });
+  assert.equal(sent.cfd_ok, false);
+  assert.equal("cfd_ok_at" in sent, false);
+});
+
+test("both sides switched CFDs on: the later cfd_ok_at wins (the longer cooling-off), whichever side set it", async () => {
+  for (const [here, there] of [["2026-12-07", "2026-12-08"], ["2026-12-08", "2026-12-07"]]) {
+    const sent = await settingsAfterConflict({ account: 1000 }, (s) => { s.cfd_ok = true; s.cfd_ok_at = here; },
+      { account: 1000, cfd_ok: true, cfd_ok_at: there });
+    assert.equal(sent.cfd_ok, true);
+    assert.equal(sent.cfd_ok_at, "2026-12-08", `here ${here}, there ${there}`);
+  }
+});
+
+test("max_lev deleted on one side and raised on the other: the merge keeps the default 1", async () => {
+  const on = { account: 1000, cfd_ok: true, cfd_ok_at: "2026-11-20" };
+  // The other device switched CFDs off and on again (Setări deletes max_lev when switching off).
+  const deletedThere = await settingsAfterConflict({ ...on, max_lev: 1.5 }, (s) => { s.max_lev = 2; }, { ...on, cfd_ok_at: "2026-12-01" });
+  assert.equal(deletedThere.max_lev, 1);
+  const deletedHere = await settingsAfterConflict({ ...on, max_lev: 1.5 }, (s) => { delete s.max_lev; }, { ...on, max_lev: 2 });
+  assert.equal(deletedHere.max_lev, 1);
+});
+
+test("cfd_ok deleted here and switched on elsewhere: CFDs do not come on", async () => {
+  const sent = await settingsAfterConflict({ account: 1000, cfd_ok: false }, (s) => { delete s.cfd_ok; },
+    { account: 1000, cfd_ok: true, cfd_ok_at: "2026-12-08" });
+  assert.notEqual(sent.cfd_ok, true);
+  assert.equal("cfd_ok_at" in sent, false);
+});
+
+test("a key deleted on both sides stays deleted: the merge inserts no default", async () => {
+  // Both devices switched CFDs off the way Setări does: cfd_ok false, max_lev and cfd_ok_at deleted.
+  const off = (s) => { s.cfd_ok = false; delete s.max_lev; delete s.cfd_ok_at; };
+  const sent = await settingsAfterConflict({ account: 1000, cfd_ok: true, max_lev: 2, cfd_ok_at: "2026-11-20" }, off,
+    { account: 1000, cfd_ok: false });
+  assert.equal(sent.cfd_ok, false);
+  assert.equal("max_lev" in sent, false, "not written back as 1");
+  assert.equal("cfd_ok_at" in sent, false);
+  const gone = await settingsAfterConflict({ account: 1000, cfd_ok: true }, (s) => { delete s.cfd_ok; }, { account: 1000 });
+  assert.equal("cfd_ok" in gone, false, "not written back as false");
+});
+
+test("CFDs switched off elsewhere drop the cfd_ok_at this device set, whichever side changed it", async () => {
+  memoryStorage();
+  const srv = scriptedServer(ownerDoc({ account: 1000, cfd_ok: true, cfd_ok_at: "2026-11-20" }, T1), [
+    conflict(ownerDoc({ account: 1000, cfd_ok: false }, T2)), ok(T3),
+  ]);
+  const store = await fresh();
+  await store.load();
+  await store.update((d) => { d.settings.cfd_ok_at = "2026-12-08"; });
+  const sent = srv.puts[1].body.settings;
+  assert.equal(sent.cfd_ok, false);
+  assert.equal("cfd_ok_at" in sent, false);
+});
+
+test("settings changed only elsewhere are taken key by key; keys changed here win", async () => {
+  memoryStorage();
+  const srv = scriptedServer(ownerDoc({ account: 1000, currency: "EUR", risk_pct: 1 }, T1), [
+    conflict(ownerDoc({ account: 3000, currency: "RON", risk_pct: 0.5, acc_ccys: ["RON", "EUR"] }, T2)), ok(T3),
+  ]);
+  const store = await fresh();
+  await store.load();
+  await store.update((d) => { d.settings.account = 2500; d.settings.first_trade = "2026-12-01"; });
+  const sent = srv.puts[1].body.settings;
+  assert.equal(sent.account, 2500, "changed on both sides: this device's value");
+  assert.equal(sent.currency, "EUR", "the amount entered here keeps this device's currency, not the one chosen elsewhere");
+  assert.equal(sent.risk_pct, 0.5, "changed elsewhere only");
+  assert.deepEqual(sent.acc_ccys, ["RON", "EUR"], "added elsewhere");
+  assert.equal(sent.first_trade, "2026-12-01", "added here");
+});
+
+// An amount only means something in its currency: a per-key mix would size every position on a sum neither device held.
+test("on a 409 account and currency merge as one unit: this device's pair when either changed here, else the server's", async () => {
+  const was = { account: 5000, currency: "RON" };
+  const laptop = { account: 1000, currency: "EUR" }; // the other device switched to EUR and entered the same money in euros
+  const amountHere = await settingsAfterConflict(was, (s) => { s.account = 5500; }, laptop);
+  assert.deepEqual([amountHere.account, amountHere.currency], [5500, "RON"], "the amount changed here keeps its currency");
+  const currencyHere = await settingsAfterConflict(was, (s) => { s.currency = "EUR"; }, { account: 5500, currency: "RON" });
+  assert.deepEqual([currencyHere.account, currencyHere.currency], [5000, "EUR"], "the currency changed here keeps its amount");
+  const neither = await settingsAfterConflict(was, (s) => { s.risk_pct = 0.5; }, laptop);
+  assert.deepEqual([neither.account, neither.currency, neither.risk_pct], [1000, "EUR", 0.5], "unchanged here: the server's pair, whole");
+});
+
+test("merge on load: an account changed offline is never paired with the currency another device chose", async () => {
+  const { store, srv } = await offlineEditsThenReload({
+    v1: ownerDoc({ account: 5000, currency: "RON" }, T1),
+    v2: ownerDoc({ account: 1000, currency: "EUR" }, T2),
+    edit: (s) => s.update((d) => { d.settings.account = 5500; }),
+  });
+  assert.equal(srv.puts.length, 1, "merged document pushed");
+  assert.deepEqual([srv.puts[0].settings.account, srv.puts[0].settings.currency], [5500, "RON"]);
+  assert.deepEqual([store.get().settings.account, store.get().settings.currency], [5500, "RON"], "the app shows the same pair");
+  assert.equal(store.pending(), false);
+});
+
+test("the per-key merge treats keys like __proto__ and constructor as plain keys", async () => {
+  memoryStorage();
+  const base = JSON.parse('{"account": 1000, "__proto__": {"x": 1}}');
+  const remote = JSON.parse('{"account": 1000, "__proto__": {"x": 2}, "constructor": "elsewhere"}');
+  const srv = scriptedServer(ownerDoc(base, T1), [conflict(ownerDoc(remote, T2)), ok(T3)]);
+  const store = await fresh();
+  await store.load();
+  await store.update((d) => { d.settings.risk_pct = 0.5; });
+  const sent = srv.puts[1].body.settings;
+  assert.deepEqual(sent.__proto__, { x: 2 }, "changed elsewhere only: the server's value, as an own key");
+  assert.equal(sent.constructor, "elsewhere");
+  assert.equal(Object.getPrototypeOf(store.get().settings), Object.prototype);
+  assert.equal(sent.risk_pct, 0.5);
+});
+
+test("old bookkeeping (all pending) keeps today's whole-settings rule", async () => {
+  memoryStorage({
+    "trader.state": JSON.stringify({ v: 1, settings: { account: 3000, cfd_ok: true, max_lev: 2 }, stars: [], positions: [] }),
+    "trader.state.dirty": "1",
+  });
+  const srv = server({ doc: { v: 1, settings: { account: 1000, cfd_ok: false }, updated_at: T2, stars: [], positions: [] } });
+  const store = await fresh();
+  await store.load();
+  assert.equal(srv.puts.length, 1);
+  assert.equal(srv.puts[0].settings.account, 3000);
+  assert.equal(srv.puts[0].settings.cfd_ok, true);
+  assert.equal(srv.puts[0].settings.max_lev, 2);
 });

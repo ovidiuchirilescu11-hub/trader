@@ -203,3 +203,69 @@ test("the timeout also covers reading the body", async () => {
   assert.ok(Date.now() - started < 2000);
   assert.equal(api.isOffline(), true);
 });
+
+// ---- live prices (M3 T10a) ----------------------------------------------------------------------------------
+
+const BARS = { t: [1796741940], o: [130.38], h: [130.81], l: [130.15], c: [130.7696], v: [1032952], last: 131, last_t: 1796742130, ch_pct: 0.1, delayed_min: 0, src: "yahoo" };
+
+test("getQuote asks /api/quote for one symbol and interval, never from the HTTP cache", async () => {
+  const api = await fresh();
+  const calls = mockFetch((url) => (url.startsWith("/api/quote?") ? { body: BARS } : null));
+  assert.deepEqual(await api.getQuote("^GSPC", "1m"), BARS);
+  assert.equal(calls[0].url, "/api/quote?s=%5EGSPC&i=1m");
+  assert.equal(calls[0].opts.cache, "no-store");
+  await api.getQuote("GC=F", "15m");
+  assert.equal(calls[1].url, "/api/quote?s=GC%3DF&i=15m");
+  assert.equal(calls.length, 2, "never memoized: every poll asks");
+});
+
+test("getQuote rejects a 503 with the server's Romanian message, and an answer without bars", async () => {
+  const api = await fresh();
+  mockFetch(() => ({ status: 503, body: { error: "Prețul live nu e disponibil acum. Încearcă din nou peste un minut." } }));
+  await assert.rejects(api.getQuote("NVDA", "1m"), (e) => e.status === 503 && /disponibil/.test(e.data.error));
+  assert.equal(api.isOffline(), false, "a 503 is not the device being offline");
+  for (const body of [{ t: "x" }, [], { o: [1] }]) {
+    mockFetch(() => ({ body }));
+    await assert.rejects(api.getQuote("NVDA", "1m"), (e) => e.name === "ApiError", JSON.stringify(body));
+  }
+});
+
+test("getQuotes asks /api/quotes once for the list; an empty list asks nothing", async () => {
+  const api = await fresh();
+  const answer = { "GC=F": { last: 3808.7, t: 1796741547, ch_pct: 0.63, delayed_min: 10 } };
+  const calls = mockFetch((url) => (url.startsWith("/api/quotes?") ? { body: answer } : null));
+  assert.deepEqual(await api.getQuotes(["GC=F", "^GSPC"]), answer);
+  assert.equal(calls[0].url, "/api/quotes?s=GC%3DF,%5EGSPC");
+  assert.equal(calls[0].opts.cache, "no-store");
+  assert.deepEqual(await api.getQuotes([]), {});
+  assert.equal(calls.length, 1);
+  mockFetch(() => ({ body: [1, 2] }));
+  await assert.rejects(api.getQuotes(["NVDA"]), (e) => e.name === "ApiError");
+});
+
+test("a live-price poll that times out does not mark the app offline (a slow Yahoo is not a dead connection)", async (t) => {
+  const api = await fresh();
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  globalThis.fetch = (_url, opts = {}) => new Promise((_resolve, reject) => {
+    opts.signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+  });
+  const one = api.getQuote("NVDA", "1m");
+  const many = api.getQuotes(["NVDA", "AAPL"]);
+  t.mock.timers.tick(15_000);
+  await assert.rejects(one, (e) => e.name === "ApiError" && e.offline === false && /lentă/.test(e.message));
+  await assert.rejects(many, (e) => e.name === "ApiError" && e.offline === false);
+  assert.equal(api.isOffline(), false);
+  // the device without a network is still offline, live prices or not
+  mockFetch(() => new TypeError("Failed to fetch"));
+  await assert.rejects(api.getQuotes(["NVDA"]), (e) => e.offline === true);
+  assert.equal(api.isOffline(), true);
+  // and any other request that times out still says so
+  globalThis.fetch = (_url, opts = {}) => new Promise((_resolve, reject) => {
+    opts.signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")));
+  });
+  api.markOffline(false);
+  const data = api.request("/data/latest.json", { timeout: 50 });
+  t.mock.timers.tick(50);
+  await assert.rejects(data, (e) => e.offline === true);
+  assert.equal(api.isOffline(), true);
+});

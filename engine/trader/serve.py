@@ -30,9 +30,14 @@ import threading
 import time
 import traceback
 import unicodedata
+import urllib.error
+import urllib.request
 import webbrowser
-from collections.abc import Iterable
-from datetime import datetime, timezone
+from collections import OrderedDict
+from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor, wait
+from datetime import date, datetime, timezone
+from decimal import ROUND_HALF_UP, Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, quote, unquote
@@ -49,6 +54,8 @@ _PING_TIMEOUT = 1.0                  # seconds to wait for whatever answers on a
 _STOP_WAIT = 5.0                     # seconds an older TRADER gets to release its port
 _LOG_LIMIT = 1_000_000               # serve.log is kept under about this many bytes (plus one serve.log.1)
 _STATE_KEYS = frozenset({"v", "settings", "positions", "stars", "updated_at"})
+_SETTING_CCYS = ("EUR", "USD", "RON", "GBP", "CHF", "PLN", "SEK", "NOK")
+_ISO_DATE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")   # the JS /^\d{4}-\d{2}-\d{2}$/: ASCII digits, nothing after
 _EDGE = Path("Microsoft") / "Edge" / "Application" / "msedge.exe"
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)      # Windows: run a child without flashing a console
 
@@ -225,12 +232,54 @@ def _origin_ok(value: str, port: int) -> bool:
 
 
 def _finite(x) -> bool:
-    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    """A JSON number that is not NaN or ±Infinity (booleans are not numbers).
+
+    An integer beyond the float range counts as infinite, as the cloud's JSON.parse reads it: math.isfinite would raise
+    OverflowError on it (a 500 instead of the cloud's 400).
+    """
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return False
+    try:
+        return math.isfinite(x)
+    except OverflowError:
+        return False
+
+
+def _is_iso_date(x) -> bool:
+    """``YYYY-MM-DD`` naming a real calendar day."""
+    if not isinstance(x, str) or not _ISO_DATE.fullmatch(x):
+        return False
+    try:
+        date.fromisoformat(x)
+    except ValueError:
+        return False
+    return True
+
+
+def _settings_problem(s: dict) -> str | None:
+    """The optional settings keys of the execution tips, checked only when present; every other key is kept as it is.
+
+    The same rules and messages as the cloud's ``settingsError`` (functions-lib/auth.js).
+    """
+    if "cfd_ok" in s and not isinstance(s["cfd_ok"], bool):
+        return "settings.cfd_ok trebuie să fie true sau false"
+    if "max_lev" in s and not (_finite(s["max_lev"]) and s["max_lev"] in (1, 1.5, 2)):
+        return "settings.max_lev trebuie să fie 1, 1,5 sau 2"
+    if "acc_ccys" in s:
+        ccys = s["acc_ccys"]
+        if not (isinstance(ccys, list) and 1 <= len(ccys) <= 8
+                and all(isinstance(c, str) and c in _SETTING_CCYS for c in ccys) and len(set(ccys)) == len(ccys)):
+            return "settings.acc_ccys trebuie să fie o listă de 1–8 monede diferite dintre " + ", ".join(_SETTING_CCYS)
+    for key in ("first_trade", "cfd_ok_at"):
+        if key in s and not _is_iso_date(s[key]):
+            return f"settings.{key} trebuie să fie o dată AAAA-LL-ZZ"
+    return None
 
 
 def _position_problem(p) -> str | None:
     """One entry of ``positions``: id, symbol and date are text, entry and qty are finite numbers, stop is a finite
-    number or null (and must be there), t1 is optional and, if given, a finite number or null. Other keys are kept."""
+    number or null (and must be there), t1 is optional and, if given, a finite number or null, vehicle is optional and,
+    if given, "real" or "cfd". Other keys are kept."""
     if not isinstance(p, dict):
         return "trebuie să fie un obiect"
     for key in ("id", "symbol", "date"):
@@ -243,6 +292,8 @@ def _position_problem(p) -> str | None:
         return "„stop” trebuie să fie un număr finit sau null"
     if p.get("t1") is not None and not _finite(p["t1"]):
         return "„t1” trebuie să fie un număr finit sau null"
+    if "vehicle" in p and not (isinstance(p["vehicle"], str) and p["vehicle"] in ("real", "cfd")):
+        return "vehicle trebuie să fie real sau cfd"
     return None
 
 
@@ -257,6 +308,9 @@ def _state_problem(doc) -> str | None:
         return "„v” trebuie să fie 1"
     if not isinstance(doc.get("settings"), dict):
         return "„settings” trebuie să fie un obiect"
+    problem = _settings_problem(doc["settings"])
+    if problem:
+        return problem
     positions = doc.get("positions")
     if not isinstance(positions, list):
         return "„positions” trebuie să fie o listă"
@@ -293,6 +347,316 @@ class _Reject(Exception):
     def __init__(self, status: int, message: str, allow: str | None = None):
         super().__init__(message)
         self.status, self.message, self.allow = status, message, allow
+
+
+# ---- live prices (M3 T10a) ----------------------------------------------------------------------------------------
+# GET /api/quote and GET /api/quotes, the laptop's twin of functions-lib/quote.js: recent bars and last prices from
+# Yahoo's chart API. engine/tests/fixtures/yahoo_chart_cases.json keeps the two normalizations identical. Answers are
+# kept 60 s in memory; Yahoo gets 10 s for the whole answer; any failure is a 503 whose reason stays in serve.log.
+
+QUOTE_INTERVALS = {"1m": "1d", "5m": "5d", "15m": "1mo", "1d": "1y", "1wk": "5y"}    # interval -> range asked for
+QUOTE_SUMMARY_RANGE = "1d"       # /api/quotes: 1d bars over 1d, where chartPreviousClose is the previous close
+QUOTE_MAX_BARS = 400
+QUOTE_MAX_SYMBOLS = 20
+QUOTE_TTL = 60.0                 # seconds an answer is reused
+QUOTE_TIMEOUT = 10.0             # seconds Yahoo gets for headers and body together
+YAHOO_CHART = "https://query1.finance.yahoo.com/v8/finance/chart/"
+QUOTE_MSG = {
+    "symbol": "Simbol invalid.",
+    "interval": "Interval invalid: alege 1m, 5m, 15m, 1d sau 1wk.",
+    "too_many": f"Cel mult {QUOTE_MAX_SYMBOLS} de simboluri odată.",
+    "down": "Prețul live nu e disponibil acum. Încearcă din nou peste un minut.",
+}
+# The universe's spellings (NVDA, BRK-B, SAP.DE, ^GSPC, GC=F, EURUSD=X, DX-Y.NYB, BTC-USD); used with fullmatch.
+_QUOTE_SYMBOL = re.compile(r"\^?[A-Z0-9][A-Z0-9.=-]{0,19}")
+# Yahoo answers a client without a browser User-Agent with 429.
+_YAHOO_UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+             "Chrome/158.0.0.0 Safari/537.36")
+_QUOTE_MAX_BYTES = 4 * 1024 * 1024      # a chart answer for our ranges is under 300 KB
+_QUOTE_STEP = {"1m": 60, "5m": 300, "15m": 900}
+_DAY = 86400
+# How late Yahoo shows each exchange (minutes), by meta.exchangeName: see functions-lib/quote.js DELAY_BY_EXCHANGE.
+_DELAY_BY_EXCHANGE = {
+    "NMS": 0, "NGM": 0, "NCM": 0, "NAS": 0, "NYQ": 0, "ASE": 0, "PCX": 0, "BTS": 0, "SNP": 0, "DJI": 0, "NIM": 0,
+    "CCY": 0, "CCC": 0, "STO": 0,
+    "CMX": 10, "NYM": 10, "CBT": 10, "CME": 10, "NYB": 20,
+    "CXI": 15, "CGI": 15, "WCB": 15, "FGI": 15, "ZRH": 15, "HKG": 15, "OSA": 20, "JPX": 20,
+    "GER": 15, "FRA": 15, "PAR": 15, "AMS": 15, "MIL": 15, "MCE": 15, "EBS": 15, "LSE": 15, "WSE": 15, "BVB": 15,
+}
+_DEFAULT_DELAY_MIN = 15
+_MAX_STATED_DELAY_MIN = 120
+
+
+class QuoteUnavailable(Exception):
+    """Yahoo gave no usable answer. The reply is a 503 in Romanian; this message only goes to serve.log."""
+
+
+def _num(x) -> float | None:
+    """A finite number, or None. JSON true/false are not numbers here (Python counts bool as int; JavaScript does not),
+    and neither is an integer past float range (JSON's 1 followed by 400 zeros: JavaScript reads Infinity)."""
+    if isinstance(x, bool) or not isinstance(x, (int, float)):
+        return None
+    try:
+        f = float(x)
+    except OverflowError:
+        return None
+    return f if math.isfinite(f) else None
+
+
+def _sig7(x: float) -> float:
+    """7 significant digits, a tie rounded away from zero: exactly what JavaScript's ``Number(x.toPrecision(7))`` gives
+    (Python's own formatting rounds a tie to even). Yahoo sends float32 values: 130.85 arrives as 130.85000610351562."""
+    d = Decimal(x)
+    if d == 0:
+        return 0.0
+    return float(d.quantize(Decimal(1).scaleb(d.adjusted() - 6), rounding=ROUND_HALF_UP))
+
+
+def _round2(x: float) -> float | None:
+    """Two decimals, halves up: the same IEEE steps as JavaScript's ``Math.floor(x * 100 + 0.5) / 100``. A result past
+    float range (a ratio over a near-zero close) is None, as quote.js makes it null."""
+    y = x * 100 + 0.5
+    return math.floor(y) / 100 if math.isfinite(y) else None
+
+
+def _whole_volume(v: float) -> int:
+    """A whole volume; a sum past float range (two volumes near 1e308 in one bar) is 0, as in quote.js."""
+    return math.floor(v + 0.5) if math.isfinite(v) else 0
+
+
+def delay_minutes(meta) -> int:
+    """Minutes Yahoo's prices for this meta block are late: Yahoo's own exchangeDataDelayedBy when it states one (0-120),
+    else the exchange's from _DELAY_BY_EXCHANGE, else 0 for crypto and currencies, else 15."""
+    meta = meta if isinstance(meta, dict) else {}
+    stated = _num(meta.get("exchangeDataDelayedBy"))
+    if stated is not None and 0 <= stated <= _MAX_STATED_DELAY_MIN:
+        return math.floor(stated + 0.5)
+    exchange = meta.get("exchangeName")
+    exchange = exchange.upper() if isinstance(exchange, str) else ""
+    if exchange in _DELAY_BY_EXCHANGE:
+        return _DELAY_BY_EXCHANGE[exchange]
+    if meta.get("instrumentType") in ("CRYPTOCURRENCY", "CURRENCY"):
+        return 0
+    return _DEFAULT_DELAY_MIN
+
+
+def _bucket_of(interval: str, gmtoffset: float) -> Callable[[float], int]:
+    """Start of the bar a time belongs to: multiples of the step in UTC intraday; midnight UTC of the exchange's date
+    for 1d (the app's daily bars); the Monday of that date's week for 1wk."""
+    step = _QUOTE_STEP.get(interval)
+    if step:
+        return lambda t: math.floor(t / step) * step
+    weekly = interval == "1wk"
+
+    def bucket(t: float) -> int:
+        day = math.floor((t + gmtoffset) / _DAY)
+        return (day - (day + 3) % 7 if weekly else day) * _DAY
+
+    return bucket
+
+
+def normalize_chart(payload, interval: str, range_: str) -> dict:
+    """Yahoo's chart answer -> ``{t, o, h, l, c, v, last, last_t, ch_pct, delayed_min, src}``; the input is not changed.
+
+    The rules of functions-lib/quote.js normalizeChart, step for step: entries without a numeric time or close are
+    dropped, and so is one going back in time; each entry joins the bar of its time (Yahoo's "live" entry, stamped with
+    the last trade, joins the bar it belongs to): first open, stretched high/low, last close, volumes added (a missing
+    or negative one is 0); the 400 most recent bars; prices with 7 significant digits, whole volumes. ``last`` and
+    ``last_t`` are regularMarketPrice / regularMarketTime, else the last close and entry; ``ch_pct`` is against
+    previousClose (or chartPreviousClose over a 1-day range), else Yahoo's regularMarketChangePercent, else None.
+    Raises QuoteUnavailable for Yahoo's error object, a malformed answer, or one with neither bars nor a price.
+    """
+    chart = payload.get("chart") if isinstance(payload, dict) else None
+    results = chart.get("result") if isinstance(chart, dict) else None
+    result = results[0] if isinstance(results, list) and results else None
+    if not isinstance(result, dict) or chart.get("error") is not None:
+        raise QuoteUnavailable("not a chart answer")
+    meta = result.get("meta") if isinstance(result.get("meta"), dict) else {}
+    times = result.get("timestamp") if isinstance(result.get("timestamp"), list) else []
+    indicators = result.get("indicators") if isinstance(result.get("indicators"), dict) else {}
+    quotes = indicators.get("quote")
+    quote_ = quotes[0] if isinstance(quotes, list) and quotes and isinstance(quotes[0], dict) else {}
+
+    def col(key: str) -> list:
+        value = quote_.get(key)
+        return value if isinstance(value, list) else []
+
+    opens, highs, lows, closes, volumes = (col(k) for k in ("open", "high", "low", "close", "volume"))
+    at = lambda values, i: _num(values[i]) if i < len(values) else None      # noqa: E731
+    bucket = _bucket_of(interval, _num(meta.get("gmtoffset")) or 0.0)
+
+    bars: list[dict] = []
+    last_raw = None
+    for i, raw_t in enumerate(times):
+        t, c = _num(raw_t), at(closes, i)
+        if t is None or c is None:
+            continue
+        start = bucket(t)
+        prev = bars[-1] if bars else None
+        if prev is not None and start < prev["t"]:
+            continue
+        o = at(opens, i)
+        o = c if o is None else o
+        h = at(highs, i)
+        h = max(c if h is None else h, o, c)
+        lo = at(lows, i)
+        lo = min(c if lo is None else lo, o, c)
+        v = max(0.0, at(volumes, i) or 0.0)
+        if prev is not None and start == prev["t"]:
+            prev["h"] = max(prev["h"], h)
+            prev["l"] = min(prev["l"], lo)
+            prev["c"] = c
+            prev["v"] += v
+        else:
+            bars.append({"t": start, "o": o, "h": h, "l": lo, "c": c, "v": v})
+        last_raw = t
+    kept = bars[-QUOTE_MAX_BARS:]
+
+    price = _num(meta.get("regularMarketPrice"))
+    if price is None:
+        price = kept[-1]["c"] if kept else None
+    if price is None:
+        raise QuoteUnavailable("no bars and no price")
+    last = _sig7(price)
+    stamp = _num(meta.get("regularMarketTime"))
+    if stamp is None:
+        stamp = last_raw
+    prev_close = _num(meta.get("previousClose"))
+    if prev_close is None and range_ == "1d":
+        prev_close = _num(meta.get("chartPreviousClose"))
+    stated = _num(meta.get("regularMarketChangePercent"))
+    if prev_close is not None and prev_close > 0:
+        ch_pct = _round2((last / prev_close - 1) * 100)
+    elif stated is not None:
+        ch_pct = _round2(stated)
+    else:
+        ch_pct = None
+    return {
+        "t": [b["t"] for b in kept],
+        "o": [_sig7(b["o"]) for b in kept],
+        "h": [_sig7(b["h"]) for b in kept],
+        "l": [_sig7(b["l"]) for b in kept],
+        "c": [_sig7(b["c"]) for b in kept],
+        "v": [_whole_volume(b["v"]) for b in kept],
+        "last": last,
+        "last_t": None if stamp is None else math.floor(stamp),
+        "ch_pct": ch_pct,
+        "delayed_min": delay_minutes(meta),
+        "src": "yahoo",
+    }
+
+
+def yahoo_chart_url(symbol: str, interval: str, range_: str) -> str:
+    """Yahoo's chart URL: the symbol encoded into the path of the fixed host."""
+    return f"{YAHOO_CHART}{quote(symbol, safe='')}?interval={quote(interval, safe='')}&range={quote(range_, safe='')}"
+
+
+def fetch_yahoo_chart(symbol: str, interval: str, range_: str, *, timeout: float = QUOTE_TIMEOUT):
+    """Yahoo's chart answer, parsed. Raises QuoteUnavailable for anything else, after ``timeout`` seconds at most.
+
+    urllib's timeout applies to each network read, so the download runs on a daemon thread that is waited for
+    ``timeout`` seconds in all: a reply that trickles in cannot hold a request thread for longer.
+    TLS certificate verification stays on (urllib's default context).
+    """
+    request = urllib.request.Request(yahoo_chart_url(symbol, interval, range_),
+                                     headers={"User-Agent": _YAHOO_UA, "Accept": "application/json"})
+    outcome: dict = {}
+
+    def download() -> None:
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as resp:
+                body = resp.read(_QUOTE_MAX_BYTES + 1)
+            if len(body) > _QUOTE_MAX_BYTES:
+                raise QuoteUnavailable("answer over the size limit")
+            outcome["payload"] = json.loads(body)
+        except urllib.error.HTTPError as exc:
+            exc.close()                         # the error is the reply: it holds the connection until closed
+            outcome["error"] = QuoteUnavailable(f"HTTP {exc.code}")
+        except Exception as exc:                # network, TLS, timeout, not JSON, too large
+            outcome["error"] = exc if isinstance(exc, QuoteUnavailable) else QuoteUnavailable(f"{type(exc).__name__}: {exc}")
+
+    worker = threading.Thread(target=download, name="yahoo-chart", daemon=True)
+    worker.start()
+    worker.join(timeout)
+    if worker.is_alive():
+        raise QuoteUnavailable(f"no complete answer within {timeout:g} s")
+    if "error" in outcome:
+        raise outcome["error"]
+    return outcome["payload"]
+
+
+class _Quotes:
+    """Yahoo charts behind a small in-memory cache: one answer per (symbol, interval, range), reused for QUOTE_TTL
+    seconds, at most ``max_entries`` of them (the oldest goes first). Failures are never kept. Thread-safe; two requests
+    for the same chart at the same moment may both ask Yahoo, which is harmless.
+
+    ``fetch(symbol, interval, range_)`` returns Yahoo's parsed answer (default: fetch_yahoo_chart); tests pass a fake.
+    """
+
+    def __init__(self, fetch: Callable | None = None, ttl: float = QUOTE_TTL, clock: Callable[[], float] | None = None,
+                 max_entries: int = 256):
+        self._fetch = fetch or fetch_yahoo_chart
+        self._ttl = ttl
+        self._clock = clock or time.monotonic
+        self._max = max_entries
+        self._lock = threading.Lock()
+        self._kept: OrderedDict = OrderedDict()
+
+    def chart(self, symbol: str, interval: str, range_: str) -> dict:
+        """The normalized chart; raises QuoteUnavailable, also for an answer the normalization cannot read (a 503 for
+        that symbol, never a 500 for the whole reply)."""
+        key = (symbol, interval, range_)
+        with self._lock:
+            hit = self._kept.get(key)
+            if hit is not None and 0 <= self._clock() - hit[0] < self._ttl:
+                return hit[1]
+        try:
+            payload = self._fetch(symbol, interval, range_)
+            data = normalize_chart(payload, interval, range_)
+        except QuoteUnavailable:
+            raise
+        except Exception as exc:
+            raise QuoteUnavailable(f"{type(exc).__name__}: {exc}") from exc
+        with self._lock:
+            self._kept.pop(key, None)
+            self._kept[key] = (self._clock(), data)
+            while len(self._kept) > self._max:
+                self._kept.popitem(last=False)
+        return data
+
+    def summaries(self, symbols: list[str], deadline: float = QUOTE_TIMEOUT) -> tuple[dict, dict]:
+        """``({symbol: {last, t, ch_pct, delayed_min}}, {symbol: reason})`` in the order of ``symbols``; the symbols
+        that failed are only in the second dict.
+
+        All symbols are asked at once (up to QUOTE_MAX_SYMBOLS, like the cloud's Promise.all), with one ``deadline``
+        for the whole batch: a call still running then counts as failed. So the reply never takes much longer than one
+        Yahoo call, well inside the app's 15 s (waves of calls would outlast it and show „Ești offline”).
+        """
+        def one(symbol: str):
+            try:
+                n = self.chart(symbol, "1d", QUOTE_SUMMARY_RANGE)
+            except QuoteUnavailable as exc:
+                return None, str(exc)
+            return {"last": n["last"], "t": n["last_t"], "ch_pct": n["ch_pct"], "delayed_min": n["delayed_min"]}, None
+
+        if not symbols:
+            return {}, {}
+        pool = ThreadPoolExecutor(max_workers=min(QUOTE_MAX_SYMBOLS, len(symbols)), thread_name_prefix="quotes")
+        try:
+            futures = [pool.submit(one, s) for s in symbols]
+            wait(futures, timeout=deadline)
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)       # a late call finishes on its own (it has its timeout)
+        def outcome(f):
+            if not f.done() or f.cancelled():
+                return None, f"no answer within {deadline:g} s"
+            exc = f.exception()
+            return (None, f"{type(exc).__name__}: {exc}") if exc is not None else f.result()
+
+        results = [outcome(f) for f in futures]
+        ok = {s: r for s, (r, _) in zip(symbols, results) if r is not None}
+        failed = {s: why for s, (r, why) in zip(symbols, results) if r is None}
+        return ok, failed
 
 
 # ---- background jobs ----------------------------------------------------------------------------------------------
@@ -436,13 +800,15 @@ class _Server(ThreadingHTTPServer):
     # worker precaches in bursts. Measured on Windows: 40 simultaneous clients, 7 of them got ECONNREFUSED.
     request_queue_size = 64
 
-    def __init__(self, port: int, web_dir: Path, data_dir: Path, kb_dir: Path, var_dir: Path, version: str | None = None):
+    def __init__(self, port: int, web_dir: Path, data_dir: Path, kb_dir: Path, var_dir: Path, version: str | None = None,
+                 quote_fetch: Callable | None = None, quote_clock: Callable[[], float] | None = None):
         self.web_dir = Path(web_dir).resolve()
         self.data_dir = Path(data_dir).resolve()
         self.kb_dir = Path(kb_dir).resolve()
         self.var_dir = Path(var_dir).resolve()
         self.version = version or code_version()
         self.scan = _Job("scan", lambda: _scan_command(self.data_dir), self.var_dir)
+        self.quotes = _Quotes(fetch=quote_fetch, clock=quote_clock)
         self._state_lock = threading.Lock()
         super().__init__(("127.0.0.1", port), _Handler)
 
@@ -604,6 +970,8 @@ class _Handler(BaseHTTPRequestHandler):
             "/api/logout": {"POST": self._ok},
             "/api/scan": {"GET": self._get_scan, "POST": self._post_scan},
             "/api/shutdown": {"POST": self._post_shutdown},
+            "/api/quote": {"GET": self._get_quote},
+            "/api/quotes": {"GET": self._get_quotes},
         }
         methods = routes.get(path)
         if methods is None:
@@ -652,6 +1020,40 @@ class _Handler(BaseHTTPRequestHandler):
     def _ok(self) -> None:
         self._reply_json({"ok": True})
 
+    def _param(self, name: str) -> str:
+        """The first value of a query parameter, or "" (the cloud's URLSearchParams.get works the same way)."""
+        values = self.query.get(name)
+        return values[0] if values else ""
+
+    def _get_quote(self) -> None:
+        """GET /api/quote?s=SYM&i=1m|5m|15m|1d|1wk: one symbol's recent bars (see normalize_chart)."""
+        symbol, interval = self._param("s"), self._param("i")
+        if not _QUOTE_SYMBOL.fullmatch(symbol):
+            raise _Reject(400, QUOTE_MSG["symbol"])
+        if interval not in QUOTE_INTERVALS:
+            raise _Reject(400, QUOTE_MSG["interval"])
+        try:
+            data = self.server.quotes.chart(symbol, interval, QUOTE_INTERVALS[interval])
+        except QuoteUnavailable as exc:
+            _log(self.server.var_dir, f"quote {symbol} {interval}: {exc}")
+            raise _Reject(503, QUOTE_MSG["down"]) from None
+        self._reply_json(data)
+
+    def _get_quotes(self) -> None:
+        """GET /api/quotes?s=A,B,C (at most 20, duplicates asked once): {A: {last, t, ch_pct, delayed_min}, ...} in the
+        order asked. A symbol that fails is left out; none answering is a 503."""
+        symbols = list(dict.fromkeys(s.strip() for s in self._param("s").split(",") if s.strip()))
+        if not symbols or not all(_QUOTE_SYMBOL.fullmatch(s) for s in symbols):
+            raise _Reject(400, QUOTE_MSG["symbol"])
+        if len(symbols) > QUOTE_MAX_SYMBOLS:
+            raise _Reject(400, QUOTE_MSG["too_many"])
+        ok, failed = self.server.quotes.summaries(symbols)
+        for symbol, why in failed.items():
+            _log(self.server.var_dir, f"quote {symbol} 1d: {why}")
+        if not ok:
+            raise _Reject(503, QUOTE_MSG["down"])
+        self._reply_json(ok)
+
     def _get_scan(self) -> None:
         self._reply_json(self.server.scan.status())
 
@@ -665,7 +1067,14 @@ class _Handler(BaseHTTPRequestHandler):
         if parts is None:
             raise _Reject(404, "Nu există")
         if parts[:2] == ["data", "kb"]:
+            # The knowledge files (current with the code even before a scan has run), then what only the deep job
+            # writes: its exports in the data folder's kb/ (registry.json, stats.json).
             base, rest = self.server.kb_dir, parts[2:]
+            own = _safe_join(base, rest)
+            if rest and (own is None or not _is(own, Path.exists)):
+                exported = _safe_join(self.server.data_dir / "kb", rest)
+                if exported is not None and _is(exported, Path.is_file):
+                    base = self.server.data_dir / "kb"
         elif parts[:1] == ["data"]:
             base, rest = self.server.data_dir, parts[1:]
         else:
@@ -714,12 +1123,15 @@ class _Handler(BaseHTTPRequestHandler):
 
 def make_server(port: int = DEFAULT_PORT, web_dir: Path = ROOT / "web", data_dir: Path = config.WEB_DATA,
                 kb_dir: Path = ROOT / "engine" / "trader" / "knowledge", var_dir: Path = config.VAR,
-                *, version: str | None = None) -> ThreadingHTTPServer:
+                *, version: str | None = None, quote_fetch: Callable | None = None,
+                quote_clock: Callable[[], float] | None = None) -> ThreadingHTTPServer:
     """Build (but do not start) the local server, bound to 127.0.0.1 only. Port 0 picks a free port.
 
     ``version`` is what ``/api/ping`` reports; by default it is computed from the code on disk (``code_version``).
+    ``quote_fetch(symbol, interval, range_)`` replaces the Yahoo call of /api/quote(s) and ``quote_clock`` the clock of
+    their 60-second cache (tests).
     """
-    return _Server(port, web_dir, data_dir, kb_dir, var_dir, version)
+    return _Server(port, web_dir, data_dir, kb_dir, var_dir, version, quote_fetch, quote_clock)
 
 
 # ---- opening the window -------------------------------------------------------------------------------------------

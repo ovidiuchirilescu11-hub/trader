@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from trader import fsutil, serve
+from trader import fsutil, output, serve
 from trader.serve import make_server
 
 
@@ -64,6 +64,24 @@ def test_static_and_data(server):
     assert json.loads(body)["schema"] == 1 and "no-cache" in h["Cache-Control"]
     s, h, body = get(base + "/data/kb/ui.json")
     assert json.loads(body) == {"x": 1}
+
+
+def test_the_deep_jobs_kb_exports_are_served_next_to_the_knowledge_files(server):
+    """registry.json and stats.json exist only where the deep job writes them, in the data folder's kb/ (with its
+    copy of the knowledge files): Învață reads them from /data/kb/ as on the site. A knowledge file is still served
+    from the knowledge folder, current with the code even when the last scan's copy is older."""
+    base, var = server
+    data = var.parent / "data"
+    output.write_kb(data, {"macd_up": {"stock_us": {"n": 40, "n_thin": 12, "win": 0.6, "base": 0.5, "edge": 0.1,
+                                                    "label": "credibil"}}})
+    (data / "kb" / "ui.json").write_text('{"x":"the copy of the last scan"}', "utf-8")
+    registry = json.loads(get(base + "/data/kb/registry.json")[2])
+    assert registry == output.registry_export()
+    assert json.loads(get(base + "/data/kb/stats.json")[2])["macd_up"]["stock_us"]["label"] == "credibil"
+    assert json.loads(get(base + "/data/kb/ui.json")[2]) == {"x": 1}
+    with http_error() as e:
+        get(base + "/data/kb/nowhere.json")
+    assert e.value.code == 404
 
 
 def test_path_traversal_blocked(server):
@@ -1243,6 +1261,29 @@ def test_state_put_stores_the_document_and_replies_with_ok_and_the_new_stamp(ser
     assert status == 200 and json.loads((var / "state.json").read_text("utf-8"))["stars"] == []
 
 
+# One fixture drives the three validators: this server, functions-lib/auth.js (cloud) and web/lib/statecheck.js.
+OWNER_CASES = json.loads((Path(__file__).parent / "fixtures" / "owner_state_cases.json").read_text("utf-8"))
+
+
+def _as_json(value) -> str:
+    return json.dumps(value, ensure_ascii=False, sort_keys=True)
+
+
+def _named(cases) -> dict:
+    """{test id: document} from (id, document) pairs; the ids must be unique, or a case would silently vanish."""
+    named = dict(cases)
+    assert len(named) == len(cases), "two owner-state cases got the same test id"
+    return named
+
+
+OWNER_GOOD_DOCS = _named(
+    [(f"optional settings {_as_json(s)}", state_doc(settings=s)) for s in OWNER_CASES["settings_valid"]]
+    + [(f"position vehicle {_as_json(v)}", state_doc(positions=[{**POSITION, "vehicle": v}])) for v in OWNER_CASES["vehicle_valid"]])
+OWNER_BAD_DOCS = _named(
+    [(f"settings.{c['key']} = {_as_json(c['settings'][c['key']])}", state_doc(settings=c["settings"]))
+     for c in OWNER_CASES["settings_invalid"]]
+    + [(f"position vehicle = {_as_json(v)}", state_doc(positions=[{**POSITION, "vehicle": v}])) for v in OWNER_CASES["vehicle_invalid"]])
+
 GOOD_DOCS = {
     "the plan's example": state_doc(),
     "empty lists": state_doc(positions=[], stars=[]),
@@ -1259,10 +1300,12 @@ GOOD_DOCS = {
     "exactly 500 stars": state_doc(stars=[f"S{i}" for i in range(500)]),
     "two positions": state_doc(positions=[POSITION, {**POSITION, "id": "p2", "symbol": "NVDA"}]),
     "v written as 1.0": json.loads('{"v": 1.0, "settings": {}, "positions": [], "stars": []}'),
+    **OWNER_GOOD_DOCS,
 }
 
 
-@pytest.mark.parametrize("name", list(GOOD_DOCS))
+# Explicit ids: pytest would replace a name longer than 100 characters with "name<index>", which shifts with the table.
+@pytest.mark.parametrize("name", list(GOOD_DOCS), ids=list(GOOD_DOCS))
 def test_state_put_accepts_a_document_of_the_right_shape(server, name):
     base, var = server
     status, reply = put(base, GOOD_DOCS[name])
@@ -1301,6 +1344,7 @@ BAD_DOCS = {
     "a star is a number": state_doc(stars=[1]), "a star is null": state_doc(stars=[None]), "501 stars": state_doc(stars=["S"] * 501),
     "an unknown key": state_doc(evil=1), "only an unknown key": {"evil": 1}, "an empty document": {},
     **bad_positions(),
+    **OWNER_BAD_DOCS,
 }
 BAD_BODIES = {
     "empty": b"", "not json": b"not json", "bad utf-8": b"\xff\xfe\x00", "trailing comma": b'{"v": 1,}',
@@ -1315,11 +1359,15 @@ BAD_BODIES = {
     "NaN as a stop": b'{"v": 1, "settings": {}, "positions": [{"id": "p", "symbol": "S", "entry": 1, "qty": 1, "date": "d", "stop": NaN}], "stars": []}',
     "NaN as t1": b'{"v": 1, "settings": {}, "positions": [{"id": "p", "symbol": "S", "entry": 1, "qty": 1, "date": "d", "stop": null, "t1": NaN}], "stars": []}',
     "1e999 as t1": b'{"v": 1, "settings": {}, "positions": [{"id": "p", "symbol": "S", "entry": 1, "qty": 1, "date": "d", "stop": null, "t1": 1e999}], "stars": []}',
+    # json.loads keeps a 401-digit integer as an int, JSON.parse (the cloud) reads it as Infinity
+    "a 401-digit max_lev": b'{"v": 1, "settings": {"max_lev": 1' + b"0" * 400 + b'}, "positions": [], "stars": []}',
+    "a 401-digit entry": b'{"v": 1, "settings": {}, "positions": [{"id": "p", "symbol": "S", "entry": 1' + b"0" * 400
+                         + b', "qty": 1, "date": "d", "stop": null}], "stars": []}',
     "nested deep enough to overflow the parser's stack": b"[" * 40000 + b"]" * 40000,
 }
 
 
-@pytest.mark.parametrize("name", list(BAD_DOCS))
+@pytest.mark.parametrize("name", list(BAD_DOCS), ids=list(BAD_DOCS))
 def test_state_put_rejects_a_document_of_the_wrong_shape(server, name):
     base, var = server
     status, reply = put(base, BAD_DOCS[name])
@@ -1352,6 +1400,56 @@ def test_the_error_names_what_is_wrong(server):
     assert "„entry”" in put(base, BAD_DOCS["second position is bad"])[1]["error"]
     assert "evil" in put(base, BAD_DOCS["an unknown key"])[1]["error"]
     assert "500" in put(base, BAD_DOCS["501 stars"])[1]["error"]
+
+
+def test_every_owner_state_case_of_the_shared_fixture_is_in_the_tables():
+    assert all(GOOD_DOCS[name] is doc for name, doc in OWNER_GOOD_DOCS.items())
+    assert all(BAD_DOCS[name] is doc for name, doc in OWNER_BAD_DOCS.items())
+    assert len(OWNER_GOOD_DOCS) == len(OWNER_CASES["settings_valid"]) + len(OWNER_CASES["vehicle_valid"])
+    assert len(OWNER_BAD_DOCS) == len(OWNER_CASES["settings_invalid"]) + len(OWNER_CASES["vehicle_invalid"])
+
+
+def test_the_owner_state_errors_name_the_key_with_the_cloud_messages():
+    for case in OWNER_CASES["settings_invalid"]:
+        problem = serve._state_problem(state_doc(settings=case["settings"]))
+        assert problem and f"settings.{case['key']}" in problem, case
+    for vehicle in OWNER_CASES["vehicle_invalid"]:
+        problem = serve._state_problem(state_doc(positions=[POSITION, {**POSITION, "id": "p2", "vehicle": vehicle}]))
+        assert problem == "positions[1]: vehicle trebuie să fie real sau cfd", vehicle
+    assert serve._state_problem(state_doc(settings={"cfd_ok": 1})) == "settings.cfd_ok trebuie să fie true sau false"
+    assert serve._state_problem(state_doc(settings={"max_lev": 3})) == "settings.max_lev trebuie să fie 1, 1,5 sau 2"
+    assert serve._state_problem(state_doc(settings={"acc_ccys": []})) == (
+        "settings.acc_ccys trebuie să fie o listă de 1–8 monede diferite dintre EUR, USD, RON, GBP, CHF, PLN, SEK, NOK")
+    assert serve._state_problem(state_doc(settings={"first_trade": "2026-02-29"})) == (
+        "settings.first_trade trebuie să fie o dată AAAA-LL-ZZ")
+    assert serve._state_problem(state_doc(settings={"cfd_ok_at": "2026-1-05"})) == (
+        "settings.cfd_ok_at trebuie să fie o dată AAAA-LL-ZZ")
+
+
+def test_an_integer_beyond_the_float_range_is_not_finite_as_in_the_cloud():
+    """The cloud's JSON.parse reads such an integer as Infinity and rejects it; math.isfinite would raise OverflowError
+    on it here (a 500 and a traceback instead of the 400)."""
+    huge = 10 ** 400
+    assert serve._state_problem(state_doc(settings={"max_lev": huge})) == "settings.max_lev trebuie să fie 1, 1,5 sau 2"
+    assert serve._state_problem(state_doc(v=huge)) == "„v” trebuie să fie 1"
+    for key, rule in [("entry", "un număr finit"), ("qty", "un număr finit"), ("stop", "un număr finit sau null"),
+                      ("t1", "un număr finit sau null")]:
+        assert serve._state_problem(state_doc(positions=[{**POSITION, key: -huge}])) == f"positions[0]: „{key}” trebuie să fie {rule}"
+
+
+@pytest.mark.parametrize("day", ["2024-02-29", "2026-12-31", "0001-01-01", "0099-12-31", "9999-12-31"])
+def test_a_real_calendar_day_is_a_date(day):
+    assert serve._is_iso_date(day)
+
+
+@pytest.mark.parametrize("day", ["2026-02-29", "2026-04-31", "2026-00-10", "2026-12-00", "0000-01-01", "2026-12-08T00:00:00Z",
+                                 " 2026-12-08", "2026-12-08\n", "+02026-12-08", "20261208", "2026-W50-2",
+                                 "２０２６-１２-０８", "٢٠٢٦-١٢-٠٨",
+                                 pytest.param(None, id="null"), pytest.param(20261208, id="a number"),
+                                 pytest.param(["2026-12-08"], id="a list")])
+def test_anything_else_is_not_a_date(day):
+    """The JS mirrors test ``/^\\d{4}-\\d{2}-\\d{2}$/``: ASCII digits only and nothing after the day, not even a newline."""
+    assert not serve._is_iso_date(day)
 
 
 def test_state_put_limit_is_100_kb(server):
