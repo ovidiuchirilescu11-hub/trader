@@ -24,7 +24,7 @@ const CURRENCIES = [
 const SUFFIX = { EUR: "€", RON: "lei", USD: "$" };
 const ALERTS = [
   ["entry", "Preț de intrare atins", "O idee de cumpărare a ajuns la prețul de intrare din plan."],
-  ["stop", "Stop atins", "O poziție de-a ta a atins stop-loss-ul. Vine și în orele de liniște."],
+  ["stop", "Stop atins", "O poziție de-a ta a atins stop-loss-ul (vine și în orele de liniște) sau analiza ei provizorie de azi a devenit VINDE."],
   ["target", "Țintă atinsă", "O poziție a ajuns la țintă: e momentul pentru profit parțial."],
   ["move", "Mișcare mare", "O poziție sau o idee de azi se mișcă neobișnuit de mult."],
   ["news", "Știri importante", "Știri care pot mișca prețul pozițiilor tale sau al ideilor de azi."],

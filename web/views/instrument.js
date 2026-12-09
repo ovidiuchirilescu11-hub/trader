@@ -22,7 +22,7 @@ import {
 import { buildPrompt, pricer, qtyText, stepText, boughtText, trimNum, nearestZones } from "../lib/claude.js";
 import {
   isLiveTf, createLiveChart, rememberQuotes, quoteOf, watchQuotes, liveSlot, refreshLive, fillLiveStatus,
-  ensureLiveStyles, XSTATION_NOTE, LIVE_DOWN,
+  ensureLiveStyles, XSTATION_NOTE, LIVE_DOWN, provisionalFor, provisionalText, PROV_SYNC_MS,
 } from "../lib/live.js";
 import { planStatus, statusOpts } from "../lib/planstatus.js";
 
@@ -250,7 +250,7 @@ function starButton(v, { labelled = false } = {}) {
 
 // ---- header ---------------------------------------------------------------------------------------
 
-function verdictStrip(code, a) {
+function verdictStrip(code, a, extra = null) {
   const c = code.toLowerCase();
   const confN = confName(a.confidence);
   const headline = code === "N" ? (a.headline_ro || "Date insuficiente pentru analiză") : a.headline_ro;
@@ -260,7 +260,28 @@ function verdictStrip(code, a) {
       h("div", { class: "inst-verdict-top" },
         badge(code, { lg: true }),
         code === "N" ? null : h("span", { class: "conf-wrap" }, conf(a.confidence), confN ? `Încredere ${confN}` : "Încredere necalculată")),
-      headline ? h("p", { class: "inst-headline" }, headline) : null));
+      headline ? h("p", { class: "inst-headline" }, headline) : null,
+      extra));
+}
+
+/**
+ * The provisional verdict under the confirmed one (live analysis, Level 3): "Acum, provizoriu: VINDE · scor 31 · se
+ * confirmă la închidere". The radar writes it every 15 minutes for the symbols that trade (live.prov); it shows only
+ * while its time is from the current session (provisionalFor), and is read again every minute and whenever the stored
+ * state changes, so it appears and goes away on its own. The confirmed verdict above it stays the verdict.
+ */
+export function provisionalLine(v, { timers = globalThis } = {}) {
+  const el = h("p", { class: "inst-prov", hidden: true });
+  const sync = () => {
+    const p = provisionalFor(v.ctx.live, v.symbol);
+    el.hidden = !p;
+    mount(el, p ? provisionalText(p) : "");
+  };
+  sync();
+  v.syncers?.push(sync);
+  const timer = timers.setInterval?.(sync, PROV_SYNC_MS);
+  v.ctx.signal?.addEventListener?.("abort", () => timers.clearInterval?.(timer), { once: true });
+  return el;
 }
 
 function headerView(v) {
@@ -296,7 +317,7 @@ function headerView(v) {
         lastT != null ? `date din ${shortDate(lastT)}` : "",
         inst.currency === "GBp" ? " · prețuri în pence" : ""),
       stale ? chip("date vechi", { tone: "warn", icon: "clock", title: "Ultimul preț e mai vechi de câteva zile: instrumentul poate fi suspendat sau fără tranzacții." }) : null),
-    verdictStrip(code, a));
+    verdictStrip(code, a, provisionalLine(v)));
 }
 
 // ---- chart card ----------------------------------------------------------------------------------

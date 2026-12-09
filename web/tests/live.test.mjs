@@ -9,7 +9,7 @@ import {
   LIVE_TFS, TF_STEP, POLL_MS, MAX_FAILS, MAX_QUOTES, MAX_LIVE_BARS, COINBASE_WS, TICK_MS, RECONNECT_MS, XSTATION_NOTE,
   LIVE_DOWN, STALE_SLACK_SEC, FUTURE_SLACK_SEC, isLiveTf, mergeBars, applyTick, coinbaseProduct, freshness, statusText,
   createThrottle, createPoller, createCoinbaseFeed, createLiveChart, rememberQuotes, quoteOf, forgetQuotes, watchQuotes,
-  fillLiveStatus,
+  fillLiveStatus, provisionalFor, provisionalText, PROV_FRESH_MS, PROV_SYNC_MS,
 } from "../lib/live.js";
 import { installFakeDom } from "./fakedom.mjs";
 
@@ -884,4 +884,49 @@ test("the web app talks to one outside origin only: Coinbase's websocket feed", 
     assert.doesNotMatch(readFileSync(f, "utf8"), /new\s+WebSocket\(\s*(?!WebSocketImpl|Impl)/, `${f.pathname}: sockets go through createCoinbaseFeed`);
   }
   assert.deepEqual([...found], ["wss://ws-feed.exchange.coinbase.com"]);
+});
+
+// ---- provisional verdicts (live analysis, Level 3) -------------------------------------------------------------------
+
+const PROV_NOW = Date.parse("2026-12-08T15:37:00Z");
+const provBundle = (over = {}, symbol = "NVDA") => ({
+  prov: { [symbol]: { v: "S", sc: 31, cf: "M", hl: "Semnale slabe · trend în jos", t: "2026-12-08T15:30:00Z", ...over } },
+});
+
+test("provisionalFor: the verdict of the day in progress, in the words of the confirmed one", () => {
+  const p = provisionalFor(provBundle(), "NVDA", { now: PROV_NOW });
+  assert.deepEqual(p, { code: "S", verdict: "VINDE", score: 31, confidence: "M", headline: "Semnale slabe · trend în jos",
+    t: Date.parse("2026-12-08T15:30:00Z") });
+  assert.equal(provisionalText(p), "Acum, provizoriu: VINDE · scor 31 · se confirmă la închidere");
+  assert.equal(provisionalFor(provBundle({ v: "B" }), "NVDA", { now: PROV_NOW }).verdict, "CUMPĂRĂ");
+  assert.equal(provisionalFor(provBundle({ v: "W", sc: 49.6 }), "NVDA", { now: PROV_NOW }).verdict, "AȘTEAPTĂ");
+  assert.equal(provisionalFor(provBundle({ sc: 49.6 }), "NVDA", { now: PROV_NOW }).score, 50, "a whole score, as the ring shows it");
+  assert.equal(provisionalFor(provBundle({ cf: 7, hl: null }), "NVDA", { now: PROV_NOW }).confidence, "");
+});
+
+test("provisionalFor: only while its time is from the current session", () => {
+  const at = (ms) => new Date(PROV_NOW - ms).toISOString();
+  assert.ok(provisionalFor(provBundle({ t: at(PROV_FRESH_MS) }), "NVDA", { now: PROV_NOW }), "90 minutes old: still the session");
+  assert.equal(provisionalFor(provBundle({ t: at(PROV_FRESH_MS + 1000) }), "NVDA", { now: PROV_NOW }), null);
+  assert.equal(provisionalFor(provBundle({ t: "2026-12-07T20:45:00Z" }), "NVDA", { now: PROV_NOW }), null, "last night's");
+  assert.ok(provisionalFor(provBundle({ t: at(-FUTURE_SLACK_SEC * 1000) }), "NVDA", { now: PROV_NOW }), "a clock a little off");
+  assert.equal(provisionalFor(provBundle({ t: at(-FUTURE_SLACK_SEC * 1000 - 1000) }), "NVDA", { now: PROV_NOW }), null);
+  assert.ok(provisionalFor(provBundle({ t: new Date(Date.now() - 60_000).toISOString() }), "NVDA"), "now is the device clock");
+});
+
+test("provisionalFor: nothing for a symbol without an entry, or for an entry that is not a verdict", () => {
+  const now = { now: PROV_NOW };
+  assert.equal(provisionalFor(provBundle(), "AAPL", now), null);
+  for (const live of [null, undefined, {}, { prov: null }, { prov: [] }, { prov: "x" }]) {
+    assert.equal(provisionalFor(live, "NVDA", now), null);
+  }
+  for (const bad of [{ v: "N" }, { v: "VINDE" }, { v: undefined }, { sc: "31" }, { sc: NaN }, { sc: null }, { t: "garbage" },
+    { t: undefined }, { t: 1796744200 }]) {
+    assert.equal(provisionalFor(provBundle(bad), "NVDA", now), null, JSON.stringify(bad));
+  }
+  for (const entry of [null, 3, "S", []]) assert.equal(provisionalFor({ prov: { NVDA: entry } }, "NVDA", now), null);
+  for (const key of ["constructor", "toString", "__proto__", "hasOwnProperty"]) {
+    assert.equal(provisionalFor({ prov: {} }, key, now), null, "an inherited property is no symbol");
+  }
+  assert.equal(PROV_SYNC_MS, 60_000);
 });

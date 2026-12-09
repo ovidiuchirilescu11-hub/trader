@@ -27,6 +27,7 @@ from trader.data import live as live_data
 from trader.data import prices
 from trader.store import LocalStore, StoreError
 from trader.universe import Instrument
+from trader.validation import SignalStats
 
 NOW = datetime(2026, 12, 8, 20, 0, tzinfo=timezone.utc)        # Tuesday, 22:00 in Bucharest: not quiet hours
 NIGHT = datetime(2026, 12, 8, 23, 30, tzinfo=timezone.utc)      # 01:30 in Bucharest: quiet hours (00:00 to 07:00)
@@ -356,8 +357,9 @@ def test_scan_plans_holds_the_top_the_key_markets_and_what_the_owner_and_the_led
     # the top, the market strip's symbols that were analysed (^GSPC), the owner's position (US3) and stars (EU2; GC=F has no file)
     assert sorted(plans["plans"]) == ["BTC-USD", "EU1", "EU2", "RO1", "US1", "US2", "US3", "^GSPC"]
     row = plans["plans"]["EU1"]
-    assert set(row) == {"s", "n", "c", "cur", "plan", "atr", "last", "prev_close", "verdict", "conf", "zones"}
+    assert set(row) == {"s", "n", "c", "cur", "plan", "atr", "last", "prev_close", "verdict", "conf", "zones", "sc", "stats"}
     doc = world.inst("EU1")
+    assert row["sc"] == doc["advice"]["score"] and isinstance(row["stats"], dict)          # the nightly score, the statistics
     assert (row["s"], row["n"], row["c"], row["cur"]) == ("EU1", "Test EU1", "stock_eu", "EUR")
     assert row["verdict"] == "CUMPĂRĂ" and row["conf"] == "ridicată"       # spelled as positions.advise_position reads them
     assert row["plan"] == {"e": doc["advice"]["plan"]["entry"], "ea": None, "s": doc["advice"]["plan"]["stop"],
@@ -921,7 +923,7 @@ def test_the_crypto_job_writes_its_groups_an_index_and_the_matching_plan_rows(cr
     assert doc["schema"] == 1 and doc["symbol"] == "BTC-USD" and doc["class"] == "crypto" and len(doc["bars"]["c"]) == 300
     assert doc["generated_at"] == "2026-12-08T20:00:00Z" and doc["advice"]["verdict"] == "CUMPĂRĂ"
     plans = stored(w.store, "scan:plans")
-    assert plans["plans"]["BTC-USD"] == jobs.plan_row(doc) and plans["plans"]["BTC-USD"]["verdict"] == "CUMPĂRĂ"
+    assert plans["plans"]["BTC-USD"] == {**jobs.plan_row(doc), "stats": {}} and plans["plans"]["BTC-USD"]["verdict"] == "CUMPĂRĂ"
     assert plans["plans"]["GC=F"]["s"] == "GC=F" and plans["plans"]["GC=F"]["verdict"] == "AȘTEAPTĂ" and plans["plans"]["GC=F"] != OLD_ROW
     assert plans["plans"]["NVDA"] == {**OLD_ROW, "s": "NVDA"}                                  # not a crypto row: untouched
     assert plans["top"] == [{"s": "NVDA"}, {"s": "BTC-USD", "plan": "the old top row"}]        # the top stays the nightly one
@@ -1247,3 +1249,45 @@ def test_an_unreadable_old_scan_is_not_rewritten_when_the_owner_state_cannot_be_
     assert (config.VAR / "kv" / "scan__plans.json").read_bytes() == before and "scan:plans" not in store.puts   # byte for byte
     assert {"state:owner", "scan:plans"} <= set(world.latest()["errors"]) and summary["live"]["plans"] == 0
     assert paper.LEDGER_KEY in store.puts and (world.out / "latest.json").exists() and world.bot.sent == []    # the rest ran
+
+
+# --------------------------------------------------------------------- the exact statistics in the rows of scan:plans
+
+KNOWN_STATS = {"cdl_hammer": SignalStats(40, 12.0, 0.61, 0.6, 0.5, 0.11, 0.004, 2.5, "credibil"),
+               "rsi_oversold": SignalStats(25, 8.0, 0.55, 0.52, 0.5, 0.05, 0.001, 1.2, "slab"),
+               "macd_cross_dn": SignalStats(30, 9.0, 0.45, 0.4, 0.5, -0.05, -0.002, -1.1, "zgomot")}   # no edge: left out
+
+
+def test_the_rows_of_scan_plans_carry_the_statistics_pass_2_handed_to_the_consultant(world, monkeypatch):
+    asked = []
+
+    def signal_stats(p, pool):
+        asked.append(p.inst.symbol)
+        return KNOWN_STATS
+
+    class Short(SeededStore):
+        def daily(self, symbols, refresh=True):
+            return {**super().daily(symbols, refresh), "US3": bars("US3", n=120)}       # too short for an analysis: chart only
+    monkeypatch.setattr(jobs.pipeline, "signal_stats", signal_stats)
+    monkeypatch.setattr(jobs, "PriceStore", Short)
+    world.store.put_json("state:owner", owner())
+    world.run()
+    plans = stored(world.store, "scan:plans")
+    wanted = pipeline.stats_to_json(KNOWN_STATS)
+    assert set(wanted) == {"cdl_hammer", "rsi_oversold"}                         # only a positive edge can vote
+    assert wanted["cdl_hammer"] == [40, 12.0, 0.61, 0.6, 0.5, 0.11, 0.004, 2.5, "c"]
+    analysed = {s: row["stats"] for s, row in plans["plans"].items() if "stats" in row}
+    assert len(analysed) >= 7 and all(own == wanted for own in analysed.values())
+    assert "US3" in plans["plans"] and "stats" not in plans["plans"]["US3"]      # a symbol without an analysis has none
+    assert plans["plans"]["US3"]["verdict"] == "FĂRĂ ANALIZĂ"
+    assert "US3" not in asked and set(asked) >= {"EU1", "^GSPC"}                 # asked only for the rows that are written
+    assert pipeline.stats_from_json(plans["plans"]["EU1"]["stats"]).keys() == wanted.keys()
+
+
+def test_the_crypto_job_puts_its_own_statistics_into_the_rows_it_rewrites(crypto_world, monkeypatch):
+    monkeypatch.setattr(jobs.pipeline, "signal_stats", lambda p, pool: KNOWN_STATS)
+    seed_plans(crypto_world)
+    jobs.crypto(now=NOW, workers=1, store=crypto_world.store)
+    plans = stored(crypto_world.store, "scan:plans")
+    assert plans["plans"]["BTC-USD"]["stats"] == plans["plans"]["GC=F"]["stats"] == pipeline.stats_to_json(KNOWN_STATS)
+    assert "stats" not in plans["plans"]["NVDA"]                                 # not a crypto row: untouched

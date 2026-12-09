@@ -15,7 +15,7 @@ What the callers hand in (all injectable, so tests never touch the network):
 * ``universe``: a list of ``universe.Instrument`` (or dicts); None means the committed offline snapshot.
 * The news, calendar and earnings fetchers are the modules' own (``trader.data.news.collect``, ``calendar.fetch_week``,
   ``calendar.earnings_window``); the daily bars and the nightly signal statistics of the provisional pass come from
-  ``load_daily`` and ``load_class_stats``. Tests replace these module attributes.
+  ``load_daily``. Tests replace these module attributes.
 
 ``run`` returns ``{"events": <new events this run>, "alerts_sent": <Telegram messages sent>, "watch": <symbols on the
 watchlist>, "errors": [<Romanian notes>]}`` (the same errors go to ``meta.errors`` of the bundle).
@@ -43,10 +43,11 @@ A failed read is not a missing key. If the old live:bundle cannot be read nothin
 paper:ledger cannot be read the paper step is skipped. Paper events (opened, t1, closed, ...) go to the feed only,
 as ``info`` (``important`` for fara_date and a possible split), never to Telegram.
 
-Level 3 of the live analysis: for the positions, the top 20, the stars and the movers whose market is open, the radar
-re-runs build_frame, evaluate and the consultant on the forming daily bar, with the NIGHTLY statistics of each class
-(kb/stats.json: no validation runs intraday), and writes ``prov[symbol] = {v, sc, cf, hl, t}``. It is provisional ("se
-confirmă la închidere"), and only a HELD symbol raises an event from it (type ``prov``, ``important``: it reaches Telegram
+Level 3 of the live analysis: for every symbol of the watchlist whose market is open and whose row of scan:plans has
+``stats``, the radar re-runs build_frame, evaluate and the consultant on the closed daily bars plus today's forming bar,
+with the exact per-signal statistics the nightly pass 2 gave that instrument (no validation runs intraday), and writes
+``prov[symbol] = {v, sc, cf, hl, t}``. On the same closed bars it is the nightly verdict and score. A row without ``stats``
+gets none. It is provisional ("se confirmă la închidere"), and only a HELD symbol raises an event from it (type ``prov``, ``important``: it reaches Telegram
 through the ``stop`` switch).
 """
 from __future__ import annotations
@@ -74,9 +75,8 @@ from trader.data import calendar as cal
 from trader.data import news as newsfeed
 from trader.output import CONFIDENCE_CODE, VERDICT_CODE
 from trader.store import Store, StoreError
-from trader.validation import SignalStats
 
-__all__ = ["KEY_MARKETS", "build_watchlist", "session_open", "detect", "run", "load_daily", "load_class_stats"]
+__all__ = ["KEY_MARKETS", "build_watchlist", "session_open", "detect", "run", "provisional", "load_daily"]
 
 log = logging.getLogger(__name__)
 
@@ -114,7 +114,6 @@ NEWS_FRESH = pd.Timedelta(hours=6)      # an item published longer ago than this
 PROV_MAX = 60
 PROV_BUDGET_S = 25.0
 PROV_DROP = 20
-PROV_HISTORY_BARS = 520
 PROV_FRESH = pd.Timedelta(hours=3)
 SEND_PAUSE_S = 1.1                      # Telegram allows about one message a second per chat
 _sleep = time.sleep
@@ -245,7 +244,7 @@ def _norm_row(r: dict) -> dict:
     return {"s": r.get("s"), "n": r.get("n"), "c": r.get("c"), "cur": r.get("cur"), "plan": plan, "atr": atr,
             "last": last, "prev_close": _num(r.get("prev_close")), "verdict": r.get("verdict", r.get("v")),
             "conf": r.get("conf", r.get("cf")), "zones": r.get("zones") if isinstance(r.get("zones"), list) else [],
-            "sc": _num(r.get("sc"))}
+            "sc": _num(r.get("sc")), "stats": r.get("stats") if isinstance(r.get("stats"), dict) else None}
 
 
 def _plan_rows(plans) -> dict[str, dict]:
@@ -723,41 +722,39 @@ def load_daily(symbols) -> dict[str, pd.DataFrame]:
     return PriceStore(config.CACHE_DAILY).daily(list(symbols), refresh=False)
 
 
-def load_class_stats() -> dict | None:
-    """The nightly class statistics the deep scan published (kb/stats.json), or None."""
-    try:
-        data = json.loads((config.WEB_DATA / "kb" / "stats.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    return data if isinstance(data, dict) else None
-
-
 def _daily_with_today(daily: pd.DataFrame, symbol: str, cls: str, closed15: pd.DataFrame | None,
-                      now: pd.Timestamp) -> pd.DataFrame | None:
-    """The closed daily bars of the cache plus today's forming bar, read from the 15m bars; the forming bar's volume is
-    neutral (the median of the last 20), as a half day's volume would read as a drought."""
+                      now: pd.Timestamp) -> tuple[pd.DataFrame | None, bool]:
+    """(the closed daily bars of the cache plus today's forming bar read from the 15m bars, whether a forming bar was
+    added). None bars when there is nothing. No forming bar is added when the 15m bars are not of a day newer than the
+    last closed one. The forming bar's volume is neutral (the median of the last 20), as a half day's volume would
+    read as a drought."""
     frame = sessions.closed_daily(daily, {"symbol": symbol, "cls": cls}, now)
     frame = frame[["open", "high", "low", "close", "volume"]].astype(float)
     if closed15 is None or not len(closed15):
-        return frame if len(frame) else None
+        return (frame if len(frame) else None), False
     bar = _day_bar(closed15, _session(symbol, cls))
     stamp = pd.Timestamp(bar["date"])
     if len(frame) and stamp <= frame.index[-1]:
-        return frame
+        return frame, False
     volume = float(frame["volume"].tail(20).median()) if len(frame) else 0.0
     row = pd.DataFrame({"open": [bar["open"]], "high": [bar["high"]], "low": [bar["low"]], "close": [bar["close"]],
                         "volume": [volume]}, index=pd.DatetimeIndex([stamp]))
-    return pd.concat([frame, row]) if len(frame) else row
+    return (pd.concat([frame, row]) if len(frame) else row), True
 
 
-def provisional(inst: dict, daily_bars: pd.DataFrame, class_stats: dict, mood_level: str, now) -> dict | None:
-    """{v, sc, cf, hl, t}: the consultant's verdict on the daily bars with today's forming bar at the end, from the
-    nightly class statistics; None when there is too little history or the instrument has none. Pure: validation is
-    not re-run."""
+def provisional(inst: dict, daily_bars: pd.DataFrame, stats, mood_level: str, now) -> dict | None:
+    """{v, sc, cf, hl, t}: the consultant's verdict on `daily_bars` (the closed bars, with today's forming bar at the end in
+    a run) from `stats`, the exact per-signal statistics the nightly pass 2 gave this instrument (the ``stats`` of its
+    row of scan:plans, rebuilt by pipeline.stats_from_json). The history is used whole, as the nightly pass does, and the
+    same functions run in the same order (pass 1 and pass 2), so on the same closed bars the verdict, score, confidence
+    and headline are the nightly ones. None without statistics or with too little history. Validation is not re-run."""
+    rebuilt = pipeline.stats_from_json(stats)
+    if rebuilt is None:
+        return None
     cls = inst["cls"]
     instrument = universe_mod.Instrument(inst["symbol"], inst["name"], cls, inst["exchange"], inst["currency"],
                                          inst.get("country", ""), bool(inst["tradable"]))
-    bars = pipeline.prepared(instrument, daily_bars.tail(PROV_HISTORY_BARS))
+    bars = pipeline.prepared(instrument, daily_bars)
     if len(bars) < config.MIN_BARS_FULL:
         return None
     frame, pivots = signals.build_frame(bars, k=signals.PIVOT_K)
@@ -768,18 +765,8 @@ def provisional(inst: dict, daily_bars: pd.DataFrame, class_stats: dict, mood_le
     for ago in (0, 1):
         for j in np.flatnonzero(fired[n - 1 - ago]):
             active.setdefault(str(ev.columns[j]), ago)
-    stats = {}
-    for sig in signals.REGISTRY:
-        s = (class_stats.get(sig.id) or {}).get(cls)
-        if isinstance(s, dict):
-            try:
-                stats[sig.id] = SignalStats(n=int(s["n"]), n_eff=float(s["n_thin"]), win=float(s["win"]),
-                                            win_raw=float(s["win"]), base=float(s["base"]), edge=float(s["edge"]),
-                                            avg_ret=0.0, t=0.0, label=str(s["label"]))
-            except (KeyError, TypeError, ValueError):
-                continue
     name = inst["name"] or inst["symbol"]
-    contribs = consultant.contributions(active, stats, signals.BY_ID, name, config.PRIMARY_H, n_bars=n)
+    contribs = consultant.contributions(active, rebuilt, signals.BY_ID, name, config.PRIMARY_H, n_bars=n)
     close, atr = float(frame["close"].iloc[-1]), float(frame["atr14"].iloc[-1])
     zones = levels.sr_zones(bars, frame["atr14"], pivots)
     support, resistance = levels.nearest(zones, close)
@@ -1044,7 +1031,7 @@ def _mood_step(frames: dict, daily: dict, calendar: list, now: pd.Timestamp, err
             continue
         cls = _guess_cls(symbol)
         try:
-            built[symbol] = _daily_with_today(df, symbol, cls, _prepare(frames.get(symbol), symbol, cls, now), now)
+            built[symbol] = _daily_with_today(df, symbol, cls, _prepare(frames.get(symbol), symbol, cls, now), now)[0]
         except Exception as exc:                                          # noqa: BLE001
             errors.append(f"stare piață {symbol}: {type(exc).__name__}: {exc}")
     built = {s: f for s, f in built.items() if f is not None and len(f)}
@@ -1246,13 +1233,12 @@ def run(store: Store, fetch_intraday, fetch_movers, telegram: notify.Telegram, n
         except Exception as exc:                                          # noqa: BLE001 - one symbol never stops the rest
             errors.append(f"{s}: {type(exc).__name__}: {exc}")
 
-    # 3b -- the mood and the provisional verdicts need the daily bars
-    prov_syms = [s for s in watch if (s in held or s in top or s in stars or s in movers) and s in closed][:PROV_MAX]
+    # 3b -- the mood and the provisional verdicts need the daily bars. Every symbol of the watchlist that trades now and
+    # whose row of scan:plans has the nightly statistics gets a provisional verdict, the owner's positions first
+    prov_syms = [s for s in watch if s in closed and (rows.get(s) or {}).get("stats") is not None][:PROV_MAX]
     mood, prov = old.get("mood") if isinstance(old.get("mood"), dict) else {}, {}
     daily: dict[str, pd.DataFrame] = {}
-    class_stats = None
     try:
-        class_stats = load_class_stats()
         daily = load_daily(list(dict.fromkeys(list(daily_mod.MOOD_SYMBOLS) + prov_syms))) or {}
     except Exception as exc:                                              # noqa: BLE001
         errors.append(f"bare zilnice: {type(exc).__name__}: {exc}")
@@ -1268,7 +1254,7 @@ def run(store: Store, fetch_intraday, fetch_movers, telegram: notify.Telegram, n
             new_events.append(_macro_event("mood", f"{now.strftime('%Y-%m-%d')}:{fresh_mood['level']}", now, "important",
                                            f"Starea pieței: {fresh_mood['level']}", fresh_mood["text_ro"], "#/azi"))
         mood = fresh_mood
-    if class_stats and daily:
+    if daily:
         started = time.monotonic()
         for s in prov_syms:
             if time.monotonic() - started > PROV_BUDGET_S:
@@ -1276,21 +1262,23 @@ def run(store: Store, fetch_intraday, fetch_movers, telegram: notify.Telegram, n
                 break
             df15, frame = closed[s], daily.get(s)
             meta_s = info(s)
-            if frame is None or class_stats is None:
+            if frame is None or now - (df15.index[-1] + BAR) > MAX_BAR_AGE:   # no daily bars, or a closed market
                 continue
+            day = _minutes(df15.index, _session(s, meta_s["cls"]))[1][-1]
             try:
                 view = {"symbol": s, "name": meta_s["name"], "cls": meta_s["cls"], "currency": meta_s["cur"],
                         "exchange": (inst_by_sym.get(s) or {}).get("exchange", ""), "tradable": meta_s["tradable"],
                         "country": (inst_by_sym.get(s) or {}).get("country", "")}
-                bars = _daily_with_today(frame, s, meta_s["cls"], df15, now)
-                result = provisional(view, bars, class_stats, mood.get("level") or "PRUDENȚĂ", now) if bars is not None else None
+                bars, forming = _daily_with_today(frame, s, meta_s["cls"], df15, now)
+                # only with a forming bar newer than the closed ones: otherwise it would just be the nightly verdict
+                result = (provisional(view, bars, rows[s]["stats"], mood.get("level") or "PRUDENȚĂ", now)
+                          if forming and bars is not None else None)
             except Exception as exc:                                      # noqa: BLE001
                 errors.append(f"analiză provizorie {s}: {type(exc).__name__}: {exc}")
                 continue
             if result is None:
                 continue
             prov[s] = result
-            day = _minutes(df15.index, _session(s, meta_s["cls"]))[1][-1]
             new_events += _prov_events(view, result, old_prov.get(s), rows.get(s), now, day,
                                        {"cls": meta_s["cls"], "cur": meta_s["cur"], "tradable": meta_s["tradable"],
                                         "starred": s in stars, "held": s in held})

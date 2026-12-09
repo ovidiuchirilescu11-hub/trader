@@ -269,3 +269,18 @@ test("a live-price poll that times out does not mark the app offline (a slow Yah
   await assert.rejects(data, (e) => e.offline === true);
   assert.equal(api.isOffline(), true);
 });
+
+test("getLive: prov (the radar's provisional verdicts) is always an object", async () => {
+  const entry = { v: "W", sc: 50, cf: "S", hl: "Niciun semnal puternic", t: "2026-12-08T15:30:00Z" };
+  let api = await fresh();
+  mockFetch({ "/api/live": { body: { schema: 1, radar: [{ id: 1 }], prov: { NVDA: entry } } } });
+  assert.deepEqual((await api.getLive()).prov, { NVDA: entry });
+  for (const prov of [undefined, null, [entry], "x", 3]) {
+    api = await fresh();
+    mockFetch({ "/api/live": { body: { schema: 1, radar: [{ id: 1 }], prov } } });
+    assert.deepEqual((await api.getLive()).prov, {}, `prov: ${JSON.stringify(prov)}`);
+  }
+  api = await fresh();
+  mockFetch({ "/api/live": { body: { schema: 1, prov: { NVDA: entry } } } });
+  assert.equal(await api.getLive(), null, "a bundle with only verdicts in it is still \"not available yet\"");
+});

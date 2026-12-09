@@ -224,6 +224,7 @@ function normalizeLive(d) {
   for (const k of LIVE_LISTS) d[k] = arr(d[k]);
   d.mood = isObj(d.mood) ? d.mood : {};
   d.meta = isObj(d.meta) ? d.meta : {};
+  d.prov = isObj(d.prov) ? d.prov : {}; // provisional verdicts {symbol: {v, sc, cf, hl, t}} (live analysis, Level 3)
   const empty = LIVE_LISTS.every((k) => d[k].length === 0) && Object.keys(d.mood).length === 0;
   return empty ? null : d;
 }

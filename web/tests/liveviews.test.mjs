@@ -5,7 +5,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { installFakeDom } from "./fakedom.mjs";
-import { planLive, followQuotes } from "../views/instrument.js";
+import { planLive, followQuotes, provisionalLine } from "../views/instrument.js";
 import { rememberQuotes, forgetQuotes } from "../lib/live.js";
 
 const NOW_S = () => Math.floor(Date.now() / 1000);
@@ -86,5 +86,51 @@ test("the functions the execution-tips tasks edit next stay free of the live cod
       const body = next === -1 ? text.slice(start) : text.slice(start, start + 1 + next);
       assert.doesNotMatch(body, /Live\(|liveSlot|quoteOf|planStatus|fillLiveStatus|watchQuotes/, `${file}: ${name}`);
     }
+  }
+});
+
+test("instrument page: the provisional verdict shows under the confirmed one, only while it is from the current session", () => {
+  const dom = installFakeDom();
+  try {
+    const ago = (ms) => new Date(Date.now() - ms).toISOString();
+    const entry = (t) => ({ v: "S", sc: 31, cf: "M", hl: "Semnale slabe", t });
+    const intervals = [];
+    let cleared = null;
+    const timers = { setInterval: (fn, ms) => { intervals.push([fn, ms]); return 7; }, clearInterval: (id) => { cleared = id; } };
+    const stop = new AbortController();
+    const v = { symbol: "BTC-USD", syncers: [], ctx: { live: { prov: { "BTC-USD": entry(ago(5 * 60_000)) } }, signal: stop.signal } };
+    const el = provisionalLine(v, { timers });
+    assert.equal(el.hidden, false);
+    assert.equal(el.textContent, "Acum, provizoriu: VINDE · scor 31 · se confirmă la închidere");
+    assert.deepEqual(el.classes, ["inst-prov"]);
+    // the entry goes (the radar drops it after the session) or ages: the store's syncers and the minute timer re-read it
+    const fresh = v.ctx.live;
+    v.ctx.live = { prov: {} };
+    v.syncers[0]();
+    assert.equal(el.hidden, true);
+    assert.equal(el.textContent, "");
+    v.ctx.live = fresh;
+    intervals[0][0]();
+    assert.equal(el.hidden, false);
+    assert.equal(intervals[0][1], 60_000);
+    v.ctx.live = { prov: { "BTC-USD": entry(ago(3 * 3600_000)) } };           // last session's: nothing
+    v.syncers[0]();
+    assert.equal(el.hidden, true);
+    stop.abort();
+    assert.equal(cleared, 7, "the timer ends with the page");
+    // another symbol, or no live bundle at all
+    assert.equal(provisionalLine({ ...v, symbol: "AAPL", ctx: { live: fresh } }, { timers }).hidden, true);
+    assert.equal(provisionalLine({ ...v, ctx: { live: null } }, { timers }).hidden, true);
+  } finally {
+    dom.restore();
+  }
+});
+
+test("instrument page: the provisional line is attached to the verdict by headerView, not by the plan, risk or position code", () => {
+  const src = readFileSync(new URL("../views/instrument.js", import.meta.url), "utf8");
+  assert.match(src, /verdictStrip\(code, a, provisionalLine\(v\)\)/);
+  for (const name of ["planCard", "execCard", "calculator", "calcResult", "risksBlock", "openAddPosition"]) {
+    const m = src.match(new RegExp(`\\nfunction ${name}\\([\\s\\S]*?\\n}\\n`));
+    if (m) assert.ok(!/provisional/i.test(m[0]), `${name} stays free of the provisional line`);
   }
 });

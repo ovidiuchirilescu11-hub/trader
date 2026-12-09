@@ -336,7 +336,8 @@ def plan_row(doc: Mapping) -> dict:
     """The ``scan:plans`` row of an instrument file: what the radar needs of the nightly analysis. `plan` is the top
     row's ``{e, ea, s, t1, t2}`` (only for CUMPĂRĂ, else None); `verdict` and `conf` are spelled as the file spells them
     ("CUMPĂRĂ", "ridicată"), because positions.advise_position reads them so; `zones` are the file's nearest zones;
-    `prev_close` is the close before the last bar."""
+    `prev_close` is the close before the last bar and `sc` the score of the analysis. The deep job adds ``stats`` to the rows
+    of the instruments it analysed (``_write_plans``)."""
     advice, bars, levels = _dict(doc.get("advice")), _dict(doc.get("bars")), _dict(doc.get("levels"))
     plan = advice.get("plan") if advice.get("verdict") == BUY and isinstance(advice.get("plan"), Mapping) else None
     closes = bars.get("c") if isinstance(bars.get("c"), list) else []
@@ -344,7 +345,7 @@ def plan_row(doc: Mapping) -> dict:
             "plan": None if plan is None else {"e": plan.get("entry"), "ea": plan.get("entry_alt"), "s": plan.get("stop"),
                                                "t1": plan.get("t1"), "t2": plan.get("t2")},
             "atr": doc.get("atr"), "last": doc.get("last"), "prev_close": closes[-2] if len(closes) > 1 else None,
-            "verdict": advice.get("verdict"), "conf": advice.get("confidence"),
+            "verdict": advice.get("verdict"), "conf": advice.get("confidence"), "sc": advice.get("score"),
             "zones": levels["zones"] if isinstance(levels.get("zones"), list) else []}
 
 
@@ -547,15 +548,21 @@ def _carried(previous) -> list[str]:
     return [s for s in symbols if isinstance(s, str) and s not in shown and s not in MARKET_SYMBOLS]
 
 
-def _write_plans(store: kv.Store, out_dir: Path, latest: dict, today: str, symbols: Sequence, stats: dict) -> int:
+def _write_plans(store: kv.Store, out_dir: Path, latest: dict, today: str, symbols: Sequence, stats: dict,
+                 row_stats: Callable[[str], dict | None] | None = None) -> int:
     """``scan:plans`` = {date, top (latest.top), plans: {symbol: plan_row}, stats}: a row for each symbol that has a file
-    under `out_dir`, and the class statistics, the very object that is <out>/kb/stats.json (the radar's provisional
-    verdicts and mood need them, and a GitHub runner has no web/data). Returns the number of rows."""
+    under `out_dir`, and the class statistics, the very object that is <out>/kb/stats.json. `row_stats(symbol)` gives
+    the exact statistics pass 2 handed to the consultant for that instrument (``pipeline.stats_to_json``): they go into
+    its row as ``stats``, and the radar's provisional verdict is built from them, so on the same bars it is the nightly
+    verdict. A row without ``stats`` (no analysis) gets no provisional verdict. Returns the number of rows."""
     plans = {}
     for symbol in dict.fromkeys(s for s in symbols if isinstance(s, str) and s):
         doc = _read_inst(out_dir, symbol)
         if doc is not None:
             plans[symbol] = plan_row(doc)
+            own = row_stats(symbol) if row_stats is not None else None
+            if own is not None:
+                plans[symbol]["stats"] = own
     store.put_json(PLANS_KEY, {"date": today, "top": latest["top"], "plans": plans, "stats": stats})
     return len(plans)
 
@@ -582,7 +589,8 @@ def _send_summary(live: Live, state, latest: dict, now: datetime, errors: dict) 
 
 
 def _live_extras(live: Live, *, now: datetime, out_dir: Path, latest: dict, rows: list[dict], frames: Mapping,
-                 data_ok: bool, stats: dict, errors: dict[str, str]) -> dict:
+                 data_ok: bool, stats: dict, errors: dict[str, str],
+                 row_stats: Callable[[str], dict | None] | None = None) -> dict:
     """What the nightly run does with the store and Telegram once its files are final (module docstring). Every step is
     on its own: a failure goes to `errors` and the others still run. A key that could not be read is not written, and
     the steps that depend on it are skipped: no paper step without the ledger, no message without the owner's alert
@@ -617,7 +625,7 @@ def _live_extras(live: Live, *, now: datetime, out_dir: Path, latest: dict, rows
         previous = _load(store, PLANS_KEY, errors)
         symbols += _carried(previous)
     if previous is not _UNREADABLE:
-        plans = _attempt(errors, PLANS_KEY, _write_plans, store, out_dir, latest, today, symbols, stats)
+        plans = _attempt(errors, PLANS_KEY, _write_plans, store, out_dir, latest, today, symbols, stats, row_stats)
         report["plans"] = 0 if plans is _FAILED else plans
     sent = _attempt(errors, "telegram", _send_summary, live, state, latest, now, errors)
     report["telegram"] = "failed" if sent is _FAILED else sent
@@ -626,7 +634,7 @@ def _live_extras(live: Live, *, now: datetime, out_dir: Path, latest: dict, rows
 
 def deep(universe_mode: str = "full", out_dir: Path = config.WEB_DATA, workers: int | None = None,
          refresh: bool = True, *, now: datetime | None = None, calendar: Mapping | None = None,
-         live: Live | None = None) -> dict:
+         live: Live | None = None, stats_sink: dict | None = None) -> dict:
     """The deep scan (module docstring) into `out_dir`. Returns the summary.
 
     workers: pass-1 processes (None: default_workers(); 1: no subprocess). refresh: download new prices (False:
@@ -634,7 +642,9 @@ def deep(universe_mode: str = "full", out_dir: Path = config.WEB_DATA, workers: 
     which weeks and months are over, stamps the files (generated_at) and dates the calendar. calendar: the earnings
     and the high-impact events of today and tomorrow (see pipeline.earnings_of); without one, both are unknown, unless
     `live` is given: then they are read (build_calendar). live: the store and Telegram of the nightly run (see the
-    module docstring); None: the files only, offline, as the tests and `--no-refresh` run it.
+    module docstring); None: the files only, offline, as the tests and `--no-refresh` run it. stats_sink: a dict that
+    receives ``{symbol: pipeline.stats_to_json(...)}`` for every instrument that got an analysis (for a small
+    universe: the crypto job puts them into the rows of scan:plans it rewrites).
     """
     started = time.perf_counter()
     now = _utc(now)
@@ -745,6 +755,18 @@ def deep(universe_mode: str = "full", out_dir: Path = config.WEB_DATA, workers: 
                       MAX_FAILED_SHARE * 100,
                       f"{out_dir} keeps the previous analysis ({published} analysed, this one {analysed})" if keep
                       else "there is no analysis as good to keep, so this one is written")
+        analysed_symbols = {row[0].symbol for row in done if row[2].verdict != NO_ANALYSIS}
+
+        def stats_of(symbol: str) -> dict | None:
+            """What pass 2 handed to the consultant for `symbol` (pipeline.signal_stats), as JSON; None for an
+            instrument without an analysis."""
+            p = results.get(symbol, (None, None))[0]
+            if symbol not in analysed_symbols or p is None or not p.ok:
+                return None
+            return pipeline.stats_to_json(pipeline.signal_stats(p, pool))
+
+        if stats_sink is not None:
+            stats_sink.update({s: own for s in analysed_symbols if (own := stats_of(s)) is not None})
         stats = None
         if not keep:
             stats = pipeline.class_stats(pool, pipeline.base_pools(passes))
@@ -784,7 +806,8 @@ def deep(universe_mode: str = "full", out_dir: Path = config.WEB_DATA, workers: 
         report = None
         if live is not None and not over:            # a run over the failure share is not published: nothing goes out
             report = _live_extras(live, now=now, out_dir=out_dir, latest=latest, rows=rows, frames=frames,
-                                  data_ok=data_ok, stats=output._stats_file(stats), errors=errors)   # = kb/stats.json
+                                  data_ok=data_ok, stats=output._stats_file(stats), errors=errors,   # = kb/stats.json
+                                  row_stats=stats_of)
             latest["errors"] = dict(sorted(errors.items()))      # with what the extra steps could not do
         if not keep:
             output.write_latest(out_dir / "latest.json", latest)
@@ -825,7 +848,9 @@ def crypto(*, now: datetime | None = None, workers: int | None = None, refresh: 
     tmp_root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=TMP_PREFIX + "crypto-", dir=tmp_root, ignore_cleanup_errors=True) as tmp:
         out = Path(tmp) / "data"
-        scan = deep("fx_crypto", out_dir=out, workers=workers, refresh=refresh, now=now, calendar=calendar)
+        sink: dict[str, dict] = {}
+        scan = deep("fx_crypto", out_dir=out, workers=workers, refresh=refresh, now=now, calendar=calendar,
+                    stats_sink=sink)
         summary.update({k: scan[k] for k in ("instruments", "analysed", "failed")})
         if too_many_failures(scan["failed"], scan["instruments"]):
             summary["kept_previous"] = True
@@ -844,6 +869,8 @@ def crypto(*, now: datetime | None = None, workers: int | None = None, refresh: 
                 matching = [s for s in docs if s in plans["plans"]]
                 for s in matching:
                     plans["plans"][s] = plan_row(docs[s])
+                    if sink.get(s) is not None:                         # with this run's statistics, as the nightly rows
+                        plans["plans"][s]["stats"] = sink[s]
                 if matching:
                     writes.append(_attempt(errors, PLANS_KEY, store.put_json, PLANS_KEY, plans))
                     summary["plans"] = len(matching) if writes[-1] is not _FAILED else 0

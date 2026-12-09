@@ -755,3 +755,37 @@ export function refreshLive(root) {
     }
   }
 }
+
+
+// ---- provisional verdicts (live analysis, Level 3) -----------------------------------------------------------------
+
+// The radar (every 15 minutes) writes prov[symbol] = {v, sc, cf, hl, t} for the symbols that trade, from the nightly
+// statistics on today's forming bar, and drops an entry 45 minutes after it last computed it. Shown only while its time t
+// is this recent: a bundle that stopped being renewed, or last night's, says nothing.
+export const PROV_FRESH_MS = 90 * 60_000;
+export const PROV_SYNC_MS = 60_000;
+const PROV_FUTURE_MS = FUTURE_SLACK_SEC * 1000;
+const PROV_NAME = Object.freeze({ B: "CUMPĂRĂ", W: "AȘTEAPTĂ", S: "VINDE" });
+
+/**
+ * The provisional verdict of `symbol` from the live bundle -> {code: "B"|"W"|"S", verdict: "CUMPĂRĂ"|…, score, confidence,
+ * headline, t (ms)} or null: without an entry for the symbol, with a verdict that is not B/W/S or a score that is not a
+ * number, and when t (ISO) is not from the current session (older than PROV_FRESH_MS, or ahead of the clock).
+ */
+export function provisionalFor(live, symbol, { now = Date.now() } = {}) {
+  const prov = live?.prov;
+  const p = prov && typeof prov === "object" && Object.hasOwn(prov, symbol) ? prov[symbol] : null;
+  if (!p || typeof p !== "object") return null;
+  const verdict = Object.hasOwn(PROV_NAME, p.v) ? PROV_NAME[p.v] : null;
+  const score = finite(p.sc);
+  const t = typeof p.t === "string" ? Date.parse(p.t) : NaN;
+  if (!verdict || score === null || !Number.isFinite(t)) return null;
+  if (now - t > PROV_FRESH_MS || t - now > PROV_FUTURE_MS) return null;
+  return {
+    code: p.v, verdict, score: Math.round(score), t,
+    confidence: typeof p.cf === "string" ? p.cf : "", headline: typeof p.hl === "string" ? p.hl : "",
+  };
+}
+
+/** "Acum, provizoriu: VINDE · scor 31 · se confirmă la închidere" (provisionalFor's answer). */
+export const provisionalText = (p) => `Acum, provizoriu: ${p.verdict} · scor ${p.score} · se confirmă la închidere`;

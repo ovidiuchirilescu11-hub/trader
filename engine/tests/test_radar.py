@@ -4,14 +4,16 @@ from __future__ import annotations
 
 import copy
 import json
-from datetime import datetime, timezone
+import math
+from datetime import date, datetime, timezone
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from trader import fmt, fsutil, notify, paper, pipeline, positions, radar
-from trader.analysis import signals
+from trader import config, fmt, fsutil, notify, paper, pipeline, positions, radar
+from trader.output import CONFIDENCE_CODE, VERDICT_CODE
 from trader.store import LocalStore, StoreError
 from trader.universe import Instrument
 
@@ -408,31 +410,86 @@ def daily_frame(n=640, seed=3):
 INST = {"symbol": "AAA", "name": "Alpha", "cls": "stock_us", "currency": "USD", "exchange": "US", "tradable": True}
 
 
-def test_the_provisional_verdict_uses_the_nightly_class_statistics():
-    df = daily_frame()
-    none = radar.provisional(INST, df, {}, "PRUDENȚĂ", NOW_US)
-    assert set(none) == {"v", "sc", "cf", "hl", "t"} and none["t"] == "2026-12-08T15:37:00Z"
-    assert (none["v"], none["sc"]) == ("W", 50)                                              # no statistics: no vote
-    prepared = pipeline.prepared(Instrument("AAA", "Alpha", "stock_us", "US", "USD", "US", True), df.tail(520))
-    frame_, _ = signals.build_frame(prepared, k=signals.PIVOT_K)
-    active = {str(c) for c in signals.evaluate(frame_).columns[signals.evaluate(frame_).to_numpy()[-1]]}
-    assert active, "the synthetic series must have a signal on its last bar"
-    stats = {sid: {"stock_us": {"n": 500, "n_thin": 200, "win": 0.7, "base": 0.5, "edge": 0.2, "label": "credibil"}}
-             for sid in active}
-    voted = radar.provisional(INST, df, stats, "PRUDENȚĂ", NOW_US)
-    assert voted["sc"] != 50                                                                 # the statistics moved it
-    other_class = radar.provisional({**INST, "cls": "crypto"}, df, stats, "PRUDENȚĂ", NOW_US)
-    assert other_class["sc"] == 50                                                           # stats of another class
+SCAN_NOW = pd.Timestamp("2026-12-08 15:37", tz="UTC")
+CASES = [("stock_us", "US", "USD")] * 8 + [("crypto", "CRYPTO", "USD"), ("forex", "FX", "USD"), ("etf", "XETRA", "EUR")]
+FX = {"USD": 1.0, "EUR": 1.0}
 
 
-def test_the_provisional_verdict_needs_history():
-    assert radar.provisional(INST, daily_frame(n=200), {}, "PRUDENȚĂ", NOW_US) is None
+@pytest.fixture(scope="module")
+def nightly(tmp_path_factory):
+    """Pass 1 over synthetic instruments of four classes, as the deep scan runs it: one pool, then pass 2 for each (the
+    eight stock_us ones are the review's own case)."""
+    tmp = tmp_path_factory.mktemp("pass1")
+    insts, frames, results = [], {}, []
+    for k, (cls, ex, cur) in enumerate(CASES):
+        inst = Instrument(f"S{k}", f"Name{k}", cls, ex, cur, "US", True)
+        df = make_ohlcv(n=520, seed=10 + k, start="2024-04-01")
+        df["volume"] = df["volume"] * 1000                       # liquid, so no liquidity flag is in the way
+        insts.append(inst)
+        frames[inst.symbol] = df
+        results.append(pipeline.pass1(inst, df, tmp, now=SCAN_NOW))
+    return SimpleNamespace(insts=insts, frames=frames, results=results, pool=pipeline.pools(results))
+
+
+def row_stats(nightly, k):
+    """The ``stats`` of the instrument's row of scan:plans, through the very JSON the store keeps."""
+    return json.loads(fsutil.dumps_json(pipeline.stats_to_json(pipeline.signal_stats(nightly.results[k], nightly.pool))))
+
+
+def view_of(inst):
+    return {"symbol": inst.symbol, "name": inst.name, "cls": inst.cls, "currency": inst.currency,
+            "exchange": inst.exchange, "tradable": True, "country": "US"}
+
+
+@pytest.mark.parametrize("mood", ["PRUDENȚĂ", "PERICOL"])
+@pytest.mark.parametrize("buy, sell, rr", [(65, 35, 1.5), (52, 48, 0.1)])
+def test_the_provisional_verdict_is_the_nightly_one_on_the_same_closed_bars(nightly, monkeypatch, mood, buy, sell, rr):
+    monkeypatch.setattr(config, "BUY_SCORE", buy)               # the looser thresholds give buys and sells to compare too
+    monkeypatch.setattr(config, "SELL_SCORE", sell)
+    monkeypatch.setattr(config, "MIN_RR_T1", rr)
+    verdicts = set()
+    for k, (inst, p) in enumerate(zip(nightly.insts, nightly.results)):
+        advice, _ = pipeline.pass2(p, nightly.pool, mood, FX, None, scan_date=date(2026, 12, 8))
+        got = radar.provisional(view_of(inst), nightly.frames[inst.symbol], row_stats(nightly, k), mood, SCAN_NOW)
+        assert (got["v"], got["sc"], got["cf"], got["hl"]) == (
+            VERDICT_CODE[advice.verdict], advice.score, CONFIDENCE_CODE[advice.confidence], advice.headline_ro), inst.symbol
+        assert set(got) == {"v", "sc", "cf", "hl", "t"} and got["t"] == "2026-12-08T15:37:00Z"
+        verdicts.add(got["v"])
+    assert "S" in verdicts and ("B" in verdicts or (buy, rr) == (65, 1.5))          # a sell is compared; a buy, once it can be
+
+
+def same(a, b):
+    return a == b or (isinstance(a, float) and isinstance(b, float) and math.isnan(a) and math.isnan(b))
+
+
+def test_the_published_statistics_come_back_exactly(nightly):
+    for p in nightly.results[:3]:
+        stats = pipeline.signal_stats(p, nightly.pool)
+        again = pipeline.stats_from_json(json.loads(fsutil.dumps_json(pipeline.stats_to_json(stats))))
+        voting = {sid: st for sid, st in stats.items() if st.edge > 0}
+        assert voting and set(again) == set(voting)                                         # only what can vote is kept
+        assert all(same(getattr(again[sid], f), getattr(st, f)) for sid, st in voting.items() for f in vars(st))
+    assert pipeline.stats_from_json(None) is None and pipeline.stats_from_json([1]) is None
+    assert pipeline.stats_from_json({"a": [1, 2], "b": [1] * 8 + ["q"], 3: [1] * 8 + ["c"], "c": ["x"] * 8 + ["c"]}) == {}
+    kept = pipeline.stats_from_json({"a": [3, 2.0, 0.6, 0.6, 0.5, 0.1, 0.0, None, "s"]})["a"]
+    assert (kept.n, kept.label, kept.edge) == (3, "slab", 0.1) and math.isnan(kept.t)
+
+
+def test_the_provisional_verdict_needs_statistics_and_history(nightly):
+    inst, df = nightly.insts[0], nightly.frames["S0"]
+    assert radar.provisional(view_of(inst), df, None, "PRUDENȚĂ", SCAN_NOW) is None        # a row without stats
+    none = radar.provisional(view_of(inst), df, {}, "PRUDENȚĂ", SCAN_NOW)                    # stats with no positive edge
+    assert (none["v"], none["sc"]) == ("W", 50)
+    voted = radar.provisional(view_of(inst), df, row_stats(nightly, 0), "PRUDENȚĂ", SCAN_NOW)
+    assert voted["sc"] != 50                                                                 # the published statistics speak
+    assert radar.provisional(view_of(inst), df.tail(200), row_stats(nightly, 0), "PRUDENȚĂ", SCAN_NOW) is None
 
 
 def test_the_forming_daily_bar_comes_from_the_15m_bars():
     daily = make_ohlcv(n=30, seed=1, start="2026-10-20")
     closed15 = radar._prepare(us_day(DAY, [100.0, 103.0, 99.0, 101.0, 101.0]), "AAA", "stock_us", NOW_US)
-    full = radar._daily_with_today(daily, "AAA", "stock_us", closed15, NOW_US)
+    full, forming = radar._daily_with_today(daily, "AAA", "stock_us", closed15, NOW_US)
+    assert forming
     assert full.index[-1] == pd.Timestamp(DAY) and len(full) == len(daily[daily.index < DAY]) + 1
     today = full.iloc[-1]
     assert (today["open"], today["close"]) == (closed15["open"].iloc[0], 101.0)
@@ -448,7 +505,6 @@ def offline(monkeypatch):
     monkeypatch.setattr(radar.cal, "fetch_week", lambda *a, **k: [])
     monkeypatch.setattr(radar.cal, "earnings_window", lambda *a, **k: [])
     monkeypatch.setattr(radar, "load_daily", lambda symbols: {})
-    monkeypatch.setattr(radar, "load_class_stats", lambda: None)
     monkeypatch.setattr(radar, "_sleep", lambda s: None)
     monkeypatch.delenv("TRADER_BASE_URL", raising=False)
 
@@ -915,25 +971,47 @@ def test_the_mood_comes_from_market_mood_on_the_cached_daily_bars():
     assert radar._mood_step({}, {"^GSPC": daily["^GSPC"]}, [], NOW, []) is None               # indices and VIX must all be there
 
 
-def test_the_provisional_pass_alerts_only_for_held_symbols_and_is_labelled(tmp_path, monkeypatch):
-    daily = daily_frame(n=400)
-    monkeypatch.setattr(radar, "load_daily", lambda symbols: {"MSFT": daily, "AAPL": daily})
-    monkeypatch.setattr(radar, "load_class_stats", lambda: {"x": {}})
-    plans_before = json.dumps(PLANS)
+STATS_OF = {s: {f"sig_{s}": [10, 5.0, 0.6, 0.6, 0.5, 0.1, 0.01, 2.0, "c"]} for s in ("AAPL", "MSFT", "^GSPC", "BTC-USD", "EURUSD=X")}
+
+
+def with_stats(plans, *symbols):
+    """The plans with each of `symbols` given its ``stats`` (the nightly statistics of its row)."""
+    plans = copy.deepcopy(plans)
+    for r in plans["plans"]:
+        if r["s"] in symbols:
+            r["stats"] = STATS_OF[r["s"]]
+    return plans
+
+
+def spy_provisional(monkeypatch, result=None):
+    """A provisional() that records what it was given: {symbol: (stats, the date of the last daily bar)}."""
+    calls = {}
 
     def fake(inst, bars, stats, mood, now):
-        assert stats == {"x": {}} and bars.index[-1] == pd.Timestamp(DAY)                      # the nightly stats, today's bar
-        return {"v": "S", "sc": 30, "cf": "M", "hl": "Semnale slabe · trend în jos", "t": "2026-12-08T15:37:00Z"}
+        calls[inst["symbol"]] = (stats, bars.index[-1])
+        return result or {"v": "S", "sc": 30, "cf": "M", "hl": "Semnale slabe · trend în jos", "t": "2026-12-08T15:37:00Z"}
     monkeypatch.setattr(radar, "provisional", fake)
-    plans = {**PLANS, "top": [{**PLANS["top"][0], "sc": 80}]}
+    return calls
+
+
+def daily_for(monkeypatch, *symbols, n=400):
+    monkeypatch.setattr(radar, "load_daily", lambda asked: {s: daily_frame(n=n) for s in asked if s in symbols})
+
+
+def test_the_provisional_pass_alerts_only_for_held_symbols_and_is_labelled(tmp_path, monkeypatch):
+    daily_for(monkeypatch, "MSFT", "AAPL", "^GSPC")
+    calls = spy_provisional(monkeypatch)
+    plans = with_stats({**PLANS, "top": [{**PLANS["top"][0], "sc": 80}]}, "AAPL", "MSFT", "^GSPC")
     store = world(tmp_path, plans=plans)
     path = store._path("scan:plans")
     raw = path.read_bytes()
     result, tg = go(store)
     bundle = stored(store)
-    assert set(bundle["prov"]) == {"MSFT", "AAPL"} and set(bundle["prov"]["MSFT"]) == {"v", "sc", "cf", "hl", "t"}
+    assert set(bundle["prov"]) == {"MSFT", "AAPL", "^GSPC"} and set(bundle["prov"]["MSFT"]) == {"v", "sc", "cf", "hl", "t"}
+    assert {s: c[0] for s, c in calls.items()} == {s: STATS_OF[s] for s in ("MSFT", "AAPL", "^GSPC")}   # the row's own stats
+    assert all(c[1] == pd.Timestamp(DAY) for c in calls.values())                           # on top of today's forming bar
     prov = by_type(bundle, "prov")
-    assert [e["symbol"] for e in prov] == ["MSFT"]                                             # AAPL is not held: no event
+    assert [e["symbol"] for e in prov] == ["MSFT"]                                             # only the held one: an event
     (e,) = prov
     assert e["severity"] == "important" and e["id"] == f"MSFT:prov:{DAY}:sell"
     assert "provizoriu" in e["title_ro"] + e["text_ro"] and "se confirmă la închidere" in e["text_ro"]
@@ -954,13 +1032,48 @@ def test_the_provisional_pass_alerts_only_for_held_symbols_and_is_labelled(tmp_p
     assert small == []                                                                         # only 15 points
 
 
+def test_a_row_without_statistics_gets_no_provisional_verdict_and_no_event(tmp_path, monkeypatch):
+    daily_for(monkeypatch, "MSFT", "AAPL")
+    calls = spy_provisional(monkeypatch)
+    result, tg = go(world(tmp_path, plans=with_stats(PLANS, "AAPL")))                          # MSFT is held, but has no stats
+    bundle = stored(LocalStore(tmp_path))
+    assert set(calls) == {"AAPL"} and set(bundle["prov"]) == {"AAPL"} and by_type(bundle, "prov") == []
+    assert not any("provizoriu" in m for m in tg.sent)
+
+
+def test_key_markets_that_trade_get_a_provisional_verdict_too(tmp_path, monkeypatch):
+    plans = {"top": [], "plans": [row("BTC-USD", "Bitcoin", "crypto", last=100.0), row("EURUSD=X", "EUR/USD", "forex", last=1.1),
+                                  row("^GSPC", "S&P 500", "index", atr=40.0, last=5000.0)]}
+    plans = with_stats(plans, "BTC-USD", "EURUSD=X", "^GSPC")
+    daily_for(monkeypatch, "BTC-USD", "EURUSD=X", "^GSPC")
+    calls = spy_provisional(monkeypatch)
+    frames = {"BTC-USD": lambda: frame([100.0] * 6, "2026-12-08 14:15"), "EURUSD=X": lambda: frame([1.1] * 6, "2026-12-08 14:15"),
+              "^GSPC": US_FRAMES["^GSPC"]}
+    result, tg = go(world(tmp_path, plans=plans, state={}), frames=frames)
+    bundle = stored(LocalStore(tmp_path))
+    assert set(calls) == {"BTC-USD", "EURUSD=X", "^GSPC"} and set(bundle["prov"]) == set(calls)
+    assert by_type(bundle, "prov") == [] and not tg.sent                                       # none of them is held
+
+
+def test_no_provisional_verdict_from_a_closed_market_or_a_dead_feed(tmp_path, monkeypatch):
+    daily_for(monkeypatch, "AAPL", "BTC-USD")
+    calls = spy_provisional(monkeypatch)
+    plans = with_stats({"top": PLANS["top"], "plans": [row("AAPL", "Apple Inc.", plan=PLAN, last=101.0),
+                                                       row("BTC-USD", "Bitcoin", "crypto", last=100.0)]}, "AAPL", "BTC-USD")
+    old = {"BTC-USD": lambda: frame([100.0] * 6, "2026-12-08 09:00")}                          # the last closed bar: 10:00
+    go(world(tmp_path, plans=plans, state={}), frames={**US_FRAMES, **old}, now=pd.Timestamp("2026-12-13 15:37", tz="UTC"))
+    assert "AAPL" not in calls                                                                 # Sunday: the US market is shut
+    assert "BTC-USD" not in calls and stored(LocalStore(tmp_path))["prov"] == {}                # and its last bar is days old
+    go(LocalStore(tmp_path), frames={**US_FRAMES, **old}, now=NOW_US)
+    assert "BTC-USD" not in calls and "AAPL" in calls                                          # a feed that stopped at 10:00
+
+
 def test_the_provisional_pass_keeps_to_its_budget(tmp_path, monkeypatch):
-    monkeypatch.setattr(radar, "load_daily", lambda symbols: {"MSFT": daily_frame(n=300), "AAPL": daily_frame(n=300)})
-    monkeypatch.setattr(radar, "load_class_stats", lambda: {"x": {}})
+    daily_for(monkeypatch, "MSFT", "AAPL", n=300)
     monkeypatch.setattr(radar, "PROV_BUDGET_S", -1.0)
     called = []
     monkeypatch.setattr(radar, "provisional", lambda *a: called.append(1))
-    store = world(tmp_path)
+    store = world(tmp_path, plans=with_stats(PLANS, "AAPL", "MSFT"))
     result, _ = go(store)
     assert called == [] and any("analiză provizorie" in e for e in result["errors"])
 
@@ -1231,14 +1344,12 @@ def test_a_rewrite_that_keeps_failing_is_one_error(tmp_path):
 
 
 def test_a_held_provisional_verdict_follows_the_stop_switch(tmp_path, monkeypatch):
-    daily = daily_frame(n=400)
-    monkeypatch.setattr(radar, "load_daily", lambda symbols: {"MSFT": daily, "AAPL": daily})
-    monkeypatch.setattr(radar, "load_class_stats", lambda: {"x": {}})
-    monkeypatch.setattr(radar, "provisional", lambda *a: {"v": "S", "sc": 30, "cf": "M", "hl": "x", "t": "2026-12-08T15:37:00Z"})
+    daily_for(monkeypatch, "MSFT", "AAPL")
+    spy_provisional(monkeypatch)
     off = tmp_path / "off"
     off.mkdir()
     state = {**STATE, "settings": {**STATE["settings"], "alerts": {"telegram": True, "types": ["entry", "target"]}}}
-    result, tg = go(world(off, state=state))
+    result, tg = go(world(off, state=state, plans=with_stats(PLANS, "AAPL", "MSFT")))
     assert not [m for m in tg.sent if "provizoriu" in m]                                       # "Stop atins" is off
     assert any(e["type"] == "prov" for e in stored(LocalStore(off))["radar"])                  # it is still in the feed
 

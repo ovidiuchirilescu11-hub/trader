@@ -39,6 +39,8 @@
 .inst-verdict .conf-wrap { font-size: 13px; color: var(--text); }
 .inst-headline { font-size: 13px; line-height: 1.45; color: var(--text); }
 .inst-verdict.n .inst-headline { color: var(--muted); }
+.inst-prov { font-size: 12px; line-height: 1.45; color: var(--muted); }
+.inst-prov[hidden] { display: none; }
 @media (min-width: 900px) {
   .inst-head {
     display: grid;

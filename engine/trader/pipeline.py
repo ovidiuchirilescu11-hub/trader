@@ -57,9 +57,10 @@ from trader.universe import CLASSES, Instrument, slug
 from trader.validation import Baseline, RawStats, SignalStats, forward_returns, raw_stats, sentence_ro, shrink
 
 __all__ = ["Pass1", "pass1", "chart_only", "pass1_task", "pools", "base_pools", "pass2", "no_analysis", "rank_top",
-           "class_stats", "is_liquid", "base_currency", "earnings_of", "events_of", "events_for", "round_step",
-           "week_pivots", "weekly_bars", "weekly_trend", "daily_trend", "failure", "signal_rows", "signal_sentence",
-           "unmeasured_ro", "STATS_START", "UNMEASURED_RO"]
+           "class_stats", "signal_stats", "stats_to_json", "stats_from_json", "is_liquid", "base_currency",
+           "earnings_of", "events_of", "events_for", "round_step", "week_pivots", "weekly_bars", "weekly_trend",
+           "daily_trend", "failure", "signal_rows", "signal_sentence", "unmeasured_ro", "STATS_START",
+           "UNMEASURED_RO"]
 
 log = logging.getLogger(__name__)
 
@@ -584,6 +585,59 @@ def signal_rows(p: Pass1, stats: Mapping[str, SignalStats], name: str) -> list[d
     return rows
 
 
+def signal_stats(p: Pass1, pool: Mapping) -> dict[str, SignalStats]:
+    """Every signal's record on the instrument at PRIMARY_H, shrunk towards its class pool minus the instrument itself:
+    what pass2 hands to the consultant. The deep job publishes it (stats_to_json) in the instrument's row of
+    scan:plans, and the radar rebuilds it for the provisional verdict, so the two cannot differ."""
+    h = config.PRIMARY_H
+    base = p.base.get(h) or Baseline.zero()
+    stats = {}
+    for sig in signals.REGISTRY:
+        own = p.raw.get((sig.id, h)) or RawStats.zero()
+        stats[sig.id] = shrink(own, _without(pool.get((p.inst.cls, sig.id, h)), own), base, h, sig.direction)
+    return stats
+
+
+_LABEL_CODE = {"credibil": "c", "slab": "s", "zgomot": "z"}
+_CODE_LABEL = {code: label for label, code in _LABEL_CODE.items()}
+
+
+def stats_to_json(stats: Mapping[str, SignalStats]) -> dict[str, list]:
+    """The per-signal statistics of an instrument (signal_stats) as compact JSON: ``{signal_id: [n, n_eff, win, win_raw,
+    base, edge, avg_ret, t, label]}`` with the label as one letter (c, s, z). The numbers are written as they are, so
+    stats_from_json gives back the very same values (JSON keeps a float exactly; NaN comes back as NaN). Only a signal
+    with a positive edge is written: the consultant lets nothing else vote (consultant.contributions), so a signal that
+    is missing votes exactly as one with no edge does, and every verdict, score and headline is the same."""
+    out = {}
+    for sid, st in stats.items():
+        code = _LABEL_CODE.get(st.label)
+        if code is not None and fmt.is_num(st.edge) and st.edge > 0:
+            out[sid] = [int(st.n), float(st.n_eff), float(st.win), float(st.win_raw), float(st.base), float(st.edge),
+                        float(st.avg_ret), float(st.t), code]
+    return out
+
+
+def stats_from_json(doc) -> dict[str, SignalStats] | None:
+    """The inverse of stats_to_json: {signal_id: SignalStats}. None when `doc` is not a mapping (no statistics were
+    published); an entry that is not a row of nine values, or whose label is unknown, is left out."""
+    if not isinstance(doc, Mapping):
+        return None
+    out = {}
+    for sid, row in doc.items():
+        if not (isinstance(sid, str) and isinstance(row, (list, tuple)) and len(row) == 9):
+            continue
+        label = _CODE_LABEL.get(row[8])
+        if label is None:
+            continue
+        try:
+            n, n_eff, win, win_raw, base, edge, avg_ret, t = (math.nan if x is None else float(x) for x in row[:8])
+            out[sid] = SignalStats(n=int(n), n_eff=n_eff, win=win, win_raw=win_raw, base=base, edge=edge,
+                                   avg_ret=avg_ret, t=t, label=label)
+        except (TypeError, ValueError, OverflowError):
+            continue
+    return out
+
+
 def pass2(p: Pass1, pool: Mapping, mood, fx_to_eur: Mapping[str, float], calendar: Mapping | None = None, *,
           scan_date: date | None = None) -> tuple[Advice, list[dict]]:
     """The advice and the signal list (signal_rows) of an instrument after pass 1.
@@ -604,11 +658,7 @@ def pass2(p: Pass1, pool: Mapping, mood, fx_to_eur: Mapping[str, float], calenda
         return no_analysis(), []
     h = config.PRIMARY_H
     name = p.inst.name or p.inst.symbol
-    base = p.base.get(h) or Baseline.zero()
-    stats = {}
-    for sig in signals.REGISTRY:
-        own = p.raw.get((sig.id, h)) or RawStats.zero()
-        stats[sig.id] = shrink(own, _without(pool.get((p.inst.cls, sig.id, h)), own), base, h, sig.direction)
+    stats = signal_stats(p, pool)
     # a signal that votes through its class pool alone (no measured occurrence here) would read "nu a mai apărut"
     # among the reasons (consultant's sentence_ro) and say why it was not measured in its row
     contribs = [replace(c, sentence=signal_sentence(p, signals.BY_ID[c.signal_id], stats[c.signal_id], name))
