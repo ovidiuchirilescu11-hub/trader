@@ -30,4 +30,13 @@ jobs:
           cache: pip
           cache-dependency-path: engine/pyproject.toml
       - run: pip install -e engine
+      # Read-only: the nightly deep job saves the price cache; this job starts from it, so it only downloads the
+      # last days instead of five years of history. Never saved from here.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            var/cache/daily
+            var/cache/yf
+          key: daily-${{ github.run_id }}
+          restore-keys: daily-
       - run: python -m trader.jobs crypto

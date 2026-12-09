@@ -45,6 +45,7 @@ PREF_GROUP = {
     "trend": "trend", "orb": "trend", "vwap": "trend",
     "move": "move", "volume": "move", "mood": "move",
     "event_soon": "event", "event_reaction": "event",
+    "prov": "stop",      # a held symbol's provisional verdict turned VINDE (or its score fell): guards a position, like stop
 }
 ALERT_TYPES = ("entry", "stop", "target", "move", "news", "event", "trend")      # the switches themselves
 DEFAULT_QUIET = ("00:00", "07:00")                                              # Bucharest time
@@ -186,7 +187,8 @@ def select_alerts(events: list[dict], prefs: dict, sent_log: list[str], now: dat
     * Quiet hours are Bucharest time and may cross midnight (equal bounds: none). During them only a held stop gets
       through, and the owner's type switches still apply to it.
     * An id already in `sent_log` ('id|iso' entries) is skipped, as is an event without an id (it could never be
-      deduplicated). The same id twice in `events` is sent once: the more urgent copy, then the older one.
+      deduplicated). The same id twice in `events` is sent once: the more urgent copy, then a held one (a held stop, or
+      an event with `held: true`) over a copy that is not held, then the older one.
     * At most `max_per_hour` messages per hour, counting the `sent_log` entries stamped within the last 60 minutes. A held
       stop is never blocked by that cap: held stops use up its room first and always go out, so a call returns at most
       max(room, number of held stops) events.
@@ -211,7 +213,7 @@ def select_alerts(events: list[dict], prefs: dict, sent_log: list[str], now: dat
     max_age = None if max_age_min is None else timedelta(minutes=max_age_min)
     max_age_urgent = None if max_age_urgent_min is None else timedelta(minutes=max_age_urgent_min)
 
-    candidates = []                                         # (rank, time, input position, held stop?, event)
+    candidates = []                                         # (rank, not held, time, input position, held stop?, event)
     for index, e in enumerate(events or ()):
         if not isinstance(e, dict):
             continue
@@ -227,18 +229,20 @@ def select_alerts(events: list[dict], prefs: dict, sent_log: list[str], now: dat
             continue
         if quiet and not held_stop:
             continue
-        candidates.append((_RANK[severity], happened or _FAR_FUTURE, index, held_stop, e))
-    candidates.sort(key=lambda c: c[:3])
+        owned = held_stop or e.get("held") is True
+        candidates.append((_RANK[severity], not owned, happened or _FAR_FUTURE, index, held_stop, e))
+    candidates.sort(key=lambda c: c[:4])                    # a held copy beats an older copy that is not held
 
     chosen, ids = [], set()                                 # one message per id, after sorting: the best copy wins
     for c in candidates:
-        if c[4]["id"] not in ids:
-            ids.add(c[4]["id"])
+        if c[5]["id"] not in ids:
+            ids.add(c[5]["id"])
             chosen.append(c)
-    held = [c for c in chosen if c[3]]
-    others = [c for c in chosen if not c[3]]
+    chosen.sort(key=lambda c: (c[0], c[2], c[3]))           # delivery order: urgent first, then oldest first
+    held = [c for c in chosen if c[4]]
+    others = [c for c in chosen if not c[4]]
     room = max(0, max_per_hour - recent - len(held))
-    return [c[4] for c in sorted(held + others[:room], key=lambda c: c[:3])]
+    return [c[5] for c in sorted(held + others[:room], key=lambda c: (c[0], c[2], c[3]))]
 
 
 # ------------------------------------------------------------------------------------------ messages
@@ -292,11 +296,11 @@ def format_event(e: dict, base_url: str) -> str:
     return "\n".join(lines)
 
 
-def _pick_block(number: int, row: dict) -> str:
+def _pick_block(number: int, row: dict, suffix: str = "") -> str:
     symbol = _clip(row.get("s"), _SYMBOL_MAX)
     name = _clip(row.get("n"), _NAME_MAX)
     label = f"{name} ({symbol})" if name and name != symbol else symbol
-    first = f"{number}. <b>{_esc(label)}</b>"
+    first = f"{number}. <b>{_esc(label)}</b>" + (f" {_esc(suffix)}" if suffix else "")
     if fmt.is_num(row.get("sc")):
         first += f" · scor {fmt.num(row['sc'], 0)}/100"
     plan = row.get("plan") if isinstance(row.get("plan"), dict) else {}
@@ -311,12 +315,13 @@ def _pick_block(number: int, row: dict) -> str:
     return f"{first}\n{_esc(line[0].upper() + line[1:])}"
 
 
-def format_daily_summary(latest: dict, base_url: str) -> str:
+def format_daily_summary(latest: dict, base_url: str, suffixes: dict | None = None) -> str:
     """The message sent after the nightly deep scan: date (Bucharest), market mood, the top 3 buy picks with their
-    plan, a link. `latest` is the deep scan's latest.json. The message, tags and escapes included, is held to
-    MESSAGE_LIMIT characters. That is stricter than Telegram needs, because its limit counts only the visible text (tags
-    removed, entities decoded), so whatever passes here is accepted. Texts are clipped before they are escaped, and if the
-    escaped message is still too long, whole picks are dropped from the end."""
+    plan, a link. `latest` is the deep scan's latest.json. `suffixes` maps a pick's symbol to a short note written
+    right after its name (the deep job adds "(la XTB: doar CFD)" to a crypto pick). The message, tags and escapes
+    included, is held to MESSAGE_LIMIT characters. That is stricter than Telegram needs, because its limit counts only
+    the visible text (tags removed, entities decoded), so whatever passes here is accepted. Texts are clipped before
+    they are escaped, and if the escaped message is still too long, whole picks are dropped from the end."""
     latest = latest if isinstance(latest, dict) else {}
     generated = _parse_iso(latest.get("generated_at"))
     title = "Rezumatul zilei" + (f" · {fmt.date_ro(generated)}" if generated else "")
@@ -333,7 +338,8 @@ def format_daily_summary(latest: dict, base_url: str) -> str:
     picks = [r for r in top if isinstance(r, dict) and r.get("v") == "B" and r.get("s")][:_TOP_PICKS]
     blocks = ["\n".join(head)]
     if picks:
-        picks_blocks = [_pick_block(i, r) for i, r in enumerate(picks, 1)]
+        notes = suffixes if isinstance(suffixes, dict) else {}
+        picks_blocks = [_pick_block(i, r, _clip(notes.get(r["s"]), _NAME_MAX)) for i, r in enumerate(picks, 1)]
         picks_blocks[0] = "<b>Top oportunități de cumpărare</b>\n" + picks_blocks[0]
         blocks += picks_blocks
     else:

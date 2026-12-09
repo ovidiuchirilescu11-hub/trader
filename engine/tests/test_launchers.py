@@ -73,7 +73,7 @@ def test_start_local_reinstalls_when_pyproject_changed():
 
 def test_start_local_starts_the_server_without_a_console_and_with_the_window():
     t = text("start-local.bat")
-    assert 'start "" ".venv\\Scripts\\pythonw.exe" -m trader.serve --open' in t
+    assert 'start "" ".venv\\Scripts\\pythonw.exe" -m trader.serve --open --radar' in t        # M3: the radar runs every 15 minutes
 
 
 def test_stop_local_asks_the_server_to_stop():

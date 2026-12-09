@@ -1,9 +1,18 @@
 name: radar
 
 # The 15-minute radar. Odd minutes avoid the top-of-hour rush on GitHub's scheduler.
+#
+# On weekdays it keeps out of the nightly deep job's window. deep (cron "20 21 * * 1-5") and the radar share the
+# concurrency group trader-state, which holds one running run and ONE pending run: a run that arrives while another is
+# pending replaces it. If the 21:07 radar were still going at 21:20, deep would wait as the pending run, and a radar
+# trigger at 21:22 would replace (cancel) it. So after the 21:07 run (12 minutes at most) the weekday radar has no
+# trigger until 23:07, and deep can never be replaced while it is pending. (crypto.yml, "5 */4 * * *", has none
+# between 21:07 and 23:07 either.) At the weekend deep does not run, and the radar runs all day.
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"
+    - cron: "7,22,37,52 0-20,23 * * 1-5"
+    - cron: "7 21 * * 1-5"
+    - cron: "7,22,37,52 * * * 0,6"
   workflow_dispatch:
 
 permissions:
@@ -33,4 +42,13 @@ jobs:
           cache: pip
           cache-dependency-path: engine/pyproject.toml
       - run: pip install -e engine
+      # Read-only: the nightly deep job saves the price cache; the radar starts from it and reads its daily bars
+      # without the network. Never saved from here.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            var/cache/daily
+            var/cache/yf
+          key: daily-${{ github.run_id }}
+          restore-keys: daily-
       - run: python -m trader.jobs radar

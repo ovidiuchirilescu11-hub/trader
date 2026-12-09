@@ -101,13 +101,22 @@ Written by the deep job: copies of `engine/trader/knowledge/*.json`, the signal 
 
 ## Live data (M3) — `GET /api/live`
 
-Returns the `live:bundle` KV value; locally it is `var/live.json`. Shape (M3 fills it):
+Returns the `live:bundle` KV value; locally it is `var/kv/live__bundle.json` (every key is a file there: `:` is spelled `__`). Shape (M3 fills it):
 
 ```json
 {"schema": 1, "updated_at": "…", "radar": [], "market": [], "news": [], "calendar": [], "earnings": [], "mood": {}, "meta": {}}
 ```
 
-The web app must treat a missing or empty live bundle as "not available yet".
+The web app must treat a missing or empty live bundle as "not available yet". When the bundle holds `intra` (`{symbol: {t, o, h, l, c, v}}`, 15m bars), the local server leaves it out of `GET /api/live`; `GET /api/intra?s=SYM` answers with that symbol's bars, 400 `{"error": "lipsește simbolul (s)"}` without `s` and 404 `{"error": "fără date"}` when there are none (the intraday charts themselves come from `GET /api/quote`). Locally `GET/PUT /api/state` keep the owner state under the key `state:owner`; a state that exists but cannot be read is 503 `{"error": "Starea ta (pozițiile, stelele și setările) nu poate fi citită acum, așa că nu am schimbat nimic. Încearcă din nou peste un minut."}`, never the default state.
+
+## What the jobs write (M3 T9)
+
+- `web/data/scorecard.json` (nightly, a run that is not over the failure share): `{"schema": 1, "generated_at": "…", ...paper.scorecard(ledger, ^GSPC)}`, among it `trades`, `avg_r`, `by_class` (`{cls: {n, win_rate, avg_r}}`), `equity`, `bench`, `recent`, `skipped`, `short_term`.
+- KV `scan:plans` (nightly; the crypto job refreshes its crypto, forex and commodity rows): `{"date": "<the run's date>", "top": [<latest.top rows>], "plans": {symbol: {"s", "n", "c", "cur", "plan": {"e", "ea", "s", "t1", "t2"} | null, "atr", "last", "prev_close", "verdict": "CUMPĂRĂ", "conf": "ridicată", "zones": [{lo, hi, touches, kind}]}}, "stats": <the object of kb/stats.json>}`. `plans` covers the top, the market strip, and the symbols of the owner's positions and stars and of the open and pending paper trades, as far as they were analysed. `stats` is there because the radar has no web/data on a GitHub runner.
+  When the owner's state or the ledger cannot be read, the symbols the previous `scan:plans` carried for them (its rows that are neither in its top nor in the market strip) stay; if that `scan:plans` cannot be read either, it is not rewritten.
+- KV `inst:grp:0` … `inst:grp:15` (the crypto job, `CRYPTO_GROUPS` = 16): `{symbol: <the instrument file>}`, the symbols of the `fx_crypto` universe sorted and dealt round-robin (an instrument file is about 125 KB, so a group is about 500 KB); KV `inst:index`: `{symbol: group number}`.
+- KV `paper:ledger` (nightly; its `queue_bar` is the newest closed daily bar of the US stocks at the scan that last queued picks, and a scan on the same or an older bar queues none), and the paper events of the night in `live:bundle.radar` (never `urgent`, `held` and `starred` false).
+- Telegram: only GitHub Actions sends (the nightly summary and the radar's alerts); a job on the laptop gets a bot with no token unless it is run with `--telegram`.
 
 ## Live prices (M3 T10a) — `GET /api/quote`, `GET /api/quotes`
 

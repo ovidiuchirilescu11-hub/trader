@@ -3,12 +3,19 @@
 Serves ``web/`` plus the same ``/api/*`` routes the Cloudflare Pages Functions expose, backed by files under ``var/``
 and ``web/data``. There is no login: the server only ever listens on 127.0.0.1.
 
-    python -m trader.serve [--port N] [--open] [--stop]
+    python -m trader.serve [--port N] [--open] [--radar] [--stop]
 
 Without --port it takes the first usable port of 7862-7869 (another local Gradio app holds 7860 and other Gradio apps
 7861 and up). A second launch finds the TRADER that is already running by asking it ``GET /api/ping``: the same code
 means "just show its window", older code means "stop that one and take its place", and anything else is another
 program, which is left alone.
+
+The live layer keeps the same keys here as in the cloud, as ``var/kv/<key with ':' spelled '__'>.json`` (trader.store):
+the owner's state is ``state:owner`` (``GET/PUT /api/state``; a ``var/state.json`` from before is moved there once, when
+the server starts, and a state that exists but cannot be read is a 503, never the default state), and ``GET /api/live``
+and ``GET /api/intra`` serve ``live:bundle``, which the radar writes. With --radar a thread starts
+``python -m trader.jobs radar`` every 15 minutes (at :01, :16, :31 and :46), one run at a time, as a subprocess like the
+scan, and skips a slot while a scan is running. A job started here sends nothing to Telegram (see trader.jobs).
 """
 from __future__ import annotations
 
@@ -44,9 +51,18 @@ from urllib.parse import parse_qs, quote, unquote
 
 from trader import config, fsutil
 from trader.config import ROOT
+from trader.store import LocalStore, StoreError
 
 PORTS = tuple(range(7862, 7870))
 DEFAULT_PORT = PORTS[0]
+OWNER_KEY = "state:owner"            # var/kv/state__owner.json: where the radar reads the owner's positions and settings
+BUNDLE_KEY = "live:bundle"           # var/kv/live__bundle.json: what the radar writes
+STATE_UNREADABLE = ("Starea ta (pozițiile, stelele și setările) nu poate fi citită acum, așa că nu am schimbat nimic. "
+                    "Încearcă din nou peste un minut.")
+INTRA_MAX_SYMBOL = 40                # as functions/api/intra.js
+RADAR_PERIOD = 15 * 60               # seconds between radar runs
+RADAR_OFFSET = 60                    # ... which start a minute after the quarter hour, when its last bars are in
+RADAR_FIRST_DELAY = 5.0              # seconds after the server starts until the first run
 MAX_STATE_BYTES = 100 * 1024
 MAX_STARS = 500
 _DISCARD_LIMIT = 8 * 1024 * 1024     # most of an oversize request body we read off the socket before answering it
@@ -326,19 +342,17 @@ def _state_problem(doc) -> str | None:
     return None
 
 
-def _read_object(path: Path) -> tuple[bytes, dict] | None:
-    """(bytes, parsed) of a file that holds one JSON object, or None.
+class _Unreadable(Exception):
+    """The owner state is stored but cannot be read. That is no missing state: the default must not stand in for it, and
+    nothing may be written over it (GET and PUT /api/state answer 503)."""
 
-    None covers a missing or unreadable file, one that is not an object, one with NaN or Infinity in it, and one a job
-    is in the middle of writing. The file is read in full and closed at once, so a job's ``os.replace`` never waits
-    for us.
-    """
-    try:
-        raw = fsutil.read_bytes(path)
-        doc = json.loads(raw, parse_constant=_reject_constant)
-    except (OSError, ValueError, RecursionError):
-        return None
-    return (raw, doc) if isinstance(doc, dict) else None
+
+def _parse_object(text: str) -> dict:
+    """The JSON object in `text`, strictly as a browser reads JSON (no NaN or Infinity); ValueError for anything else."""
+    doc = json.loads(text, parse_constant=_reject_constant)
+    if not isinstance(doc, dict):
+        raise ValueError("not a JSON object")
+    return doc
 
 
 class _Reject(Exception):
@@ -686,6 +700,17 @@ def _scan_command(data_dir: Path) -> list[str]:
     return [_python(), "-m", "trader.jobs", "deep", "--universe", "full", "--out", str(data_dir)]
 
 
+def _radar_command() -> list[str]:
+    """The radar as a command line: ``python -m trader.jobs radar``."""
+    return [_python(), "-m", "trader.jobs", "radar"]
+
+
+def radar_delay(now: float) -> float:
+    """Seconds from `now` (epoch seconds) to the next radar run: the next :01, :16, :31 or :46, strictly after `now`. An
+    epoch second is a multiple of 900 exactly on :00, :15, :30 and :45, whatever the zone."""
+    return ((now - RADAR_OFFSET) // RADAR_PERIOD + 1) * RADAR_PERIOD + RADAR_OFFSET - now
+
+
 class _Job:
     """One background command at a time, run as a subprocess.
 
@@ -789,6 +814,35 @@ class _Job:
             self._last, self._error, self._proc, self._running = last, error, None, False
 
 
+class _RadarLoop(threading.Thread):
+    """Starts `job` shortly after the loop does and then at every radar slot (radar_delay), until it is stopped. A slot
+    that finds the previous run still going is skipped (``_Job.start`` says no), so runs never overlap. A slot is skipped
+    too while the `scan` job (the deep scan, started by the scan button) is running, and the skip is logged: the radar and
+    the scan both write the store and both want the CPU and Yahoo's patience, and the next slot comes in 15 minutes."""
+
+    def __init__(self, job: _Job, scan: _Job | None = None, clock: Callable[[], float] = time.time,
+                 first_delay: float = RADAR_FIRST_DELAY):
+        super().__init__(name="radar-loop", daemon=True)
+        self.job, self._scan, self._clock, self._first_delay = job, scan, clock, first_delay
+        self._halt = threading.Event()
+
+    def run(self) -> None:
+        delay = self._first_delay
+        var_dir = getattr(self.job, "_var_dir", config.VAR)
+        while not self._halt.wait(delay):
+            try:
+                if self._scan is not None and self._scan.status()["running"]:
+                    _log(var_dir, "radar loop: this slot is skipped, a scan is running")
+                else:
+                    self.job.start()
+            except Exception:                   # the loop must outlive one bad run
+                _log(var_dir, f"radar loop: the start failed\n{traceback.format_exc()}")
+            delay = radar_delay(self._clock())
+
+    def stop(self) -> None:
+        self._halt.set()
+
+
 # ---- the server ---------------------------------------------------------------------------------------------------
 
 class _Server(ThreadingHTTPServer):
@@ -808,6 +862,7 @@ class _Server(ThreadingHTTPServer):
         self.var_dir = Path(var_dir).resolve()
         self.version = version or code_version()
         self.scan = _Job("scan", lambda: _scan_command(self.data_dir), self.var_dir)
+        self.radar = _Job("radar", _radar_command, self.var_dir)       # started by the loop of --radar, see _serve
         self.quotes = _Quotes(fetch=quote_fetch, clock=quote_clock)
         self._state_lock = threading.Lock()
         super().__init__(("127.0.0.1", port), _Handler)
@@ -826,38 +881,98 @@ class _Server(ThreadingHTTPServer):
     def server_close(self) -> None:
         super().server_close()
         self.scan.stop()        # a scan must not outlive the server that started it
+        self.radar.stop()       # nor a radar run
 
     def handle_error(self, request, client_address) -> None:
         if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
             return    # the browser closed the connection mid-request: normal
         _log(self.var_dir, f"unhandled error for {client_address[0]}\n{traceback.format_exc()}")
 
+    def _owner_store(self) -> LocalStore:
+        """A store for each use, as the store module asks (one per request): it remembers the reads that failed."""
+        return LocalStore(self.var_dir / "kv")
+
+    def _stored_state(self, store: LocalStore) -> tuple[str, dict] | None:
+        """(text, document) of the stored owner state; None when no state was ever stored (the default state then). One
+        that is stored but cannot be read (the file, its JSON, the store) raises _Unreadable: it is no missing key. A
+        ``var/state.json`` from before the radar, when this server kept the state there, moves into the store first, once."""
+        try:
+            text = store.get(OWNER_KEY)
+            if text is None:
+                text = self._migrate_state(store)
+            return None if text is None else (text, _parse_object(text))
+        except (StoreError, ValueError, RecursionError) as exc:
+            raise _Unreadable(str(exc)) from exc
+
+    def _migrate_state(self, store: LocalStore) -> str | None:
+        """Move var/state.json into the store as ``state:owner``: its text, as it was written. The file stays as
+        ``state.json.migrated``. One that cannot be read right now raises StoreError (nothing is shadowed by the default
+        state meanwhile); one that is no JSON object is left where it is and not used, as the old server did."""
+        legacy = self.var_dir / "state.json"
+        try:
+            text = fsutil.read_bytes(legacy).decode("utf-8")
+        except FileNotFoundError:
+            return None
+        except OSError as exc:
+            raise StoreError(f"cannot read {legacy.name}: {exc}") from exc
+        except UnicodeDecodeError:
+            text = ""
+        try:
+            _parse_object(text)
+        except (ValueError, RecursionError):
+            _log(self.var_dir, f"{legacy.name} is not a readable JSON object; it was not moved into the store")
+            return None
+        store.put(OWNER_KEY, text)
+        with contextlib.suppress(OSError):
+            fsutil.replace_with_retry(legacy, legacy.with_name(legacy.name + ".migrated"))
+        _log(self.var_dir, f"{legacy.name} moved into the store as {OWNER_KEY}")
+        return text
+
+    def migrate_state(self) -> None:
+        """Move a var/state.json from before the store into it now, when the server starts, not at the first request: the
+        radar reads ``state:owner`` and has to find the owner's positions and settings there on its very first run. Never
+        raises; a state that cannot be read is reported by the requests that need it (503)."""
+        try:
+            with self._state_lock:
+                self._stored_state(self._owner_store())
+        except _Unreadable as exc:
+            _log(self.var_dir, f"start: {OWNER_KEY} cannot be read ({exc})")
+        except Exception:
+            _log(self.var_dir, f"start: moving the old state failed\n{traceback.format_exc()}")
+
     def read_state(self) -> bytes:
-        path = self.var_dir / "state.json"
+        """The stored owner state, as written; the default state only when none was ever stored. _Unreadable when a state
+        is stored but cannot be read."""
         with self._state_lock:
-            found = _read_object(path)
-        if found is None:
-            if path.exists():
-                _log(self.var_dir, f"{path.name} is not a readable JSON object; serving the default state")
-            return _dumps(_default_state())
-        return found[0]
+            found = self._stored_state(self._owner_store())
+        return found[0].encode("utf-8") if found else _dumps(_default_state())
 
     def save_state(self, doc: dict, base: str | None) -> tuple[dict | None, str | None]:
         """Store ``doc`` as the owner state, unless the client edited an out-of-date copy.
 
         ``base`` is the ``updated_at`` the client last saw, or None if it did not say. Returns ``(None, new
         updated_at)`` when stored, or ``(the document stored now, None)`` on a conflict. The compare and the write
-        happen under one lock, so two saves from the same base cannot both win.
+        happen under one lock, so two saves from the same base cannot both win. A stored state that cannot be read
+        raises _Unreadable and nothing is written: a save must not replace what was never seen.
         """
-        path = self.var_dir / "state.json"
+        store = self._owner_store()
         with self._state_lock:
-            found = _read_object(path)
+            found = self._stored_state(store)
             stored_at = found[1].get("updated_at") if found else None
             if base is not None and isinstance(stored_at, str) and stored_at and base != stored_at:
                 return found[1], None
             stamp = _now_iso()
-            fsutil.write_json_atomic(path, {**doc, "updated_at": stamp})
+            store.put_json(OWNER_KEY, {**doc, "updated_at": stamp})
         return None, stamp
+
+    def bundle(self) -> dict | None:
+        """The live bundle the radar left in the store; None when there is none yet or it cannot be read (the app then
+        shows that live data is not available yet)."""
+        try:
+            text = LocalStore(self.var_dir / "kv").get(BUNDLE_KEY)
+            return None if text is None else _parse_object(text)
+        except (StoreError, ValueError, RecursionError):
+            return None
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -966,6 +1081,7 @@ class _Handler(BaseHTTPRequestHandler):
             "/api/ping": {"GET": self._get_ping},
             "/api/state": {"GET": self._get_state, "PUT": self._put_state},
             "/api/live": {"GET": self._get_live},
+            "/api/intra": {"GET": self._get_intra},
             "/api/login": {"POST": self._ok},      # no login locally: the laptop is the owner
             "/api/logout": {"POST": self._ok},
             "/api/scan": {"GET": self._get_scan, "POST": self._post_scan},
@@ -993,7 +1109,12 @@ class _Handler(BaseHTTPRequestHandler):
         threading.Thread(target=self.server.shutdown).start()
 
     def _get_state(self) -> None:
-        self._reply(200, self.server.read_state())
+        try:
+            body = self.server.read_state()
+        except _Unreadable as exc:
+            _log(self.server.var_dir, f"GET /api/state: {OWNER_KEY} cannot be read ({exc})")
+            raise _Reject(503, STATE_UNREADABLE) from None
+        self._reply(200, body)
 
     def _put_state(self) -> None:
         if self._body is None:
@@ -1007,15 +1128,33 @@ class _Handler(BaseHTTPRequestHandler):
         if problem:
             raise _Reject(400, problem)
         base = self.headers.get("X-Base-Updated-At")
-        conflict, stamp = self.server.save_state(doc, base.strip() if base is not None else None)
+        try:
+            conflict, stamp = self.server.save_state(doc, base.strip() if base is not None else None)
+        except _Unreadable as exc:
+            _log(self.server.var_dir, f"PUT /api/state: {OWNER_KEY} cannot be read ({exc}); nothing was written")
+            raise _Reject(503, STATE_UNREADABLE) from None
         if conflict is not None:
             self._reply_json({"error": "conflict", "state": conflict}, 409)
         else:
             self._reply_json({"ok": True, "updated_at": stamp})
 
     def _get_live(self) -> None:
-        found = _read_object(self.server.var_dir / "live.json")
-        self._reply(200, found[0] if found else _dumps(_default_live()))
+        """The radar's live bundle without `intra` (the 15m bars of the watchlist, which the app asks for one symbol at a
+        time: GET /api/intra), or the empty bundle until the radar has run."""
+        bundle = self.server.bundle()
+        self._reply_json(_default_live() if bundle is None else {k: v for k, v in bundle.items() if k != "intra"})
+
+    def _get_intra(self) -> None:
+        """GET /api/intra?s=SYM: that symbol's 15m bars ({t, o, h, l, c, v}) from the live bundle; 404 when it has none."""
+        symbol = self._param("s")
+        if not symbol or len(symbol) > INTRA_MAX_SYMBOL:
+            raise _Reject(400, "lipsește simbolul (s)")
+        bundle = self.server.bundle()
+        intra = bundle.get("intra") if bundle is not None else None
+        bars = intra.get(symbol) if isinstance(intra, dict) else None
+        if not isinstance(bars, dict):
+            raise _Reject(404, "fără date")
+        self._reply_json(bars)
 
     def _ok(self) -> None:
         self._reply_json({"ok": True})
@@ -1318,7 +1457,7 @@ def _attach_std_streams(var_dir: Path) -> None:
             sys.stderr = open(os.devnull, "w", encoding="utf-8")
 
 
-def _serve(ports: tuple[int, ...], open_window: bool, windowless: bool) -> int:
+def _serve(ports: tuple[int, ...], open_window: bool, windowless: bool, radar: bool = False) -> int:
     try:
         server, port = _acquire(code_version(), ports)
     except _NoPort:
@@ -1331,11 +1470,19 @@ def _serve(ports: tuple[int, ...], open_window: bool, windowless: bool) -> int:
             open_app(port)
         return 0
     with server:
+        server.migrate_state()    # before the radar loop (and the window): the radar reads the owner's state from the store
         if open_window:
             open_app(port)    # the socket is already listening, so the window's first request waits in the queue
         print(f"TRADER ruleaza pe http://127.0.0.1:{port}/ (Ctrl+C pentru oprire)", flush=True)
-        with contextlib.suppress(KeyboardInterrupt):
-            server.serve_forever()
+        loop = _RadarLoop(server.radar, server.scan) if radar else None
+        if loop is not None:
+            loop.start()
+        try:
+            with contextlib.suppress(KeyboardInterrupt):
+                server.serve_forever()
+        finally:
+            if loop is not None:
+                loop.stop()
     return 0
 
 
@@ -1345,6 +1492,7 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="python -m trader.serve", description="TRADER: serverul local (doar 127.0.0.1).")
     parser.add_argument("--port", type=int, help=f"foloseste doar acest port (implicit: primul liber din {PORTS[0]}-{PORTS[-1]})")
     parser.add_argument("--open", action="store_true", dest="open_window", help="deschide aplicatia intr-o fereastra Edge")
+    parser.add_argument("--radar", action="store_true", help="porneste radarul: il ruleaza la fiecare 15 minute")
     parser.add_argument("--stop", action="store_true", help="opreste TRADER daca ruleaza")
     try:
         args = parser.parse_args(argv)
@@ -1354,7 +1502,7 @@ def main(argv=None) -> int:
         raise
     ports = PORTS if args.port is None else (args.port,)
     try:
-        return _stop(ports) if args.stop else _serve(ports, args.open_window, windowless)
+        return _stop(ports) if args.stop else _serve(ports, args.open_window, windowless, args.radar)
     except Exception:
         _log(config.VAR, "TRADER could not start\n" + traceback.format_exc())
         _fail("TRADER nu a putut porni serverul local. Detalii în var\\serve.log", windowless)

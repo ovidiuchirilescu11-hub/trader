@@ -151,7 +151,7 @@ def test_only_important_and_urgent_events_pass():
 GROUPS = [("entry", "entry"), ("stop", "stop"), ("target", "target"), ("news", "news"),
           ("trend", "trend"), ("orb", "trend"), ("vwap", "trend"),
           ("move", "move"), ("volume", "move"), ("mood", "move"),
-          ("event_soon", "event"), ("event_reaction", "event")]
+          ("event_soon", "event"), ("event_reaction", "event"), ("prov", "stop")]
 
 
 @pytest.mark.parametrize("etype,group", GROUPS)
@@ -1747,3 +1747,28 @@ def test_failed_sends_stay_out_of_the_sent_log_and_are_retried():
     assert real_select_alerts(events, prefs(), sent_log, NOON + timedelta(minutes=15)) == events
     # ...but only while the event is still news: three hours on, it is dropped instead of being sent late
     assert real_select_alerts(events, prefs(), sent_log, NOON + timedelta(hours=3)) == []
+
+
+# ------------------------------------------------------------------------------------------ dedupe tie-break (Task 8 follow-up)
+
+def test_of_two_equally_urgent_copies_a_held_one_beats_an_older_one_that_is_not_held():
+    plain = ev("X:entry:d", t="2026-12-08T08:00:00Z", held=False, title_ro="older, not held")
+    held = ev("X:entry:d", t="2026-12-08T09:00:00Z", held=True, title_ro="newer, held")
+    assert select_alerts([plain, held], prefs(), [], NOON) == [held]
+    assert select_alerts([held, plain], prefs(), [], NOON) == [held]
+
+
+def test_a_held_stop_beats_an_older_urgent_copy_that_says_it_is_not_held():
+    other = ev("S:stop:d", "stop", "urgent", held=False, t="2026-12-08T08:00:00Z", title_ro="not held")
+    stop = ev("S:stop:d", "stop", "urgent", t="2026-12-08T09:00:00Z", title_ro="held stop")     # no flag: counts as held
+    assert select_alerts([other, stop], prefs(), [], NOON) == [stop]
+    assert select_alerts([other, stop], prefs(), [], at_local(3)) == [stop]                      # and it alone passes at night
+
+
+def test_the_rank_still_comes_before_the_held_flag_and_the_delivery_order_is_unchanged():
+    mild_held = ev("X:entry:d", severity="important", held=True, t="2026-12-08T08:00:00Z", title_ro="mild, held")
+    sharp = ev("X:entry:d", severity="urgent", held=False, t="2026-12-08T09:30:00Z", title_ro="sharp")
+    assert select_alerts([mild_held, sharp], prefs(), [], NOON) == [sharp]                       # rank first
+    older = ev("a", t="2026-12-08T07:00:00Z", held=False)
+    newer_held = ev("b", t="2026-12-08T09:00:00Z", held=True)
+    assert [e["id"] for e in select_alerts([newer_held, older], prefs(), [], NOON)] == ["a", "b"]   # still oldest first

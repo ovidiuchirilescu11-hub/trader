@@ -27,7 +27,7 @@ def server(tmp_path):
     data = tmp_path / "data"; (data / "inst").mkdir(parents=True)
     (data / "latest.json").write_text('{"schema":1}', "utf-8")
     kb = tmp_path / "kb"; kb.mkdir(); (kb / "ui.json").write_text('{"x":1}', "utf-8")
-    var = tmp_path / "var"; var.mkdir()
+    var = tmp_path / "var"; (var / "kv").mkdir(parents=True)
     srv = make_server(0, web, data, kb, var)
     t = threading.Thread(target=srv.serve_forever, daemon=True); t.start()
     yield f"http://127.0.0.1:{srv.server_address[1]}", var
@@ -104,7 +104,7 @@ def test_state_roundtrip_and_validation(server):
     # {"ok": true, "updated_at": ...}, and the stored document is read back with a GET.
     assert stored["ok"] is True and "updated_at" in stored
     assert json.loads(get(base + "/api/state")[2])["settings"]["account"] == 2000
-    assert json.loads((var / "state.json").read_text("utf-8"))["stars"] == ["NVDA"]
+    assert json.loads((var / STATE).read_text("utf-8"))["stars"] == ["NVDA"]
     bad = urllib.request.Request(base + "/api/state", data=b'{"evil":1}', method="PUT")
     with http_error() as e:
         urllib.request.urlopen(bad)
@@ -133,6 +133,8 @@ POSITION = {"id": "p1", "symbol": "ASML.AS", "entry": 1180.0, "qty": 0.5, "date"
 SECURITY_HEADERS = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
                     "Content-Security-Policy": "frame-ancestors 'none'"}
 OLD, NEW = "0ld0ld0ld0ld", "5ame5ame5ame"
+STATE = Path("kv") / "state__owner.json"          # where /api/state keeps the owner's state (key state:owner)
+BUNDLE = Path("kv") / "live__bundle.json"         # what /api/live and /api/intra serve (key live:bundle)
 
 
 @pytest.fixture(autouse=True)
@@ -775,7 +777,7 @@ def test_every_other_origin_is_refused_for_reads_and_writes(server, origin):
     assert raw(base, "/api/state", headers=headers)[0] == 403
     status, _, _ = raw(base, "/api/state", "PUT", body=json.dumps(state_doc()).encode(), headers=headers)
     assert status == 403
-    assert not (var / "state.json").exists()
+    assert not (var / STATE).exists()
 
 
 def test_a_request_with_two_host_or_two_origin_headers_is_refused(server):
@@ -1209,6 +1211,9 @@ def test_main_opens_the_window_then_serves_until_ctrl_c(monkeypatch):
         def __exit__(self, *exc):
             events.append("closed")
 
+        def migrate_state(self):
+            events.append("state migrated")
+
         def serve_forever(self):
             events.append("serving")
             raise KeyboardInterrupt
@@ -1216,7 +1221,7 @@ def test_main_opens_the_window_then_serves_until_ctrl_c(monkeypatch):
     monkeypatch.setattr(serve, "make_server", lambda p, **kw: FakeServer())
     monkeypatch.setattr(serve, "open_app", lambda p: events.append(f"open:{p}"))
     assert serve.main(["--port", str(port), "--open"]) == 0
-    assert events == [f"open:{port}", "serving", "closed"]
+    assert events == ["state migrated", f"open:{port}", "serving", "closed"]
 
 
 # ---- /api/state and /api/live ---------------------------------------------------------------------------------------
@@ -1235,14 +1240,73 @@ def test_state_default_matches_the_schema_doc(server):
     assert send(base, "/api/state", "GET") == (200, DEFAULT_STATE)
 
 
-def test_state_get_serves_the_stored_file_and_survives_a_corrupt_one(server):
+def test_state_get_serves_the_stored_file(server):
     base, var = server
-    (var / "state.json").write_text('{"v": 1, "stars": ["GC=F"]}', "utf-8")
+    (var / STATE).write_text('{"v": 1, "stars": ["GC=F"]}', "utf-8")
     assert send(base, "/api/state", "GET") == (200, {"v": 1, "stars": ["GC=F"]})
+
+
+# A state that is stored but cannot be read is no missing state (binding, M3 plan, store amendments): GET and PUT answer 503
+# and nothing is written, so the default state never replaces the owner's positions.
+UNREADABLE = {"half a file": "{half a file", "NaN": '{"v": 1, "settings": {"account": NaN}}', "not an object": "[1, 2]",
+              "empty": ""}
+
+
+@pytest.mark.parametrize("stored", list(UNREADABLE), ids=list(UNREADABLE))
+def test_a_stored_state_that_cannot_be_read_is_a_503_and_is_never_replaced(server, stored):
+    base, var = server
+    (var / STATE).write_text(UNREADABLE[stored], "utf-8")
+    status, reply = send(base, "/api/state", "GET")
+    assert status == 503 and reply == {"error": serve.STATE_UNREADABLE}
+    assert "ș" in serve.STATE_UNREADABLE and "ț" in serve.STATE_UNREADABLE          # comma-below, as everywhere
+    for base_stamp in (None, "2020-01-01T00:00:00.000Z"):
+        assert put(base, state_doc(), base_stamp=base_stamp) == (503, {"error": serve.STATE_UNREADABLE})
+    assert (var / STATE).read_text("utf-8") == UNREADABLE[stored]
+    assert "state:owner cannot be read" in (var / "serve.log").read_text("utf-8")
+
+
+def test_a_state_that_the_disk_will_not_give_is_a_503_too(server):
+    base, var = server
+    (var / STATE).mkdir()                                         # a folder where the file should be: reading raises OSError
+    assert send(base, "/api/state", "GET")[0] == 503
+    assert put(base, state_doc())[0] == 503
+    assert (var / STATE).is_dir()
+
+
+def test_only_a_missing_state_gets_the_default(server):
+    base, var = server
+    assert send(base, "/api/state", "GET") == (200, DEFAULT_STATE)
+    assert not (var / STATE).exists()                             # serving the default stores nothing
+
+
+def test_a_state_from_before_the_store_is_moved_in_once(server):
+    """var/state.json was where this server kept the state until the radar needed it in the store (state:owner)."""
+    base, var = server
+    old = json.dumps({**state_doc(), "updated_at": "2020-01-01T00:00:00.000Z"})
+    (var / "state.json").write_text(old, "utf-8")
+    assert send(base, "/api/state", "GET") == (200, json.loads(old))
+    assert (var / STATE).read_text("utf-8") == old                # the text as it was written
+    assert not (var / "state.json").exists() and (var / "state.json.migrated").read_text("utf-8") == old
+    (var / "state.json").write_text('{"v": 1, "stars": ["LATER"]}', "utf-8")     # a file that turns up later is not used
+    assert send(base, "/api/state", "GET") == (200, json.loads(old))
+    assert (var / "state.json").exists()
+
+
+def test_a_save_before_any_read_migrates_the_old_state_first(server):
+    base, var = server
+    (var / "state.json").write_text(json.dumps({**state_doc(stars=["OLD"]), "updated_at": "2020-01-01T00:00:00.000Z"}), "utf-8")
+    status, reply = put(base, state_doc(stars=["NEW"]), base_stamp="1999-01-01T00:00:00.000Z")     # not the stored stamp
+    assert status == 409 and reply["state"]["stars"] == ["OLD"]                # the compare saw the old state
+    assert put(base, state_doc(stars=["NEW"]), base_stamp="2020-01-01T00:00:00.000Z")[0] == 200
+    assert json.loads((var / STATE).read_text("utf-8"))["stars"] == ["NEW"]
+
+
+def test_an_old_state_file_that_is_not_json_is_left_alone_and_the_default_is_served(server):
+    base, var = server
     (var / "state.json").write_text("{half a file", "utf-8")
     assert send(base, "/api/state", "GET") == (200, DEFAULT_STATE)
-    (var / "state.json").write_text('{"v": 1, "settings": {"account": NaN}}', "utf-8")     # not JSON for a browser
-    assert send(base, "/api/state", "GET") == (200, DEFAULT_STATE)
+    assert (var / "state.json").read_text("utf-8") == "{half a file" and not (var / STATE).exists()
+    assert "state.json is not a readable JSON object" in (var / "serve.log").read_text("utf-8")
 
 
 def test_state_put_stores_the_document_and_replies_with_ok_and_the_new_stamp(server):
@@ -1253,12 +1317,12 @@ def test_state_put_stores_the_document_and_replies_with_ok_and_the_new_stamp(ser
     assert stamp != "1999-01-01T00:00:00.000Z"                              # the client's own stamp is not trusted
     moment = datetime.strptime(stamp, "%Y-%m-%dT%H:%M:%S.%fZ").replace(tzinfo=timezone.utc)    # ISO, UTC, ms, trailing Z
     assert abs((datetime.now(timezone.utc) - moment).total_seconds()) < 60
-    stored = json.loads((var / "state.json").read_text("utf-8"))
+    stored = json.loads((var / STATE).read_text("utf-8"))
     assert stored == {**state_doc(), "updated_at": stamp}
     assert send(base, "/api/state", "GET") == (200, stored)
-    assert not list(var.glob("*.tmp"))                                       # the atomic write leaves nothing behind
+    assert not list((var / "kv").glob("*.tmp"))                              # the atomic write leaves nothing behind
     status, reply2 = put(base, state_doc(stars=[]))                          # PUT replaces, it does not merge
-    assert status == 200 and json.loads((var / "state.json").read_text("utf-8"))["stars"] == []
+    assert status == 200 and json.loads((var / STATE).read_text("utf-8"))["stars"] == []
 
 
 # One fixture drives the three validators: this server, functions-lib/auth.js (cloud) and web/lib/statecheck.js.
@@ -1372,7 +1436,7 @@ def test_state_put_rejects_a_document_of_the_wrong_shape(server, name):
     base, var = server
     status, reply = put(base, BAD_DOCS[name])
     assert status == 400 and reply["error"], reply
-    assert not (var / "state.json").exists()
+    assert not (var / STATE).exists()
 
 
 @pytest.mark.parametrize("name", list(BAD_BODIES))
@@ -1380,17 +1444,17 @@ def test_state_put_rejects_bad_bodies(server, name):
     base, var = server
     status, reply = put(base, raw_body=BAD_BODIES[name])
     assert status == 400 and reply["error"]
-    assert not (var / "state.json").exists()
+    assert not (var / STATE).exists()
 
 
 def test_a_rejected_put_leaves_the_stored_state_alone(server):
     base, var = server
     assert put(base, state_doc())[0] == 200
-    before = (var / "state.json").read_bytes()
+    before = (var / STATE).read_bytes()
     for bad in (BAD_DOCS["v is 2"], BAD_DOCS["a position is null"]):
         assert put(base, bad)[0] == 400
     assert put(base, raw_body=BAD_BODIES["NaN"])[0] == 400
-    assert (var / "state.json").read_bytes() == before
+    assert (var / STATE).read_bytes() == before
 
 
 def test_the_error_names_what_is_wrong(server):
@@ -1460,10 +1524,10 @@ def test_state_put_limit_is_100_kb(server):
         return head + b"x" * (n - len(head) - len(tail)) + tail
 
     assert put(base, raw_body=doc_of_size(100 * 1024))[0] == 200
-    before = (var / "state.json").read_bytes()
+    before = (var / STATE).read_bytes()
     status, reply = put(base, raw_body=doc_of_size(100 * 1024 + 1))
     assert status == 400 and reply["error"]
-    assert (var / "state.json").read_bytes() == before
+    assert (var / STATE).read_bytes() == before
 
 
 def test_oversize_body_is_read_off_the_socket_so_the_reply_survives(server):
@@ -1480,7 +1544,7 @@ def test_oversize_body_is_read_off_the_socket_so_the_reply_survives(server):
         while chunk := conn.recv(65536):
             reply += chunk
     assert reply.startswith(b"HTTP/1.0 400") and b'"error"' in reply
-    assert not (var / "state.json").exists()
+    assert not (var / STATE).exists()
 
 
 def test_state_is_written_to_a_temp_file_and_renamed_into_place(server, monkeypatch):
@@ -1494,28 +1558,31 @@ def test_state_is_written_to_a_temp_file_and_renamed_into_place(server, monkeypa
     monkeypatch.setattr(os, "replace", spy)
     assert put(base, state_doc())[0] == 200
     [(src, dst, content)] = renames
-    assert dst.resolve() == (var / "state.json").resolve()
-    assert src != dst and src.parent.resolve() == var.resolve()                  # same folder, so the rename is atomic
+    assert dst.resolve() == (var / STATE).resolve()
+    assert src != dst and src.parent.resolve() == (var / "kv").resolve()         # same folder, so the rename is atomic
     assert json.loads(content)["stars"] == ["NVDA", "GC=F"]                      # complete before it went live
 
 
-def test_state_is_saved_through_fsutil(server, monkeypatch):
+def test_state_is_saved_through_the_store_and_fsutil(server, monkeypatch):
     base, var = server
     written = []
-    real = fsutil.write_json_atomic
-    monkeypatch.setattr(fsutil, "write_json_atomic", lambda path, obj: (written.append(Path(path).name), real(path, obj))[1])
+    real = fsutil.write_text_atomic
+    monkeypatch.setattr(fsutil, "write_text_atomic", lambda path, text: (written.append(Path(path).name), real(path, text))[1])
     assert put(base, state_doc())[0] == 200
-    assert written == ["state.json"]
+    assert written == ["state__owner.json"]                                      # state:owner, as the radar reads it
 
 
 def test_state_save_failure_is_a_500_that_is_logged_and_leaves_no_temp_file(server, monkeypatch):
+    """A failed WRITE is a server error (500); only a failed read is the 503 of the binding store rule."""
     base, var = server
-    monkeypatch.setattr(fsutil, "_sleep", lambda s: None)     # do not sit through the retries
-    (var / "state.json").mkdir()                              # the final rename can no longer succeed
-    (var / "state.json" / "keep").write_text("x", "utf-8")
+
+    def disk_full(path, text):
+        raise OSError("disk full")
+
+    monkeypatch.setattr(fsutil, "write_text_atomic", disk_full)
     status, reply = put(base, state_doc())
     assert status == 500 and reply["error"]
-    assert not list(var.glob("*.tmp"))
+    assert not list((var / "kv").glob("*.tmp")) and not (var / STATE).exists()
     assert "/api/state" in (var / "serve.log").read_text("utf-8")
 
 
@@ -1531,7 +1598,7 @@ def test_first_run_with_no_var_folder_and_no_web_folder(tmp_path):
         assert raw(base, "/")[0] == 404 and raw(base, "/data/latest.json")[0] == 404
         assert not var.exists()                                                  # reading creates nothing
         status, reply = put(base, state_doc(stars=["NVDA"]))
-        assert status == 200 and json.loads((var / "state.json").read_text("utf-8"))["stars"] == ["NVDA"]
+        assert status == 200 and json.loads((var / STATE).read_text("utf-8"))["stars"] == ["NVDA"]
         assert send(base, "/api/state", "GET")[1]["updated_at"] == reply["updated_at"]
     finally:
         srv.shutdown()
@@ -1541,11 +1608,13 @@ def test_first_run_with_no_var_folder_and_no_web_folder(tmp_path):
 def test_live_default_is_complete_and_the_job_output_is_served_when_valid(server):
     base, var = server
     assert send(base, "/api/live", "GET") == (200, DEFAULT_LIVE)
-    (var / "live.json").write_text('{"schema": 1, "radar": [{"symbol": "NVDA"}]}', "utf-8")
+    (var / BUNDLE).write_text('{"schema": 1, "radar": [{"symbol": "NVDA"}]}', "utf-8")
     assert send(base, "/api/live", "GET") == (200, {"schema": 1, "radar": [{"symbol": "NVDA"}]})
-    (var / "live.json").write_text('{"schema": 1, "radar": [{"sym', "utf-8")    # a job caught mid-write
+    (var / BUNDLE).write_text('{"schema": 1, "radar": [], "intra": {"NVDA": {"t": [1]}}}', "utf-8")   # served without intra
+    assert send(base, "/api/live", "GET") == (200, {"schema": 1, "radar": []})
+    (var / BUNDLE).write_text('{"schema": 1, "radar": [{"sym', "utf-8")    # a job caught mid-write
     assert send(base, "/api/live", "GET") == (200, DEFAULT_LIVE)
-    (var / "live.json").write_text('{"schema": 1, "radar": NaN}', "utf-8")      # strict JSON only reaches the browser
+    (var / BUNDLE).write_text('{"schema": 1, "radar": NaN}', "utf-8")      # strict JSON only reaches the browser
     assert send(base, "/api/live", "GET") == (200, DEFAULT_LIVE)
 
 
@@ -1564,33 +1633,33 @@ def test_a_save_from_a_stale_copy_is_a_409_with_the_stored_document(server):
     first = put(base, state_doc(stars=["A"]))[1]["updated_at"]
     second = put(base, state_doc(stars=["B"]), base_stamp=first)
     assert second[0] == 200 and second[1]["updated_at"] != first
-    stored = json.loads((var / "state.json").read_text("utf-8"))
+    stored = json.loads((var / STATE).read_text("utf-8"))
     status, reply = put(base, state_doc(stars=["C"]), base_stamp=first)         # still working from the first copy
     assert status == 409 and reply == {"error": "conflict", "state": stored}
-    assert json.loads((var / "state.json").read_text("utf-8")) == stored        # the conflicting save changed nothing
+    assert json.loads((var / STATE).read_text("utf-8")) == stored        # the conflicting save changed nothing
     assert stored["stars"] == ["B"]
 
 
 def test_a_save_from_the_current_copy_goes_through(server):
     base, var = server
-    (var / "state.json").write_text(json.dumps({**state_doc(), "updated_at": "2020-01-01T00:00:00.000Z"}), "utf-8")
+    (var / STATE).write_text(json.dumps({**state_doc(), "updated_at": "2020-01-01T00:00:00.000Z"}), "utf-8")
     status, reply = put(base, state_doc(stars=["NEW"]), base_stamp="2020-01-01T00:00:00.000Z")
     assert status == 200 and reply["updated_at"] > "2020-01-01T00:00:00.000Z"
-    assert json.loads((var / "state.json").read_text("utf-8"))["stars"] == ["NEW"]
+    assert json.loads((var / STATE).read_text("utf-8"))["stars"] == ["NEW"]
 
 
 def test_a_save_without_the_header_is_always_accepted(server):
     base, var = server
-    (var / "state.json").write_text(json.dumps({**state_doc(), "updated_at": "2020-01-01T00:00:00.000Z"}), "utf-8")
+    (var / STATE).write_text(json.dumps({**state_doc(), "updated_at": "2020-01-01T00:00:00.000Z"}), "utf-8")
     status, reply = put(base, state_doc(stars=["NO HEADER"]))
-    assert status == 200 and json.loads((var / "state.json").read_text("utf-8"))["stars"] == ["NO HEADER"]
+    assert status == 200 and json.loads((var / STATE).read_text("utf-8"))["stars"] == ["NO HEADER"]
 
 
 @pytest.mark.parametrize("header", ["", "null", "2020-01-01T00:00:00Z", "2019-01-01T00:00:00.000Z", "2020-01-01T00:00:00.000z"])
 def test_any_other_value_of_the_header_is_a_conflict(server, header):
     base, var = server
     stored = {**state_doc(), "updated_at": "2020-01-01T00:00:00.000Z"}
-    (var / "state.json").write_text(json.dumps(stored), "utf-8")
+    (var / STATE).write_text(json.dumps(stored), "utf-8")
     status, reply = put(base, state_doc(stars=["X"]), base_stamp=header)
     assert status == 409 and reply["state"] == stored
 
@@ -1598,18 +1667,17 @@ def test_any_other_value_of_the_header_is_a_conflict(server, header):
 def test_the_header_is_ignored_when_nothing_is_stored_yet(server):
     base, var = server
     assert put(base, state_doc(), base_stamp="2020-01-01T00:00:00.000Z")[0] == 200      # no file at all
-    (var / "state.json").write_text(json.dumps(state_doc(updated_at=None)), "utf-8")
+    (var / STATE).write_text(json.dumps(state_doc(updated_at=None)), "utf-8")
     assert put(base, state_doc(), base_stamp="2020-01-01T00:00:00.000Z")[0] == 200      # a document never saved by a client
-    (var / "state.json").write_text(json.dumps(state_doc()), "utf-8")
+    (var / STATE).write_text(json.dumps(state_doc()), "utf-8")
     assert put(base, state_doc(), base_stamp="2020-01-01T00:00:00.000Z")[0] == 200      # ... or without a stamp at all
-    (var / "state.json").write_text("{half a file", "utf-8")
-    assert put(base, state_doc(), base_stamp="2020-01-01T00:00:00.000Z")[0] == 200      # ... or unreadable
+    # (a state that is stored but unreadable is not "nothing stored": 503, see test_a_stored_state_that_cannot_be_read...)
 
 
 def test_the_header_is_checked_after_the_body_is_validated(server):
     base, var = server
     stored = {**state_doc(), "updated_at": "2020-01-01T00:00:00.000Z"}
-    (var / "state.json").write_text(json.dumps(stored), "utf-8")
+    (var / STATE).write_text(json.dumps(stored), "utf-8")
     assert put(base, BAD_DOCS["v is 2"], base_stamp="1999-01-01T00:00:00.000Z")[0] == 400
 
 
@@ -1628,7 +1696,7 @@ def test_two_saves_from_the_same_copy_cannot_both_win(server):
     for t in threads:
         t.join(30)
     assert sorted(results) == [200] + [409] * 7
-    assert len(json.loads((var / "state.json").read_text("utf-8"))["stars"]) == 1
+    assert len(json.loads((var / STATE).read_text("utf-8"))["stars"]) == 1
 
 
 # ---- login, logout, scan --------------------------------------------------------------------------------------------
@@ -1930,7 +1998,7 @@ def test_a_stalled_client_is_dropped_after_the_socket_timeout(server, monkeypatc
         half.sendall(f"PUT /api/state HTTP/1.0\r\nHost: 127.0.0.1:{port}\r\nContent-Length: 50\r\n\r\n{{".encode())
         assert half.recv(10) == b""
     assert raw(base, "/api/ping")[0] == 200                                                # the server itself is fine
-    assert not (var / "state.json").exists()
+    assert not (var / STATE).exists()
     assert "timed out" not in ((var / "serve.log").read_text("utf-8") if (var / "serve.log").exists() else "")
 
 
@@ -2024,3 +2092,208 @@ def test_stdout_and_stderr_survive_the_no_console_launcher(tmp_path):
     done = subprocess.run([sys.executable, "-c", code, str(var)], env=env, capture_output=True, text=True, timeout=60)
     assert done.returncode == 0, done.stderr
     assert "to stderr" in (var / "serve.log").read_text("utf-8")
+
+
+# ---- the radar: /api/intra, the bundle without intra, and the --radar loop (M3 task 9) -----------------------------------
+
+INTRA = {"t": [1796741100, 1796742000], "o": [1.0, 2.0], "h": [1.5, 2.5], "l": [0.5, 1.5], "c": [1.2, 2.2], "v": [10, 20]}
+
+
+def test_intra_serves_one_symbols_bars_from_the_live_bundle(server):
+    base, var = server
+    (var / BUNDLE).write_text(json.dumps({"schema": 1, "radar": [], "intra": {"NVDA": INTRA, "^GSPC": {**INTRA, "v": [1, 2]}}}), "utf-8")
+    assert send(base, "/api/intra?s=NVDA", "GET") == (200, INTRA)
+    assert send(base, "/api/intra?s=%5EGSPC", "GET") == (200, {**INTRA, "v": [1, 2]})     # ^GSPC, percent-encoded
+    for symbol in ("NOPE", "__proto__", "radar", "nvda"):                                  # own keys of intra only
+        assert send(base, f"/api/intra?s={symbol}", "GET") == (404, {"error": "fără date"}), symbol
+    for target in ("/api/intra", "/api/intra?s=", "/api/intra?x=NVDA", "/api/intra?s=" + "A" * 41):
+        assert send(base, target, "GET") == (400, {"error": "lipsește simbolul (s)"}), target
+    assert raw(base, "/api/intra?s=NVDA", "POST")[0] == 405
+
+
+@pytest.mark.parametrize("bundle", [None, '{"schema": 1, "radar": []}', '{"schema": 1, "intra": []}',
+                                    '{"schema": 1, "intra": {"NVDA": [1, 2]}}', '{"intra": {"NVDA": {"t": [1]}', '[1]'])
+def test_intra_is_a_404_without_bars_for_the_symbol(server, bundle):
+    base, var = server
+    if bundle is not None:
+        (var / BUNDLE).write_text(bundle, "utf-8")
+    assert send(base, "/api/intra?s=NVDA", "GET") == (404, {"error": "fără date"})
+
+
+def test_live_leaves_out_intra_and_changes_nothing_else(server):
+    base, var = server
+    bundle = {"schema": 1, "updated_at": "2026-12-09T10:01:00Z", "radar": [{"id": "a", "title_ro": "Țintă atinsă"}],
+              "market": [], "news": [], "calendar": [], "earnings": [], "mood": {"level": "PRUDENȚĂ"}, "meta": {"errors": []},
+              "intra": {"NVDA": INTRA}}
+    (var / BUNDLE).write_text(json.dumps(bundle), "utf-8")
+    status, reply = send(base, "/api/live", "GET")
+    assert status == 200 and reply == {k: v for k, v in bundle.items() if k != "intra"}
+    assert json.loads((var / BUNDLE).read_text("utf-8")) == bundle                        # the file keeps its intra
+
+
+def test_radar_runs_are_a_minute_after_each_quarter_hour():
+    quarter = 1_800_000_000 - 1_800_000_000 % 900                 # an epoch second on :00, :15, :30 or :45 (UTC)
+    assert [serve.radar_delay(quarter + s) for s in (0, 59, 60, 61, 899)] == [60, 1, 900, 899, 61]      # never 0: no double run
+    for offset in range(0, 7200, 37):
+        slot = quarter + offset + serve.radar_delay(quarter + offset)
+        moment = datetime.fromtimestamp(slot, tz=timezone.utc)
+        assert (moment.minute, moment.second) in ((1, 0), (16, 0), (31, 0), (46, 0))
+        assert 0 < serve.radar_delay(quarter + offset) <= 900
+
+
+def test_the_radar_command_is_the_radar_job_under_python_exe():
+    assert serve._radar_command() == [serve._python(), "-m", "trader.jobs", "radar"]
+
+
+class FakeJob:
+    def __init__(self, failures=0):
+        self.starts, self.failures = 0, failures
+
+    def start(self):
+        self.starts += 1
+        if self.starts <= self.failures:
+            raise RuntimeError("could not start")
+        return True
+
+
+def test_the_radar_loop_starts_the_job_at_every_slot_and_survives_a_bad_start():
+    job = FakeJob(failures=1)
+    just_before_a_slot = 1_800_000_000 - 1_800_000_000 % 900 + serve.RADAR_OFFSET - 0.02     # so every wait is 20 ms
+    loop = serve._RadarLoop(job, clock=lambda: just_before_a_slot, first_delay=0.01)
+    loop.start()
+    deadline = time.time() + 10
+    while job.starts < 4 and time.time() < deadline:
+        time.sleep(0.01)
+    loop.stop()
+    loop.join(5)
+    assert job.starts >= 4 and not loop.is_alive()
+    assert "radar loop: the start failed" in (serve.config.VAR / "serve.log").read_text("utf-8")
+    starts = job.starts
+    time.sleep(0.1)
+    assert job.starts == starts                                   # stopped means stopped
+
+
+def test_the_radar_loop_waits_for_the_first_slot_not_for_a_quarter_hour_from_nothing():
+    job = FakeJob()
+    loop = serve._RadarLoop(job, clock=lambda: 0.0, first_delay=3600)       # a first run an hour away: nothing yet
+    loop.start()
+    time.sleep(0.2)
+    loop.stop()
+    loop.join(5)
+    assert job.starts == 0 and not loop.is_alive()
+
+
+def test_the_server_has_a_radar_job_that_a_closing_server_ends(tmp_path):
+    srv = make_server(0, tmp_path / "w", tmp_path / "d", tmp_path / "k", tmp_path / "var")
+    stopped = []
+    try:
+        assert srv.radar.name == "radar" and srv.radar.status() == {"running": False, "last": None, "error": None}
+        srv.radar.stop = lambda: stopped.append("radar")
+    finally:
+        srv.server_close()
+    assert stopped == ["radar"]
+
+
+def test_the_radar_flag_starts_the_loop_and_stops_it_with_the_server(monkeypatch):
+    events, port = [], free_ports(1)[0]
+
+    class FakeServer:
+        server_address = ("127.0.0.1", port)
+        radar = object()
+        scan = object()
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            events.append("closed")
+
+        def migrate_state(self):
+            events.append("state migrated")
+
+        def serve_forever(self):
+            events.append("serving")
+            raise KeyboardInterrupt
+
+    class FakeLoop:
+        def __init__(self, job, scan):
+            events.append(("loop for", job is FakeServer.radar, scan is FakeServer.scan))   # it is told about the scan job
+
+        def start(self):
+            events.append("loop started")
+
+        def stop(self):
+            events.append("loop stopped")
+
+    monkeypatch.setattr(serve, "make_server", lambda p, **kw: FakeServer())
+    monkeypatch.setattr(serve, "_RadarLoop", FakeLoop)
+    assert serve.main(["--port", str(port), "--radar"]) == 0
+    # the old state is in the store before the radar's first run can read it
+    assert events == ["state migrated", ("loop for", True, True), "loop started", "serving", "loop stopped", "closed"]
+    events.clear()
+    assert serve.main(["--port", str(port)]) == 0                  # without the flag there is no loop
+    assert events == ["state migrated", "serving", "closed"]
+
+
+class FakeScan:
+    """The scan job as the loop sees it: status() says whether a scan is running."""
+
+    def __init__(self, running):
+        self.running, self.asked = running, 0
+
+    def status(self):
+        self.asked += 1
+        return {"running": self.running, "last": None, "error": None}
+
+
+def test_the_radar_loop_skips_a_slot_while_a_scan_runs_and_logs_it():
+    """The local scan (the scan button) and the radar both write the store and both use Yahoo: they must not overlap."""
+    job, scan = FakeJob(), FakeScan(running=True)
+    just_before_a_slot = 1_800_000_000 - 1_800_000_000 % 900 + serve.RADAR_OFFSET - 0.02
+    loop = serve._RadarLoop(job, scan, clock=lambda: just_before_a_slot, first_delay=0.01)
+    loop.start()
+    deadline = time.time() + 10
+    while scan.asked < 3 and time.time() < deadline:
+        time.sleep(0.01)
+    assert job.starts == 0 and scan.asked >= 3                    # three slots came and went: no radar run
+    log = (serve.config.VAR / "serve.log").read_text("utf-8")
+    assert log.count("radar loop: this slot is skipped, a scan is running") >= 3
+    scan.running = False                                          # the scan is over: the next slot runs the radar
+    while job.starts < 2 and time.time() < deadline:
+        time.sleep(0.01)
+    loop.stop()
+    loop.join(5)
+    assert job.starts >= 2 and not loop.is_alive()
+
+
+def test_the_old_state_is_moved_into_the_store_when_the_server_starts_not_at_the_first_request(tmp_path):
+    """The radar reads state:owner (var/kv/state__owner.json): with only var/state.json it would find no owner, no positions
+    and no alert settings until the first /api/state request."""
+    var = tmp_path / "var"
+    var.mkdir()
+    old = json.dumps({**state_doc(), "updated_at": "2020-01-01T00:00:00.000Z"})
+    (var / "state.json").write_text(old, "utf-8")
+    srv = make_server(0, tmp_path / "w", tmp_path / "d", tmp_path / "k", var)
+    try:
+        assert not (var / STATE).exists()                         # nothing moves while the server is only built
+        srv.migrate_state()                                       # what _serve does first
+        assert (var / STATE).read_text("utf-8") == old and (var / "state.json.migrated").read_text("utf-8") == old
+        assert not (var / "state.json").exists()
+        srv.migrate_state()                                       # once: nothing more happens
+        assert (var / STATE).read_text("utf-8") == old
+    finally:
+        srv.server_close()
+
+
+def test_starting_with_a_state_that_cannot_be_read_does_not_crash_and_leaves_everything_alone(tmp_path):
+    var = tmp_path / "var"
+    (var / "kv").mkdir(parents=True)
+    (var / STATE).write_text("{half a file", "utf-8")             # stored but unreadable: 503s for the requests, no crash here
+    (var / "state.json").write_text("{}", "utf-8")
+    srv = make_server(0, tmp_path / "w", tmp_path / "d", tmp_path / "k", var)
+    try:
+        srv.migrate_state()
+    finally:
+        srv.server_close()
+    assert (var / STATE).read_text("utf-8") == "{half a file" and (var / "state.json").exists()
+    assert "state:owner cannot be read" in (var / "serve.log").read_text("utf-8")

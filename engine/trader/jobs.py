@@ -1,7 +1,17 @@
-"""Jobs for the command line: ``python -m trader.jobs deep --universe full --out web/data [--no-refresh]``.
+"""Jobs for the command line: ``python -m trader.jobs deep --universe full --out web/data [--no-refresh]``,
+``python -m trader.jobs crypto`` and ``python -m trader.jobs radar``.
 
 The local server runs them as subprocesses and shows the last line of their standard output, a JSON summary; the
-cloud workflows run them the same way.
+cloud workflows run them the same way. The store (``store.from_env``: Cloudflare KV in the cloud, ``var/kv`` on the
+laptop) comes from the environment. On GitHub Actions a store that is not configured is a StoreError, and the job fails
+with STORE_FAILED_EXIT before it does anything else. Telegram (``notify.Telegram.from_env``) is only there in the cloud
+(GITHUB_ACTIONS=true) or with ``--telegram``, for a manual test: a job on the laptop, such as the scan button or the
+radar loop of ``serve --radar``, sends nothing, so the cloud is the one sender and no alert goes out twice.
+
+``radar`` runs ``trader.radar.run`` with the fetchers of ``trader.data.live`` and exits 0 whatever its sub-steps did
+(they record their failures in ``meta.errors``); ``crypto`` runs the deep scan on the ``fx_crypto`` universe into a
+temporary folder (web/data is left alone) and writes ``inst:grp:<n>`` (CRYPTO_GROUPS groups) and ``inst:index`` to the
+store, and the matching rows of ``scan:plans``; see ``deep`` for what the nightly run adds when it has a store (``Live``).
 
 ``deep``, the daily deep scan:
 
@@ -21,6 +31,16 @@ cloud workflows run them the same way.
 8. a summary: ``{"instruments", "analysed", "buy", "sell", "errors", "failed", "kept_previous", "mood", "top",
    "seconds"}``.
 
+With a ``Live`` (the command line gives one unless ``--no-refresh``, the offline run) the job also, before pass 2, reads
+the earnings of the US stocks (``calendar.earnings_window``, 28 days) and the high-impact events of today and tomorrow
+(``calendar.fetch_week``); after the ranking it looks up the earnings of the ``stock_eu`` rows of the top
+(``calendar.yf_next_earnings``, 60 s in all) and runs pass 2 again for the dates it found. A run over the failure share
+does nothing else. Otherwise, once the instrument files are final and before latest.json, it queues the paper picks (only from bars newer than the last queue's: the
+ledger's ``queue_bar``) and updates the ledger (``paper:ledger``, the run's date is the scan date), writes
+``<out>/scorecard.json``, ``scan:plans`` and the paper events of the day into the live bundle's feed, and sends the
+Telegram summary (never when the owner's alerts are off, silently in quiet hours). Each of those steps fails alone: the failure goes to ``latest.errors`` and the
+analysis files are still written.
+
 An instrument whose data or analysis fails goes to ``latest.errors`` and is written as FĂRĂ ANALIZĂ (with its chart
 when there are bars); the run goes on. When more than MAX_FAILED_SHARE of the universe's instruments fail
 (``failed``; a market-context symbol does not count), as when Yahoo refuses a cold cache, the data source is broken
@@ -32,27 +52,37 @@ from __future__ import annotations
 
 import argparse
 import errno
+import importlib
 import json
 import logging
 import math
 import multiprocessing
 import os
+import re
 import shutil
 import sys
 import tempfile
 import time
-from collections.abc import Mapping, Sequence
-from datetime import datetime, timezone
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from trader import config, daily, fmt, fsutil, output, pipeline, sessions
+from trader import config, daily, fmt, fsutil, notify, output, paper, pipeline, sessions
+from trader import store as kv
 from trader.consultant import BUY, NO_ANALYSIS
+from trader.data import calendar as cal
+from trader.data import live as live_data
+from trader.data import prices
 from trader.data.prices import PriceStore
+from trader.store import StoreError
 from trader.universe import Instrument, load_universe, slug, static_instruments
 
-__all__ = ["MARKET_SYMBOLS", "FX_SYMBOLS", "MAX_FAILED_SHARE", "FAILED_EXIT", "deep", "main", "too_many_failures"]
+__all__ = ["MARKET_SYMBOLS", "FX_SYMBOLS", "MAX_FAILED_SHARE", "FAILED_EXIT", "STORE_FAILED_EXIT", "Live",
+           "build_calendar", "plan_row", "crypto_groups", "deep", "crypto", "radar", "main", "too_many_failures"]
 
 log = logging.getLogger("trader.jobs")     # not __name__: under `python -m` that is "__main__", outside "trader"
 
@@ -215,14 +245,396 @@ def _write_kb(out_dir: Path, stats: Mapping) -> None:
                   type(exc).__name__, exc)
 
 
+# ------------------------------------------------------------------------------- live: store, calendar, Telegram
+
+STORE_FAILED_EXIT = 2           # the store is not configured (GitHub Actions) or failed: nothing was done or written
+EARNINGS_DAYS = 28              # the window of the US earnings, the one the app's "no earnings within 28 days" means
+EU_EARNINGS_BUDGET_S = 60.0     # all the yfinance lookups for the EU rows of the top, together
+# inst:grp:0 .. inst:grp:15. An instrument file is about 125 KB: 69 instruments in 16 groups are about 540 KB a group,
+# where 8 groups were about 1 MB (the route admits two digits: functions/api/inst/[grp].js)
+CRYPTO_GROUPS = 16
+PLANS_KEY, OWNER_KEY, BUNDLE_KEY, INDEX_KEY = "scan:plans", "state:owner", "live:bundle", "inst:index"
+PAPER_PERIOD = "6mo"            # daily history asked for the ledger's symbols: their witness rows and split checks
+FEED_MAX = 300                  # events kept in the live bundle's radar list
+# knowledge/execution.json: classes[cls].vehicle "cfd_only" and "none_at_broker"; written after a pick's name
+SUMMARY_NOTES = {"crypto": "(la XTB: doar CFD)", "stock_ro": "(nu la XTB)"}
+EARNINGS_FAILED = ("calendarul rezultatelor financiare (Nasdaq) nu s-a citit complet: rezultatele acțiunilor "
+                   "americane rămân necunoscute")
+MACRO_FAILED = "calendarul economic (ForexFactory) nu s-a putut citi: evenimentele zilei rămân necunoscute"
+_ISO = "%Y-%m-%dT%H:%M:%SZ"
+_UNREADABLE = object()          # _load: the key could not be read (which is not the same as a missing key)
+_FAILED = object()              # _attempt: the step failed
+
+
+@dataclass
+class Live:
+    """What the nightly deep job uses besides prices: the store (``scan:plans``, ``paper:ledger``, ``state:owner``,
+    ``live:bundle``), the owner's bot, the app's address for the message's link, and the clock that times the budget of
+    the EU earnings lookups."""
+    store: kv.Store
+    telegram: notify.Telegram | None = None
+    base_url: str = ""
+    clock: Callable[[], float] = time.monotonic
+    eu_budget_s: float = EU_EARNINGS_BUDGET_S
+
+
+def _telegram(force: bool = False) -> notify.Telegram:
+    """The owner's bot, but only in the cloud: on GitHub Actions (GITHUB_ACTIONS=true), or when `force` is set (``--telegram``,
+    for a manual test). A job on the laptop (the scan button, the radar loop of ``serve --radar``) gets a bot with no token,
+    whatever the environment or var/telegram.json hold: the cloud's radar and nightly scan are the only senders, so no
+    alert goes out twice (their sent logs are not shared)."""
+    cloud = os.environ.get("GITHUB_ACTIONS", "").strip().lower() == "true"
+    return notify.Telegram.from_env(config.VAR) if cloud or force else notify.Telegram(None, None)
+
+
+def _problem(exc: BaseException) -> str:
+    """One line for latest.errors: the exception's type and message, at most pipeline.ERROR_MAX characters."""
+    text = " ".join(f"{type(exc).__name__}: {exc}".split())
+    return text if len(text) <= pipeline.ERROR_MAX else text[:pipeline.ERROR_MAX - 1] + "…"
+
+
+def _attempt(errors: dict, key: str, step: Callable, *args):
+    """``step(*args)``, or _FAILED after a failure, which goes to ``errors[key]``: no extra step may stop the others, or
+    the analysis files, and a store that is down must not cost the day's analysis."""
+    try:
+        return step(*args)
+    except Exception as exc:
+        errors[key] = _problem(exc)
+        log.error("deep: %s: %s", key, errors[key])
+        return _FAILED
+
+
+def _load(store: kv.Store, key: str, errors: dict):
+    """The JSON object stored under `key`: None when the key is missing, _UNREADABLE (the reason goes to
+    ``errors[key]``) when the read failed or the value is no object. A failed read is not a missing key: a default must
+    never stand in for a value that could not be read, so the caller skips what depends on it and does not write it."""
+    try:
+        doc = store.get_json(key, None)
+    except StoreError as exc:
+        errors[key] = _problem(exc)
+        return _UNREADABLE
+    if doc is not None and not isinstance(doc, dict):
+        errors[key] = "valoarea din magazin nu este un obiect JSON"
+        return _UNREADABLE
+    return doc
+
+
+def _dict(value) -> dict:
+    return value if isinstance(value, dict) else {}
+
+
+def _read_inst(folder: Path, symbol: str) -> dict | None:
+    """The instrument file of `symbol` under `folder`/inst, or None when there is none or it cannot be read."""
+    try:
+        doc = json.loads(fsutil.read_bytes(Path(folder) / "inst" / f"{slug(symbol)}.json").decode("utf-8"))
+    except (OSError, ValueError):
+        return None
+    return doc if isinstance(doc, dict) else None
+
+
+def plan_row(doc: Mapping) -> dict:
+    """The ``scan:plans`` row of an instrument file: what the radar needs of the nightly analysis. `plan` is the top
+    row's ``{e, ea, s, t1, t2}`` (only for CUMPĂRĂ, else None); `verdict` and `conf` are spelled as the file spells them
+    ("CUMPĂRĂ", "ridicată"), because positions.advise_position reads them so; `zones` are the file's nearest zones;
+    `prev_close` is the close before the last bar."""
+    advice, bars, levels = _dict(doc.get("advice")), _dict(doc.get("bars")), _dict(doc.get("levels"))
+    plan = advice.get("plan") if advice.get("verdict") == BUY and isinstance(advice.get("plan"), Mapping) else None
+    closes = bars.get("c") if isinstance(bars.get("c"), list) else []
+    return {"s": doc.get("symbol"), "n": doc.get("name"), "c": doc.get("class"), "cur": doc.get("currency"),
+            "plan": None if plan is None else {"e": plan.get("entry"), "ea": plan.get("entry_alt"), "s": plan.get("stop"),
+                                               "t1": plan.get("t1"), "t2": plan.get("t2")},
+            "atr": doc.get("atr"), "last": doc.get("last"), "prev_close": closes[-2] if len(closes) > 1 else None,
+            "verdict": advice.get("verdict"), "conf": advice.get("confidence"),
+            "zones": levels["zones"] if isinstance(levels.get("zones"), list) else []}
+
+
+# the calendar
+
+class _Watched:
+    """``calendar.http_get_json`` that remembers the failures ``earnings_window`` swallows (it skips a day that cannot be
+    fetched), so that a window with a hole in it is not taken for a complete one."""
+
+    def __init__(self, fetch: Callable):
+        self._fetch = fetch
+        self.failures: list[BaseException] = []
+
+    def __call__(self, *args, **kwargs):
+        try:
+            return self._fetch(*args, **kwargs)
+        except Exception as exc:
+            self.failures.append(exc)
+            raise
+
+
+def _us_key(symbol) -> str:
+    """A ticker as Nasdaq and Yahoo may differ on it (BRK.B, BRK/B, BRK-B)."""
+    return re.sub(r"[./]", "-", str(symbol or "").strip().upper())
+
+
+def _iso_day(text) -> date | None:
+    try:
+        return date.fromisoformat(str(text)[:10])
+    except ValueError:
+        return None
+
+
+def _utc_time(text) -> datetime | None:
+    try:
+        when = datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return when if when.tzinfo is not None else None
+
+
+def build_calendar(insts: Sequence[Instrument], now: datetime) -> tuple[dict, dict[str, str]]:
+    """``({"earnings": {symbol: (date | None, True)}, "events_today": {currency: [titles]}}, problems)``: the deep job's
+    calendar input (see pipeline.earnings_of) and what went wrong getting it, as ``{key: text}`` for latest.errors.
+
+    earnings: only when `insts` holds US stocks. ``calendar.earnings_window(days=28)`` reads the weekdays only (about
+    52 s), and a day that fails is skipped without a word, so a window with a failed day, or an empty one, is no answer:
+    every US stock stays unchecked (not in the mapping) and "earnings" says so. From a complete window each US stock
+    is (its earliest date, True), or (None, True): checked, and none within 28 days.
+    events_today: the impact-3 events of ``calendar.fetch_week()`` that fall today or tomorrow in Europe/Bucharest, by
+    currency, with their Romanian names when the knowledge base has them. An empty answer is a failure: "macro".
+    """
+    calendar: dict = {"earnings": {}, "events_today": {}}
+    problems: dict[str, str] = {}
+    us = [i.symbol for i in insts if i.cls == "stock_us"]
+    if us:
+        watched = _Watched(cal.http_get_json)
+        try:
+            rows = cal.earnings_window(days=EARNINGS_DAYS, fetch=watched, today=now.date())
+        except Exception as exc:                  # earnings_window does not raise; a stand-in might
+            rows, watched.failures = [], [exc]
+        if rows and not watched.failures:
+            first: dict[str, str] = {}
+            for row in rows:                      # sorted by date: the first row of a symbol is its earliest
+                first.setdefault(_us_key(row.get("symbol")), row.get("date"))
+            calendar["earnings"] = {s: (_iso_day(first.get(_us_key(s))), True) for s in us}
+        else:
+            problems["earnings"] = EARNINGS_FAILED
+    try:
+        events = cal.fetch_week()
+    except Exception as exc:
+        log.warning("deep: the economic calendar failed (%s: %s)", type(exc).__name__, exc)
+        events = []
+    if not events:
+        problems["macro"] = MACRO_FAILED
+    tz = ZoneInfo(config.TZ_DISPLAY)
+    today = now.astimezone(tz).date()
+    days = {today, today + timedelta(days=1)}
+    for event in events:
+        if not isinstance(event, Mapping) or event.get("impact") != 3:
+            continue
+        when, title, currency = _utc_time(event.get("t")), event.get("name_ro") or event.get("title"), event.get("cur")
+        if when is None or when.astimezone(tz).date() not in days:
+            continue
+        if isinstance(title, str) and title.strip() and isinstance(currency, str) and currency:
+            titles = calendar["events_today"].setdefault(currency, [])
+            if title not in titles:
+                titles.append(title)
+    return calendar, problems
+
+
+def _candidates(done: Sequence[tuple]) -> list[tuple]:
+    """The picks among the rows of `done` (inst, last, advice, liquid, earnings_date, checked, file), as rank_top wants
+    them: (inst, advice, last, earnings_date, checked)."""
+    return [(inst, advice, last, earnings_date, checked)
+            for inst, last, advice, liquid, earnings_date, checked, _file in done
+            if advice.verdict == BUY and advice.plan is not None and inst.tradable and liquid]
+
+
+def _eu_earnings(symbols: Sequence[str], today: date, live: Live) -> dict[str, date]:
+    """``calendar.yf_next_earnings`` for each symbol while the budget lasts (`live.eu_budget_s` for all of them): the
+    dates it found. A symbol it knows nothing of stays unchecked: yfinance cannot say that none is coming."""
+    started, found = live.clock(), {}
+    for symbol in symbols:
+        if live.clock() - started >= live.eu_budget_s:
+            log.warning("deep: the EU earnings budget (%.0f s) ran out before %s", live.eu_budget_s, symbol)
+            break
+        day = cal.yf_next_earnings(symbol, today=today)
+        if day is not None:
+            found[symbol] = day
+    return found
+
+
+# what the nightly run does with the store and Telegram
+
+def _queue_bar(rows: Sequence[Mapping]) -> str | None:
+    """The newest closed daily bar (an ISO date) of the US stocks among the instrument `rows`: the last market to close
+    each day, so a manual scan before its close still sees the previous day's bar and the nightly run sees a new one.
+    Without US stocks, the newest of all rows; None when no row has a bar."""
+    days = [r["d"] for r in rows if r.get("c") == "stock_us" and isinstance(r.get("d"), str)]
+    days = days or [r["d"] for r in rows if isinstance(r.get("d"), str)]
+    return max(days) if days else None
+
+
+def _paper_step(store: kv.Store, ledger: dict, top: list[dict], rows: list[dict], now: datetime,
+                data_ok: bool) -> list[dict]:
+    """Queue the picks, take the new daily bars into the ledger and save it; returns the events of the update.
+
+    The scan date is the RUN's date, never the last bar's (so a crypto entry cannot fill at an open that came before
+    its pick). The picks are queued only from bars that are new: the ledger keeps `queue_bar`, the newest closed daily bar
+    (_queue_bar) of the scan that last queued, and a scan on the same bar or an older one queues nothing. Otherwise a
+    manual scan in the afternoon, which sees the same bars as last night's, would queue the next five picks of that same
+    top under today's date, and the quota of five a scan date would leave nothing for the nightly run's own picks.
+    The bars are fetched here as the source gives them, for the ledger's open trades and pending picks only:
+    PriceStore repairs rows (an open, a high, a low), and the ledger wants to see the broken ones. That fetch failing
+    for more than half of those symbols is a bad data day too (`data_ok` False: no trade closes for lack of data)."""
+    today = now.date().isoformat()
+    bar, queued = _queue_bar(rows), ledger.get("queue_bar")
+    if bar is None or not isinstance(queued, str) or bar > queued:
+        paper.queue_picks(ledger, top, today)
+        if bar is not None:
+            ledger["queue_bar"] = bar
+    wanted = sorted({t["symbol"] for t in ledger["trades"] if t.get("status") == "open"}
+                    | {p["symbol"] for p in ledger["pending"]})
+    bars = prices.yf_download(wanted, period=PAPER_PERIOD, interval="1d") if wanted else {}
+    if wanted and len(bars) * 2 < len(wanted):
+        data_ok = False
+    events = paper.update_daily(ledger, bars, {r["s"]: r["v"] for r in rows}, today, now=now, data_ok=data_ok)
+    store.put_json(paper.LEDGER_KEY, ledger)
+    return events
+
+
+def _write_scorecard(out_dir: Path, ledger: dict, benchmark, generated_at: str) -> None:
+    card = paper.scorecard(ledger, benchmark)                 # trades, avg_r and by_class are among its keys
+    fsutil.write_json_atomic(Path(out_dir) / "scorecard.json",
+                             {"schema": output.SCHEMA, "generated_at": generated_at, **card})
+
+
+def _feed_event(event: Mapping, now: datetime) -> dict:
+    """A paper event as the Azi feed shows it: detected now (its date is the bar's), never urgent (they concern the virtual
+    ledger, not the owner's money), and with the booleans every radar event carries."""
+    out = dict(event)
+    if len(str(out.get("t") or "")) <= 10:
+        out["t"] = now.strftime(_ISO)
+    if out.get("severity") == "urgent":
+        out["severity"] = "important"
+    out["held"], out["starred"] = bool(out.get("held")), bool(out.get("starred"))
+    return out
+
+
+def _forward_events(store: kv.Store, events: list[dict], now: datetime, errors: dict) -> int:
+    """Put the paper events (fara_date, possible splits, ...) into the live bundle's radar list, as the radar does with its
+    own, so that the owner sees them. A bundle that cannot be read is left alone; there may be none yet (the radar has not
+    run), then a bundle with just these events is made. An event with an id already in the list replaces it. The list
+    keeps the FEED_MAX newest. Returns how many events went in."""
+    bundle = _load(store, BUNDLE_KEY, errors)
+    if bundle is _UNREADABLE:
+        return 0
+    bundle = bundle if bundle is not None else {"schema": output.SCHEMA, "radar": [], "market": [], "news": [],
+                                                  "calendar": [], "earnings": [], "mood": {}, "meta": {}}
+    fresh = [_feed_event(e, now) for e in events]
+    ids = {e.get("id") for e in fresh}
+    radar = [e for e in bundle.get("radar") or [] if isinstance(e, dict) and e.get("id") not in ids] + fresh
+    if len(radar) > FEED_MAX:
+        newest = {id(e) for e in sorted(radar, key=lambda e: str(e.get("t") or ""), reverse=True)[:FEED_MAX]}
+        radar = [e for e in radar if id(e) in newest]
+    store.put_json(BUNDLE_KEY, {**bundle, "radar": radar})
+    return len(fresh)
+
+
+def _carried(previous) -> list[str]:
+    """The symbols a stored scan:plans carried for the owner and the ledger: those of its rows that are neither in its top
+    nor in the market strip, which every scan includes anyway. [] for a scan:plans that is missing or unreadable."""
+    if not isinstance(previous, dict):
+        return []
+    rows, top = previous.get("plans"), previous.get("top")
+    symbols = list(rows) if isinstance(rows, dict) else [r.get("s") for r in rows if isinstance(r, dict)] \
+        if isinstance(rows, list) else []
+    shown = {r.get("s") for r in top if isinstance(r, dict)} if isinstance(top, list) else set()
+    return [s for s in symbols if isinstance(s, str) and s not in shown and s not in MARKET_SYMBOLS]
+
+
+def _write_plans(store: kv.Store, out_dir: Path, latest: dict, today: str, symbols: Sequence, stats: dict) -> int:
+    """``scan:plans`` = {date, top (latest.top), plans: {symbol: plan_row}, stats}: a row for each symbol that has a file
+    under `out_dir`, and the class statistics, the very object that is <out>/kb/stats.json (the radar's provisional
+    verdicts and mood need them, and a GitHub runner has no web/data). Returns the number of rows."""
+    plans = {}
+    for symbol in dict.fromkeys(s for s in symbols if isinstance(s, str) and s):
+        doc = _read_inst(out_dir, symbol)
+        if doc is not None:
+            plans[symbol] = plan_row(doc)
+    store.put_json(PLANS_KEY, {"date": today, "top": latest["top"], "plans": plans, "stats": stats})
+    return len(plans)
+
+
+def _send_summary(live: Live, state, latest: dict, now: datetime, errors: dict) -> str:
+    """The daily Telegram summary: "sent", "silent" (quiet hours), "off" (the owner switched Telegram off), "no_bot"
+    (nothing configured), "unknown_settings" (``state:owner`` could not be read, so nobody knows whether to send) or
+    "failed" (Telegram did not take it). The picks of a class that XTB does not offer as shares get a note."""
+    bot = live.telegram
+    if bot is None or not bot.enabled():
+        return "no_bot"
+    if state is _UNREADABLE:
+        return "unknown_settings"
+    prefs = _dict(_dict(_dict(state).get("settings")).get("alerts"))
+    if prefs.get("telegram") is False:
+        return "off"
+    notes = {row["s"]: SUMMARY_NOTES[row["c"]] for row in latest["top"] if row.get("c") in SUMMARY_NOTES}
+    text = notify.format_daily_summary(latest, live.base_url, suffixes=notes)
+    silent = notify.quiet_now(prefs, now)
+    if bot.send(text, silent=silent):
+        return "silent" if silent else "sent"
+    errors["telegram"] = "mesajul zilnic nu a putut fi trimis pe Telegram"
+    return "failed"
+
+
+def _live_extras(live: Live, *, now: datetime, out_dir: Path, latest: dict, rows: list[dict], frames: Mapping,
+                 data_ok: bool, stats: dict, errors: dict[str, str]) -> dict:
+    """What the nightly run does with the store and Telegram once its files are final (module docstring). Every step is
+    on its own: a failure goes to `errors` and the others still run. A key that could not be read is not written, and
+    the steps that depend on it are skipped: no paper step without the ledger, no message without the owner's alert
+    settings (are they on, and when is it night). Returns what was done, for the summary."""
+    store, today, top = live.store, now.date().isoformat(), latest["top"]
+    report: dict = {"paper": None, "scorecard": False, "plans": 0, "feed": 0, "telegram": "off"}
+    state = _load(store, OWNER_KEY, errors)
+    ledger = _load(store, paper.LEDGER_KEY, errors)
+    if ledger is not _UNREADABLE:
+        ledger = paper.new_ledger() if ledger is None else ledger
+        events = _attempt(errors, paper.LEDGER_KEY, _paper_step, store, ledger, top, rows, now, data_ok)
+        if events is not _FAILED:
+            report["paper"] = {"open": sum(t.get("status") == "open" for t in ledger["trades"]),
+                               "pending": len(ledger["pending"]), "events": len(events)}
+            report["scorecard"] = _attempt(errors, "scorecard", _write_scorecard, out_dir, ledger, frames.get("^GSPC"),
+                                           latest["generated_at"]) is not _FAILED
+            if events:
+                fed = _attempt(errors, BUNDLE_KEY, _forward_events, store, events, now, errors)
+                report["feed"] = 0 if fed is _FAILED else fed
+    symbols = [row["s"] for row in top] + list(MARKET_SYMBOLS)           # + what the owner and the ledger hold
+    if isinstance(state, dict):
+        symbols += [p.get("symbol") for p in state.get("positions") or [] if isinstance(p, dict)]
+        symbols += list(state.get("stars") or [])
+    if isinstance(ledger, dict):
+        symbols += [t.get("symbol") for t in ledger.get("trades") or [] if t.get("status") == "open"]
+        symbols += [p.get("symbol") for p in ledger.get("pending") or []]
+    previous = None
+    if state is _UNREADABLE or ledger is _UNREADABLE:
+        # what the owner or the ledger hold is unknown tonight, and their positions must not lose their plans: the symbols
+        # the last scan carried for them stay. If that scan:plans cannot be read either, it is not rewritten (its reason
+        # is in `errors`): a write over a value that was never read could drop them for good.
+        previous = _load(store, PLANS_KEY, errors)
+        symbols += _carried(previous)
+    if previous is not _UNREADABLE:
+        plans = _attempt(errors, PLANS_KEY, _write_plans, store, out_dir, latest, today, symbols, stats)
+        report["plans"] = 0 if plans is _FAILED else plans
+    sent = _attempt(errors, "telegram", _send_summary, live, state, latest, now, errors)
+    report["telegram"] = "failed" if sent is _FAILED else sent
+    return report
+
+
 def deep(universe_mode: str = "full", out_dir: Path = config.WEB_DATA, workers: int | None = None,
-         refresh: bool = True, *, now: datetime | None = None, calendar: Mapping | None = None) -> dict:
+         refresh: bool = True, *, now: datetime | None = None, calendar: Mapping | None = None,
+         live: Live | None = None) -> dict:
     """The deep scan (module docstring) into `out_dir`. Returns the summary.
 
     workers: pass-1 processes (None: default_workers(); 1: no subprocess). refresh: download new prices (False:
     the cache only). now: the scan's clock, a time with a zone (default: now); it decides which bars are closed and
     which weeks and months are over, stamps the files (generated_at) and dates the calendar. calendar: the earnings
-    and the high-impact events of today and tomorrow (see pipeline.earnings_of); without one, both are unknown.
+    and the high-impact events of today and tomorrow (see pipeline.earnings_of); without one, both are unknown, unless
+    `live` is given: then they are read (build_calendar). live: the store and Telegram of the nightly run (see the
+    module docstring); None: the files only, offline, as the tests and `--no-refresh` run it.
     """
     started = time.perf_counter()
     now = _utc(now)
@@ -237,6 +649,7 @@ def deep(universe_mode: str = "full", out_dir: Path = config.WEB_DATA, workers: 
     frames = store.daily(symbols, refresh=refresh)
     wanted = set(symbols)
     errors = {s: str(why) for s, why in dict(getattr(store, "errors", None) or {}).items() if s in wanted}
+    data_ok = len(errors) * 2 <= len(symbols)           # at least half of the run's price fetches are fresh
     closed: dict[str, pd.DataFrame] = {}
     for symbol in symbols:
         frame = frames.get(symbol)
@@ -268,14 +681,18 @@ def deep(universe_mode: str = "full", out_dir: Path = config.WEB_DATA, workers: 
         log.info("deep: pass 1 done for %d instruments in %.0f s", len(results), time.perf_counter() - started)
         passes = [p for inst in insts if (p := results.get(inst.symbol, (None, None))[0]) is not None]
         pool = pipeline.pools(passes)
+        if calendar is None and live is not None:
+            calendar, problems = build_calendar(insts, now)
+            errors.update(problems)                 # the files are still written: those instruments stay unchecked
         mood = daily.market_mood({s: closed[s] for s in daily.MOOD_SYMBOLS if s in closed},
                                  events=pipeline.events_of(calendar, "USD"))
 
         # pass 2, and every finished file in the temporary folder: whether they replace the published ones is
         # decided once the whole universe is known
         finished = Path(tmp) / "done"
-        done = []
-        for inst in insts:
+
+        def finish(inst, calendar):
+            """Pass 2 and the finished file of one instrument, in `finished`: its row of `done`."""
             p, error = results.get(inst.symbol, (None, None))
             advice, signal_rows, file = pipeline.no_analysis(), [], None
             if p is not None and p.ok:
@@ -300,7 +717,21 @@ def deep(universe_mode: str = "full", out_dir: Path = config.WEB_DATA, workers: 
             if error:
                 errors[inst.symbol] = error
                 log.warning("deep: %s: %s", inst.symbol, error)
-            done.append((inst, last, advice, liquid, earnings_date, checked, file))
+            return inst, last, advice, liquid, earnings_date, checked, file
+
+        done = [finish(inst, calendar) for inst in insts]
+        if live is not None:
+            # the EU names of the top have no Nasdaq date: ask yfinance, within the budget, and run pass 2 again for
+            # each date found, so that the flag, the file and the row agree
+            eu = [c[0].symbol for c in pipeline.rank_top(_candidates(done), key=lambda c: c[:2])
+                  if c[0].cls == "stock_eu"]
+            found = _eu_earnings(eu, now.date(), live) if eu else {}
+            if found:
+                dates = calendar.get("earnings") if isinstance(calendar, Mapping) else None
+                calendar = {**(calendar if isinstance(calendar, Mapping) else {}),
+                            "earnings": {**(dates if isinstance(dates, Mapping) else {}),
+                                         **{s: (day, True) for s, day in found.items()}}}
+                done = [finish(row[0], calendar) if row[0].symbol in found else row for row in done]
 
         # over the failure share, the published analysis stays when it is no poorer than this one (a first run that
         # Yahoo refused entirely must not hold back every later one)
@@ -314,8 +745,10 @@ def deep(universe_mode: str = "full", out_dir: Path = config.WEB_DATA, workers: 
                       MAX_FAILED_SHARE * 100,
                       f"{out_dir} keeps the previous analysis ({published} analysed, this one {analysed})" if keep
                       else "there is no analysis as good to keep, so this one is written")
+        stats = None
         if not keep:
-            _write_kb(out_dir, pipeline.class_stats(pool, pipeline.base_pools(passes)))
+            stats = pipeline.class_stats(pool, pipeline.base_pools(passes))
+            _write_kb(out_dir, stats)
         rows, candidates = [], []
         for inst, last, advice, liquid, earnings_date, checked, file in done:
             if not keep:
@@ -348,18 +781,132 @@ def deep(universe_mode: str = "full", out_dir: Path = config.WEB_DATA, workers: 
                   "fx": {currency: output.r6(rate) for currency, rate in fx.items()},
                   "markets": _market_rows(closed, results, known), "top": top, "instruments": rows,
                   "counts": counts, "errors": dict(sorted(errors.items()))}
+        report = None
+        if live is not None and not over:            # a run over the failure share is not published: nothing goes out
+            report = _live_extras(live, now=now, out_dir=out_dir, latest=latest, rows=rows, frames=frames,
+                                  data_ok=data_ok, stats=output._stats_file(stats), errors=errors)   # = kb/stats.json
+            latest["errors"] = dict(sorted(errors.items()))      # with what the extra steps could not do
         if not keep:
             output.write_latest(out_dir / "latest.json", latest)
-    return {"instruments": counts["total"], "analysed": counts["analysed"], "buy": counts["buy"],
-            "sell": counts["sell"], "errors": len(errors), "failed": sum(i.symbol in errors for i in insts),
-            "kept_previous": keep, "mood": mood["level"], "top": [t["s"] for t in top],
+    summary = {"instruments": counts["total"], "analysed": counts["analysed"], "buy": counts["buy"],
+               "sell": counts["sell"], "errors": len(errors), "failed": sum(i.symbol in errors for i in insts),
+               "kept_previous": keep, "mood": mood["level"], "top": [t["s"] for t in top],
+               "seconds": round(time.perf_counter() - started, 1)}
+    if live is not None:
+        summary["live"] = report if report is not None else {"skipped": "prea multe instrumente fără date"}
+    return summary
+
+
+def crypto_groups(symbols: Iterable[str]) -> dict[str, int]:
+    """{symbol: group number}: the sorted symbols dealt round-robin over the CRYPTO_GROUPS groups of the store, so that a
+    symbol keeps its group (the universe changes a few times a year) and the groups are as even as they can be."""
+    return {symbol: k % CRYPTO_GROUPS for k, symbol in enumerate(sorted(symbols))}
+
+
+def crypto(*, now: datetime | None = None, workers: int | None = None, refresh: bool = True,
+           store: kv.Store | None = None) -> dict:
+    """The crypto job (every 4 hours): the deep scan of the ``fx_crypto`` universe (crypto, forex, commodities) into a
+    temporary folder, so web/data stays as the nightly deploy left it, then to the store: ``inst:grp:0`` .. ``inst:grp:15``
+    ({symbol: instrument file}, the universe's sorted symbols dealt round-robin, so a symbol keeps its group), ``inst:index``
+    ({symbol: group}) and the matching rows of the stored ``scan:plans`` (a row is a symbol already in it; the top and the
+    other rows stay). An instrument without a file this run is left out of its group, never shown with an older day's
+    advice. A scan over the failure share writes nothing (``kept_previous``: the stored copies are no worse); a
+    ``scan:plans`` that cannot be read is not written. The calendar is the week's events only (no US stocks here).
+
+    Returns ``{"job", "instruments", "analysed", "failed", "kept_previous", "store_failed", "groups", "plans", "errors",
+    "seconds"}``; `store_failed` is true when a write to the store failed."""
+    started = time.perf_counter()
+    now = _utc(now)
+    store = kv.from_env() if store is None else store
+    insts = list(load_universe("fx_crypto"))
+    calendar, errors = build_calendar(insts, now)
+    summary: dict = {"job": "crypto", "kept_previous": False, "store_failed": False, "groups": 0, "plans": 0}
+    tmp_root = Path(config.VAR) / "tmp"
+    tmp_root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix=TMP_PREFIX + "crypto-", dir=tmp_root, ignore_cleanup_errors=True) as tmp:
+        out = Path(tmp) / "data"
+        scan = deep("fx_crypto", out_dir=out, workers=workers, refresh=refresh, now=now, calendar=calendar)
+        summary.update({k: scan[k] for k in ("instruments", "analysed", "failed")})
+        if too_many_failures(scan["failed"], scan["instruments"]):
+            summary["kept_previous"] = True
+            log.error("crypto: %d of %d instruments failed, more than %.0f%%: the stored copies stay", scan["failed"],
+                      scan["instruments"], MAX_FAILED_SHARE * 100)
+        else:
+            group_of = crypto_groups(i.symbol for i in insts)
+            docs = {s: doc for s in group_of if (doc := _read_inst(out, s)) is not None}
+            groups = [{s: doc for s, doc in docs.items() if group_of[s] == n} for n in range(CRYPTO_GROUPS)]
+            writes = [_attempt(errors, f"inst:grp:{n}", store.put_json, f"inst:grp:{n}", members)
+                      for n, members in enumerate(groups)]
+            writes.append(_attempt(errors, INDEX_KEY, store.put_json, INDEX_KEY, {s: group_of[s] for s in docs}))
+            summary["groups"] = sum(w is not _FAILED for w in writes[:-1])
+            plans = _load(store, PLANS_KEY, errors)                 # None: no nightly scan yet; _UNREADABLE: hands off
+            if isinstance(plans, dict) and isinstance(plans.get("plans"), dict):
+                matching = [s for s in docs if s in plans["plans"]]
+                for s in matching:
+                    plans["plans"][s] = plan_row(docs[s])
+                if matching:
+                    writes.append(_attempt(errors, PLANS_KEY, store.put_json, PLANS_KEY, plans))
+                    summary["plans"] = len(matching) if writes[-1] is not _FAILED else 0
+            summary["store_failed"] = any(w is _FAILED for w in writes)
+    summary.update({"errors": errors, "seconds": round(time.perf_counter() - started, 1)})
+    return summary
+
+
+def radar(*, now: datetime | None = None, store: kv.Store | None = None, telegram: notify.Telegram | None = None,
+          fetchers: live_data.LiveFetchers | None = None, force_telegram: bool = False) -> dict:
+    """The 15-minute radar: ``trader.radar.run(store, fetch_intraday, fetch_movers, telegram, now=now)`` with the real
+    fetchers (``trader.data.live``). Returns its summary, ``{"job", "events", "alerts_sent", "watch", "errors",
+    "seconds"}``, lists counted; the errors are the radar's own and the fetchers'. What the radar's sub-steps do wrong goes
+    to ``meta.errors`` and does not fail the job; a StoreError does (see main). ``trader.radar`` is imported here, not at
+    the top, so that the other jobs run without it. The bot is real only in the cloud or with `force_telegram` (_telegram);
+    on the laptop the radar gets one with no token and sends nothing."""
+    started = time.perf_counter()
+    now = _utc(now)
+    store = kv.from_env() if store is None else store
+    telegram = _telegram(force_telegram) if telegram is None else telegram
+    fetchers = live_data.LiveFetchers() if fetchers is None else fetchers
+    result = importlib.import_module("trader.radar").run(store, fetchers.intraday, fetchers.movers, telegram, now=now)
+    result = result if isinstance(result, Mapping) else {}
+
+    def count(value):
+        return len(value) if isinstance(value, (list, tuple, set, dict)) else value
+
+    problems = result.get("errors")
+    problems = list(problems) if isinstance(problems, (list, tuple)) else []
+    return {"job": "radar", "events": count(result.get("events")), "alerts_sent": count(result.get("alerts_sent")),
+            "watch": count(result.get("watch")), "errors": [str(e)[:pipeline.ERROR_MAX] for e in problems + fetchers.errors],
             "seconds": round(time.perf_counter() - started, 1)}
 
 
+TELEGRAM_HELP = ("trimite pe Telegram și de pe acest calculator (doar pentru probe manuale; în cloud merge singur, "
+                 "iar local nu se trimite nimic)")
+
+
+def _deep_command(args: argparse.Namespace) -> tuple[dict, int]:
+    live = None
+    if args.refresh:        # --no-refresh is the offline run: no calendar, no store, no Telegram, nothing sent
+        live = Live(kv.from_env(), _telegram(args.telegram), os.environ.get("TRADER_BASE_URL", "").strip())
+    summary = deep(args.universe, out_dir=args.out, workers=args.workers, refresh=args.refresh, live=live)
+    return summary, FAILED_EXIT if too_many_failures(summary["failed"], summary["instruments"]) else 0
+
+
+def _crypto_command(args: argparse.Namespace) -> tuple[dict, int]:
+    summary = crypto(workers=args.workers, refresh=args.refresh)
+    return summary, FAILED_EXIT if summary["kept_previous"] else STORE_FAILED_EXIT if summary["store_failed"] else 0
+
+
+def _radar_command(args: argparse.Namespace) -> tuple[dict, int]:
+    return radar(force_telegram=args.telegram), 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
-    """``python -m trader.jobs deep [--universe full|mini|fx_crypto] [--out DIR] [--workers N] [--no-refresh]``.
+    """``python -m trader.jobs deep [--universe full|mini|fx_crypto] [--out DIR] [--workers N] [--no-refresh]``,
+    ``python -m trader.jobs crypto [--workers N] [--no-refresh]`` and ``python -m trader.jobs radar``.
     Prints the summary as one JSON line, the last line of standard output. Exits with FAILED_EXIT when more than
-    MAX_FAILED_SHARE of the universe failed (the previous analysis was kept, or there was none as good to keep)."""
+    MAX_FAILED_SHARE of the universe failed (the previous analysis was kept, or there was none as good to keep), and with
+    STORE_FAILED_EXIT when the store is not configured (GitHub Actions without the Cloudflare secrets: the job does
+    nothing), when the radar's run raises a StoreError, or when the crypto job could not write to it. The radar exits 0
+    otherwise, whatever its sub-steps did."""
     for stream in (sys.stdout, sys.stderr):     # Romanian text on a Windows console (cp1252) would crash print()
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:
@@ -373,18 +920,30 @@ def main(argv: Sequence[str] | None = None) -> int:
     deep_args.add_argument("--out", type=Path, default=config.WEB_DATA, help="dosarul în care se scriu datele")
     deep_args.add_argument("--workers", type=int, default=None, help="procese de lucru (implicit: nucleele - 1)")
     deep_args.add_argument("--no-refresh", dest="refresh", action="store_false",
-                           help="doar prețurile din cache, fără descărcare")
+                           help="doar prețurile din cache, fără descărcare (rulare offline: fără calendar, fără "
+                                "magazin, fără Telegram)")
+    deep_args.add_argument("--telegram", action="store_true", help=TELEGRAM_HELP)
+    crypto_args = jobs.add_parser("crypto", help="analiza crypto, forex și mărfuri, scrisă în magazin (grupurile inst:grp)")
+    crypto_args.add_argument("--workers", type=int, default=None, help="procese de lucru (implicit: nucleele - 1)")
+    crypto_args.add_argument("--no-refresh", dest="refresh", action="store_false",
+                             help="doar prețurile din cache, fără descărcare")
+    radar_args = jobs.add_parser("radar", help="radarul de 15 minute: alerte și datele live")
+    radar_args.add_argument("--telegram", action="store_true", help=TELEGRAM_HELP)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s", stream=sys.stderr)
     trader_log = logging.getLogger("trader")
     level = trader_log.level
     trader_log.setLevel(logging.INFO)
+    command = {"deep": _deep_command, "crypto": _crypto_command, "radar": _radar_command}[args.job]
     try:
-        summary = deep(args.universe, out_dir=args.out, workers=args.workers, refresh=args.refresh)
+        summary, code = command(args)
+    except StoreError as exc:               # no store (or a broken one): nothing saves the job's data, so it fails
+        log.error("%s: %s", args.job, exc)
+        summary, code = {"job": args.job, "error": _problem(exc)}, STORE_FAILED_EXIT
     finally:
         trader_log.setLevel(level)
-    print(json.dumps(summary, ensure_ascii=False), flush=True)
-    return FAILED_EXIT if too_many_failures(summary["failed"], summary["instruments"]) else 0
+    print(json.dumps(fsutil.json_safe(summary), ensure_ascii=False), flush=True)
+    return code
 
 
 if __name__ == "__main__":

@@ -64,7 +64,7 @@ ping -n 4 127.0.0.1 >nul
 
 rem --- 3. pornirea (fara fereastra de consola) ---
 :run
-start "" ".venv\Scripts\pythonw.exe" -m trader.serve --open
+start "" ".venv\Scripts\pythonw.exe" -m trader.serve --open --radar
 popd
 exit /b 0
 
