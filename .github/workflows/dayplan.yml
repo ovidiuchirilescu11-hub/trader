@@ -1,0 +1,56 @@
+name: dayplan
+
+# Planul zilei: 0-2 setups to place at XTB as pending orders before a session opens. The Cloudflare Worker trader-cron
+# (cron/worker.js) starts it on weekdays at 08:37 Berlin time (the Europe plan) and at 09:07 New York time (the US plan);
+# without the session input it picks the plan by the Berlin clock. It writes dayplan:eu or dayplan:us, the paper ledger
+# dayplan:ledger and the list of items still waiting to be evaluated, dayplan:pending, to KV, and sends the Telegram
+# message; a run that starts after its session has opened (a late or a manual one) evaluates but publishes nothing. It has
+# a concurrency group of its own, so it never waits for or replaces a run of trader-state (radar, crypto, deep). No site
+# deploy: the app reads the plan from KV.
+on:
+  workflow_dispatch:
+    inputs:
+      session:
+        description: "eu or us (empty: eu before 12:00 in Berlin, else us)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trader-dayplan
+  cancel-in-progress: false
+
+jobs:
+  dayplan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONUTF8: "1"
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      KV_NAMESPACE_ID: ${{ secrets.KV_NAMESPACE_ID }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      SESSION: ${{ inputs.session }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: engine/pyproject.toml
+      - run: pip install -e engine
+      # Read-only: the nightly deep job saves the price cache; this job starts from it, so it only downloads the last
+      # days of the daily bars. Never saved from here.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            var/cache/daily
+            var/cache/yf
+          key: daily-${{ github.run_id }}
+          restore-keys: daily-
+      # The input goes through the environment, never into the script text.
+      - run: python -m trader.jobs dayplan ${SESSION:+--session "$SESSION"}

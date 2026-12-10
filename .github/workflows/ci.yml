@@ -25,4 +25,4 @@ jobs:
           node-version: "24"
       - run: pip install -e "engine[dev]"
       - run: pytest engine/tests -q
-      - run: node --test "web/tests/*.test.mjs" "functions-lib/*.test.mjs"
+      - run: node --test "web/tests/*.test.mjs" "functions-lib/*.test.mjs" "cron/*.test.mjs"

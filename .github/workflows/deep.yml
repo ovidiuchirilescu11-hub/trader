@@ -1,9 +1,8 @@
 name: deep
 
 # Full analysis of the whole universe after the US close, then publish the site.
+# Started at 21:20 UTC on weekdays by the Cloudflare Worker trader-cron (cron/worker.js), not by GitHub's scheduler.
 on:
-  schedule:
-    - cron: "20 21 * * 1-5"
   workflow_dispatch:
 
 permissions:

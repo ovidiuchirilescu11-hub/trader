@@ -237,6 +237,41 @@ export function getLive(force = false) {
   return liveP;
 }
 
+// ---- day plan (Planul zilei) ---------------------------------------------------------
+
+const DAYPLAN_TTL = 60_000;
+let dayPlanP = null;
+let dayPlanAt = 0;
+let dayPlanLast; // the last good answer; undefined until there is one
+
+// `items` is left as the API sent it: a plan whose items are not a list is a damaged plan, and turning that into [] would make
+// the card say "no setup today" about a plan that may have had one (the card shows it as unreadable instead).
+function normalizeDayPlan(d) {
+  if (!isObj(d)) return null;
+  const plan = (p) => (isObj(p) ? { ...p, skipped: arr(p.skipped), paper: isObj(p.paper) ? p.paper : null } : null);
+  return { eu: plan(d.eu), us: plan(d.us), recent: arr(d.recent) };
+}
+
+/**
+ * The day plan (/api/dayplan): {eu, us, recent}, each plan an object or null (none yet), recent the last paper
+ * results (newest first). Cached for 60 s, never rejects: when the request fails the last good answer is kept, and
+ * null means the plan cannot be read at all ("not available", unlike {eu: null, us: null, recent: []}: no plan yet).
+ */
+export function getDayPlan(force = false) {
+  if (dayPlanP && !force && Date.now() - dayPlanAt < DAYPLAN_TTL) return dayPlanP;
+  dayPlanAt = Date.now();
+  dayPlanP = request("/api/dayplan", { timeout: 12000 }).then(normalizeDayPlan, () => null).then((v) => {
+    if (v) dayPlanLast = v;
+    return v ?? dayPlanLast ?? null;
+  });
+  return dayPlanP;
+}
+
+/** The last good answer of getDayPlan(), or undefined before the first: a redraw can show it without waiting. */
+export function lastDayPlan() {
+  return dayPlanLast;
+}
+
 // ---- live prices (M3 T10a) ---------------------------------------------------------
 
 /**

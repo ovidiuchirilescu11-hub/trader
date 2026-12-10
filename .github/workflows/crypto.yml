@@ -1,9 +1,8 @@
 name: crypto
 
 # Crypto, forex and commodities trade around the clock: re-analyse them every 4 hours (KV only).
+# Started by the Cloudflare Worker trader-cron (cron/worker.js), not by GitHub's scheduler.
 on:
-  schedule:
-    - cron: "5 */4 * * *"
   workflow_dispatch:
 
 permissions:

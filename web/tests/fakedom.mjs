@@ -4,6 +4,9 @@
 //
 // Selectors: one compound selector ("p", ".a.b", "[data-live]", "[data-live=\"NVDA\"]", "p.live-st"), optionally
 // after ":scope > " (direct children only).
+//
+// <template> is there for web/lib/icons.js icon(): setting its innerHTML to ONE element ("<svg ...>...</svg>") puts that
+// element, with its attributes and inner markup (.html), in .content; cloneNode() copies it. Nothing else is parsed.
 
 export class FakeNode {
   constructor() {
@@ -139,6 +142,32 @@ export class FakeElement extends FakeNode {
   querySelector(selector) {
     return this.querySelectorAll(selector)[0] ?? null;
   }
+
+  cloneNode(deep = false) {
+    const copy = new FakeElement(this.localName);
+    for (const [k, v] of this.attributes) copy.attributes.set(k, v);
+    copy.html = this.html;
+    if (deep) for (const c of this.childNodes) copy.append(c instanceof FakeElement ? c.cloneNode(true) : new FakeText(c.data));
+    return copy;
+  }
+}
+
+/** <template>: innerHTML takes ONE element (icons: an <svg ...>...</svg>) and puts it in .content. */
+export class FakeTemplate extends FakeElement {
+  constructor() {
+    super("template");
+    this.content = new FakeFragment();
+  }
+
+  set innerHTML(html) {
+    const m = /^\s*<([a-z][a-z0-9]*)\b([^>]*)>([\s\S]*)<\/\1>\s*$/i.exec(String(html));
+    const root = new FakeElement(m ? m[1] : "div");
+    if (m) {
+      for (const a of m[2].matchAll(/([\w:-]+)="([^"]*)"/g)) root.setAttribute(a[1], a[2]);
+      root.html = m[3];
+    }
+    this.content.replaceChildren(root);
+  }
 }
 
 function detach(n) {
@@ -189,7 +218,7 @@ export function installFakeDom() {
   const body = new FakeElement("body");
   const document = {
     head, body, visibilityState: "visible",
-    createElement: (tag) => new FakeElement(tag),
+    createElement: (tag) => (String(tag).toLowerCase() === "template" ? new FakeTemplate() : new FakeElement(tag)),
     createElementNS: (_ns, tag) => new FakeElement(tag),
     createTextNode: (text) => new FakeText(text),
     createDocumentFragment: () => new FakeFragment(),

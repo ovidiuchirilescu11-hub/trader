@@ -13,7 +13,8 @@
 // connection costs one 8 s wait, not one per request, and a network that is back wins at once.
 // Everything else goes straight to the network and is never stored: /api/state, /api/login,
 // /api/logout, /api/scan, /api/intra, the live prices (/api/quote, /api/quotes: a saved copy would
-// show an old price as live), the login page, non-GET requests, other origins.
+// show an old price as live), the day plan (/api/dayplan: its orders are for one day, a saved copy
+// could show a plan that was replaced), the login page, non-GET requests, other origins.
 // Only plain 200 answers are stored: a 302 to the login page, a 401, a redirected answer or an
 // error page never ends up in the cache. When the server says the session is over (401 for data,
 // or "/" redirected to the login page) every saved copy is deleted: the second line of defence
@@ -35,6 +36,7 @@ const SHELL = [
   "/lib/api.js",
   "/lib/chart.js",
   "/lib/claude.js",
+  "/lib/dayplan.js",
   "/lib/dom.js",
   "/lib/format.js",
   "/lib/icons.js",
@@ -79,7 +81,7 @@ const SHELL_PREFIXES = ["/lib/", "/views/", "/icons/", "/vendor/"];
 const DATA_PATHS = ["/data/latest.json", "/api/live"];
 const DATA_PREFIXES = ["/data/inst/", "/data/kb/"];
 const NEVER = [
-  "/api/state", "/api/login", "/api/logout", "/api/scan", "/api/intra", "/api/quote", "/api/quotes",
+  "/api/state", "/api/login", "/api/logout", "/api/scan", "/api/intra", "/api/quote", "/api/quotes", "/api/dayplan",
   "/login.html", "/login", "/sw.js",
 ];
 

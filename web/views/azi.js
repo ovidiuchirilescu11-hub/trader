@@ -1,8 +1,9 @@
-// Azi (#/azi, home): what to do today. Market mood, a short to-do summary, market tiles,
-// radar changes, today's buy ideas with plan and size, the owner's positions with their
-// advice, what to avoid and today's calendar. Phone/tablet: one column in the order of the
-// spec; from 1100px: a main column (to-do, ideas, positions, avoid) and a side column (mood,
-// markets, radar, calendar). The DOM is built in the on-screen order of the current width.
+// Azi (#/azi, home): what to do today. Planul zilei (today's pending orders, first), market
+// mood, a short to-do summary, market tiles, radar changes, today's buy ideas with plan and
+// size, the owner's positions with their advice, what to avoid and today's calendar.
+// Phone/tablet: one column in the order of the spec; from 1100px: a main column (Planul zilei,
+// to-do, ideas, positions, avoid) and a side column (mood, markets, radar, calendar). The DOM
+// is built in the on-screen order of the current width (arrange).
 //
 // selfManaged: store changes redraw the view in place (scroll and focus kept), the app never
 // re-renders it for them. live: the app re-renders it in place when new radar data arrives;
@@ -23,6 +24,7 @@ import {
 } from "./pozitii.js";
 import { liveSlot, quoteOf, fillLiveStatus } from "../lib/live.js";
 import { planStatus, statusOpts } from "../lib/planstatus.js";
+import { dayPlanCard, watchDayPlan } from "../lib/dayplan.js";
 
 export const selfManaged = true;
 export const live = true;
@@ -87,7 +89,23 @@ const skRow = (key) => h("div", { class: "row", "data-key": key, tabindex: key ?
 
 // ---- header & onboarding ------------------------------------------------------------------
 
-function header(ctx, redraw) {
+/**
+ * What the refresh button does: reloads the analysis and the radar (ctx.reloadData) and asks for Planul zilei again
+ * (plan.refresh(true), which is api.getDayPlan(true)), both at once; the card redraws itself when the plan changed.
+ * Resolves with what is new: {analysis, live, plan}.
+ */
+export async function refreshAzi(ctx, plan) {
+  const before = ctx.latest?.generated_at;
+  const liveBefore = ctx.live?.updated_at ?? null;
+  const [, planChanged] = await Promise.all([ctx.reloadData(), plan.refresh(true)]);
+  return {
+    analysis: ctx.latest?.generated_at !== before,
+    live: (ctx.live?.updated_at ?? null) !== liveBefore,
+    plan: planChanged,
+  };
+}
+
+function header(ctx, redraw, plan) {
   const latest = ctx.latest;
   const live = ctx.live;
   const now = Date.now();
@@ -100,23 +118,22 @@ function header(ctx, redraw) {
     title: "Verifică dacă au apărut date noi", "aria-label": "Verifică dacă au apărut date noi",
     onClick: async () => {
       if (busy) return;
-      const before = ctx.latest?.generated_at;
-      const liveBefore = ctx.live?.updated_at ?? null;
       busy = true;
       btn.setAttribute("aria-busy", "true");
       btn.classList.add("spin");
+      let news;
       try {
-        await ctx.reloadData();
+        news = await refreshAzi(ctx, plan);
       } finally {
         busy = false;
         btn.removeAttribute("aria-busy");
         btn.classList.remove("spin");
       }
-      // a new analysis (or new radar data, live view) re-renders the view (app.js)
-      if (ctx.signal.aborted || ctx.latest?.generated_at !== before) return;
-      if ((ctx.live?.updated_at ?? null) !== liveBefore) return redraw();
+      // a new analysis (or new radar data, live view) re-renders the view (app.js); a new plan has redrawn the card already
+      if (ctx.signal.aborted || news.analysis) return;
+      if (news.live) return redraw();
       if (api.isOffline()) toast("Ești offline: vezi datele salvate.", { kind: "err" });
-      else toast("Datele sunt la zi.", { kind: "ok" });
+      else toast(news.plan ? "Planul zilei s-a actualizat." : "Datele sunt la zi.", { kind: "ok" });
     },
   }, icon("refresh"));
   return pageHead("Ce să faci azi", {
@@ -557,7 +574,19 @@ function calendarSection(items) {
 
 // ---- page -------------------------------------------------------------------------------------------
 
-function page(ctx, { ui, insts, redraw, wide, onSaved }) {
+/**
+ * The sections in on-screen order. Planul zilei comes first in both layouts: one column on phone and tablet; from
+ * 1100px a main column (it, the to-do, ideas, positions, avoid) and a side column.
+ */
+export function arrange(s, wide) {
+  return wide
+    ? h("div", { class: "azi-grid" },
+      h("div", { class: "azi-main" }, s.dayplan, s.plan, s.top, s.pos, s.avoid),
+      h("div", { class: "azi-side" }, s.mood, s.mkts, s.changed, s.cal))
+    : [s.dayplan, s.mood, s.plan, s.mkts, s.changed, s.top, s.pos, s.avoid, s.cal];
+}
+
+function page(ctx, { ui, insts, redraw, wide, onSaved, dayplan, plan }) {
   const latest = ctx.latest;
   const live = ctx.live;
   const state = ctx.state;
@@ -567,6 +596,7 @@ function page(ctx, { ui, insts, redraw, wide, onSaved }) {
   const calendar = todayCalendar(live);
   const s = {
     // top-level cards get an h2 title (card() makes h3), so the heading order is valid
+    dayplan: h2Title(dayPlanCard(dayplan)), // never throws: a plan it cannot show becomes its own short note
     mood: h2Title(moodCard(mood, ui)),
     plan: h2Title(planCard(ctx, { infos, avoid, mood, calendar, onSaved })),
     mkts: marketsSection(latest),
@@ -576,33 +606,41 @@ function page(ctx, { ui, insts, redraw, wide, onSaved }) {
     avoid: avoidSection(avoid),
     cal: calendarSection(calendar),
   };
-  return [
-    header(ctx, redraw),
-    h2Title(onboarding(ui)),
-    wide
-      ? h("div", { class: "azi-grid" },
-        h("div", { class: "azi-main" }, s.plan, s.top, s.pos, s.avoid),
-        h("div", { class: "azi-side" }, s.mood, s.mkts, s.changed, s.cal))
-      : [s.mood, s.plan, s.mkts, s.changed, s.top, s.pos, s.avoid, s.cal],
-  ];
+  return [header(ctx, redraw, plan), h2Title(onboarding(ui)), arrange(s, wide)];
 }
 
 export async function render(container, route, ctx) {
   ensureStyles();
   const gen = ctx.latest.generated_at ?? null;
-  const view = { ui: {}, insts: new Map(), seq: 0 };
+  // dayplan: undefined while Planul zilei loads (its card shows a placeholder), null when it cannot be loaded
+  const view = { ui: {}, insts: new Map(), seq: 0, dayplan: api.lastDayPlan(), drawn: false };
   const mq = window.matchMedia?.(WIDE) ?? null;
   // after the sheet: the page may have been swapped by an app re-render meanwhile
   const root = () => (container.isConnected ? container : document.getElementById("view") ?? container);
   const onSaved = (pid) => focusEl(root().querySelector(`[data-key="pos-${CSS.escape(pid)}"]`));
   const draw = () => {
     const keep = captureFocus(container);
-    mount(container, page(ctx, { ui: view.ui, insts: view.insts, redraw: draw, wide: !!mq?.matches, onSaved }));
+    mount(container, page(ctx, { ui: view.ui, insts: view.insts, redraw: draw, wide: !!mq?.matches, onSaved, dayplan: view.dayplan, plan }));
     restoreFocus(container, keep);
+    view.drawn = true;
   };
+  // Planul zilei: asked beside the page and never awaited (a slow or failed answer cannot hold the view back: the card says
+  // so itself); a new answer redraws the page once it is on screen. The refresh button asks again (refreshAzi), and a plan
+  // that is still missing is looked for once more a minute after its expected time (watchDayPlan).
+  const plan = watchDayPlan({
+    load: (force) => api.getDayPlan(force),
+    onChange: (d) => {
+      view.dayplan = d;
+      if (view.drawn) draw();
+    },
+    signal: ctx.signal,
+    initial: view.dayplan,
+  });
 
   // live lines (M3 T10a): today's ideas and the owner's positions
   const live = liveQuotes(ctx, root);
+
+  plan.refresh(false);
 
   async function sync() {
     const seq = ++view.seq;

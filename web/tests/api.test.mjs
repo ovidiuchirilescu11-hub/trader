@@ -120,6 +120,74 @@ test("getLive: null when missing or empty, the bundle otherwise", async () => {
   assert.deepEqual(live.calendar, [], "missing lists default to []");
 });
 
+test("getDayPlan: normalizes the answer, is cached for a minute and refetches when forced", async () => {
+  const api = await fresh();
+  const calls = mockFetch({
+    "/api/dayplan": { body: { eu: { date: "2026-12-10", items: [{ s: "A" }], skipped: "x" }, us: null, recent: [{ s: "A" }] } },
+  });
+  assert.equal(api.lastDayPlan(), undefined, "nothing known before the first answer");
+  const a = await api.getDayPlan();
+  assert.equal(a.us, null);
+  assert.equal(a.eu.items.length, 1);
+  assert.deepEqual(a.eu.skipped, [], "a list that is not a list becomes []");
+  assert.equal(a.eu.paper, null, "a missing summary is null");
+  assert.equal(a.recent.length, 1);
+  assert.equal(await api.getDayPlan(), a, "cached");
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "/api/dayplan");
+  assert.equal(calls[0].opts.cache, "no-cache");
+  await api.getDayPlan(true);
+  assert.equal(calls.length, 2, "force refetches");
+  assert.equal(api.lastDayPlan().eu.date, "2026-12-10");
+});
+
+test("getDayPlan: items that are not a list are kept as they came, never turned into an empty plan", async () => {
+  for (const items of ["x", null, 5, {}, { 0: { s: "A" } }]) {
+    const api = await fresh();
+    mockFetch({ "/api/dayplan": { body: { eu: { date: "2026-12-10", items }, us: { date: "2026-12-10" }, recent: [] } } });
+    const got = await api.getDayPlan();
+    assert.deepEqual(got.eu.items, items, `eu.items ${JSON.stringify(items)} stays as it is`);
+    assert.equal(Array.isArray(got.eu.items), false, "so the card can tell a damaged plan from an empty one");
+    assert.equal("items" in got.us && got.us.items !== undefined, false, "a plan without items is not given []");
+  }
+  const api = await fresh();
+  mockFetch({ "/api/dayplan": { body: { eu: { date: "2026-12-10", items: [] }, us: null, recent: [] } } });
+  assert.deepEqual((await api.getDayPlan()).eu.items, [], "an empty list is an empty plan");
+});
+
+test("getDayPlan: no plan yet is empty but readable; a request that fails is null, never a rejection", async () => {
+  let api = await fresh();
+  mockFetch({ "/api/dayplan": { body: { eu: null, us: null, recent: [] } } });
+  assert.deepEqual(await api.getDayPlan(), { eu: null, us: null, recent: [] });
+  const failing = [
+    {}, // 404
+    { "/api/dayplan": { status: 500, body: { error: "server" } } },
+    { "/api/dayplan": { body: "<html>not json</html>" } },
+    { "/api/dayplan": { body: [] } },
+    { "/api/dayplan": { body: "null" } },
+  ];
+  for (const routes of failing) {
+    api = await fresh();
+    mockFetch(routes);
+    assert.equal(await api.getDayPlan(), null, JSON.stringify(routes));
+    assert.equal(api.lastDayPlan(), undefined);
+  }
+  api = await fresh();
+  mockFetch(() => new TypeError("Failed to fetch"));
+  assert.equal(await api.getDayPlan(), null);
+  assert.equal(api.isOffline(), true, "a dead network still marks the app offline");
+});
+
+test("getDayPlan: a failed refresh keeps the last good answer", async () => {
+  const api = await fresh();
+  mockFetch({ "/api/dayplan": { body: { eu: { date: "2026-12-10" }, us: null, recent: [] } } });
+  const good = await api.getDayPlan();
+  assert.equal(good.eu.date, "2026-12-10");
+  mockFetch({ "/api/dayplan": { status: 503, body: { error: "server" } } });
+  assert.equal(await api.getDayPlan(true), good);
+  assert.equal(api.lastDayPlan(), good);
+});
+
 test("getKB: memoized, null when missing", async () => {
   const api = await fresh();
   const calls = mockFetch({ "/data/kb/ui.json": { body: { disclaimer: "x" } } });

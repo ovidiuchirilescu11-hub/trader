@@ -12,6 +12,7 @@ import { onRequestPost as logout } from "../functions/api/logout.js";
 import { onRequestGet as stateGet, onRequestPut as statePut } from "../functions/api/state.js";
 import { onRequestGet as liveGet } from "../functions/api/live.js";
 import { onRequestGet as intraGet } from "../functions/api/intra.js";
+import * as dayplanRoute from "../functions/api/dayplan.js";
 import { onRequestGet as instGet } from "../functions/api/inst/[grp].js";
 import { onRequest as scan } from "../functions/api/scan.js";
 import { onRequestGet as quoteGet } from "../functions/api/quote.js";
@@ -138,6 +139,7 @@ const FUNCTIONS = {
   "/api/state": { GET: stateGet, PUT: statePut },
   "/api/live": { GET: liveGet },
   "/api/intra": { GET: intraGet },
+  "/api/dayplan": { GET: dayplanRoute.onRequestGet }, // the module exports no other handler (tested below)
   "/api/scan": { "*": scan },
   "/api/quote": { GET: quoteGet },
   "/api/quotes": { GET: quotesGet },
@@ -1157,6 +1159,116 @@ test("inst: a missing group or index -> 404", async () => {
   }
 });
 
+// ================================================================ dayplan
+
+const PLAN_EU = {
+  date: "2026-12-10", session: "eu", made_at: "2026-12-10T07:45:11Z",
+  entries_until: "2026-12-10T12:00:00Z", close_by: "2026-12-10T16:15:00Z",
+  items: [{
+    s: "EURUSD=X", xtb: "EURUSD", dir: "buy", order: "Buy Stop", entry: 1.0612, stop: 1.0588, target: 1.066,
+    volume: 0.04, risk_eur: 9.37, gain_eur: 18.74, stats: { n: 64, win: 0.406, avg_r: 0.18, pf: 1.31 },
+  }],
+  skipped: [{ s: "^GDAXI", xtb: "DE40", why: "fără tendință clară: prețul e chiar pe media de 20 de zile" }],
+  paper: { days: 20, trades: 9, wins: 4, eur: 34.2, avg_r: 0.31 },
+};
+const PLAN_US = {
+  date: "2026-12-10", session: "us", made_at: "2026-12-10T14:12:40Z",
+  entries_until: "2026-12-10T17:00:00Z", close_by: "2026-12-10T20:45:00Z",
+  items: [], skipped: [], paper: null,
+};
+/** A ledger row like the engine writes it (dayplan.py _row); status "neactivat" never traded. */
+const ledgerRow = (n, status) => ({
+  date: `2026-11-${String(10 + Math.floor(n / 2)).padStart(2, "0")}`, session: n % 2 ? "us" : "eu", s: `S${n}`, xtb: `X${n}`,
+  dir: "buy", entry: 10, stop: 9, target: 12, volume: 1, risk_eur: 9, status,
+  r: status === "TP" ? 2 : status === "SL" ? -1 : 0, eur: status === "TP" ? 18 : status === "SL" ? -9 : 0,
+  fill: null, exit: null, fill_at: null, done_at: null,
+});
+const dayplanReq = async (env) => dayplanRoute.onRequestGet(makeCtx("/api/dayplan", {}, env).ctx);
+
+test("dayplan: nothing stored -> both plans null and no rows; the three keys are read, nothing is written", async () => {
+  const env = await makeEnv();
+  const res = await dayplanReq(env);
+  assert.equal(res.status, 200);
+  assertJsonHeaders(res);
+  assert.deepEqual(await res.json(), { eu: null, us: null, recent: [] });
+  assert.deepEqual([...env.TRADER_KV.gets].sort(), ["dayplan:eu", "dayplan:ledger", "dayplan:us"]);
+  assert.deepEqual([env.TRADER_KV.puts, env.TRADER_KV.deletes], [[], []]);
+});
+
+test("dayplan: the plans come back as stored; recent is the last 10 traded rows, newest first, never 'neactivat'", async () => {
+  const statuses = ["neactivat", "TP", "SL", "închis la final", "oprit — regula zilei"];
+  const ledger = Array.from({ length: 24 }, (_, n) => ledgerRow(n, statuses[n % statuses.length]));
+  const env = await makeEnv({
+    "dayplan:eu": JSON.stringify(PLAN_EU), "dayplan:us": JSON.stringify(PLAN_US), "dayplan:ledger": JSON.stringify(ledger),
+  });
+  const res = await dayplanReq(env);
+  assert.equal(res.status, 200);
+  assertJsonHeaders(res);
+  const body = await res.json();
+  assert.deepEqual(body.eu, PLAN_EU);
+  assert.deepEqual(body.us, PLAN_US);
+  const traded = ledger.filter((row) => row.status !== "neactivat");
+  assert.equal(traded.length, 19);
+  assert.deepEqual(body.recent, traded.slice(-10).reverse(), "the rows as stored, the 10 newest, newest first");
+  assert.ok(body.recent.every((row) => row.status !== "neactivat"));
+  assert.equal(body.recent[0].s, "S23");
+});
+
+test("dayplan: a short ledger gives what it has; a ledger of unactivated orders gives none", async () => {
+  const short = [ledgerRow(0, "neactivat"), ledgerRow(1, "TP"), ledgerRow(2, "SL")];
+  let env = await makeEnv({ "dayplan:ledger": JSON.stringify(short) });
+  assert.deepEqual((await (await dayplanReq(env)).json()).recent, [short[2], short[1]]);
+  env = await makeEnv({ "dayplan:ledger": JSON.stringify([ledgerRow(0, "neactivat"), ledgerRow(1, "neactivat")]) });
+  assert.deepEqual((await (await dayplanReq(env)).json()).recent, []);
+  env = await makeEnv({ "dayplan:ledger": "[]" });
+  assert.deepEqual((await (await dayplanReq(env)).json()).recent, []);
+});
+
+test("dayplan: one damaged value is left out and logged by key, the others still come back", async (t) => {
+  const errors = [];
+  t.mock.method(console, "error", (...args) => errors.push(args.join(" ")));
+  const env = await makeEnv({ "dayplan:eu": '{"date": "SECRET-TEXT", broken', "dayplan:us": JSON.stringify(PLAN_US), "dayplan:ledger": "SECRET-TEXT" });
+  const res = await dayplanReq(env);
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { eu: null, us: PLAN_US, recent: [] });
+  assert.equal(errors.length, 2);
+  assert.match(errors[0], /dayplan:eu/);
+  assert.match(errors[1], /dayplan:ledger/);
+  assert.ok(errors.every((line) => !line.includes("SECRET-TEXT")), "the stored text never reaches the log");
+});
+
+test("dayplan: JSON of the wrong kind is left out too (plans are objects, the ledger is a list)", async (t) => {
+  t.mock.method(console, "error", () => {});
+  for (const bad of ["[1,2]", "null", "42", '"text"', "true"]) {
+    const env = await makeEnv({ "dayplan:eu": bad, "dayplan:us": bad });
+    assert.deepEqual(await (await dayplanReq(env)).json(), { eu: null, us: null, recent: [] }, bad);
+  }
+  for (const bad of ["{}", '{"rows":[]}', "null", "7", '"x"']) {
+    const env = await makeEnv({ "dayplan:ledger": bad });
+    assert.deepEqual((await (await dayplanReq(env)).json()).recent, [], bad);
+  }
+  // rows that are not objects are skipped, the rest is kept
+  const row = ledgerRow(1, "TP");
+  const env = await makeEnv({ "dayplan:ledger": JSON.stringify([null, 5, "x", [1], row, null]) });
+  assert.deepEqual((await (await dayplanReq(env)).json()).recent, [row]);
+});
+
+test("dayplan: a failing KV is the middleware's 500 {error: server}, never a half answer", async (t) => {
+  const errors = [];
+  t.mock.method(console, "error", (...args) => errors.push(args.join(" ")));
+  const env = await makeEnv();
+  env.TRADER_KV.get = async () => {
+    throw new Error("KV down");
+  };
+  const res = await pages(env, "/api/dayplan", { headers: { Cookie: await sessionCookie(env) } });
+  assert.equal(res.status, 500);
+  assertJsonHeaders(res);
+  assertSecurityHeaders(res);
+  assert.deepEqual(await res.json(), { error: "server" });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /\/api\/dayplan/);
+});
+
 // ================================================================ scan
 
 test("scan: only available locally", async () => {
@@ -1182,6 +1294,8 @@ test("e2e: without a session nothing reads KV and no data leaks", async (t) => {
     "live:intra": JSON.stringify(INTRA),
     "inst:grp:3": '{"PRIVATE":1}',
     "inst:index": '{"PRIVATE":1}',
+    "dayplan:eu": JSON.stringify({ ...PLAN_EU, date: "PRIVATE-PLAN" }),
+    "dayplan:ledger": JSON.stringify([{ ...ledgerRow(1, "TP"), s: "PRIVATE-ROW" }]),
   });
   const requests = [
     ["/api/state", {}],
@@ -1190,6 +1304,8 @@ test("e2e: without a session nothing reads KV and no data leaks", async (t) => {
     ["/api/intra?s=NVDA", {}],
     ["/api/inst/3", {}],
     ["/api/inst/index", {}],
+    ["/api/dayplan", {}],
+    ["/api/dayplan", { headers: { Accept: HTML_ACCEPT } }],
     ["/api/logout", { method: "POST" }],
     ["/api/scan", {}],
     ["/api/quote?s=NVDA&i=1m", {}],
@@ -1210,6 +1326,31 @@ test("e2e: without a session nothing reads KV and no data leaks", async (t) => {
   assert.deepEqual(env.TRADER_KV.gets, []);
   assert.deepEqual(env.TRADER_KV.puts, []);
   assert.deepEqual(env.TRADER_KV.deletes, []);
+});
+
+test("e2e: with a session /api/dayplan answers {eu, us, recent}; no other method reaches it", async (t) => {
+  useCaches(t, fakeCaches());
+  const env = await makeEnv({
+    "dayplan:eu": JSON.stringify(PLAN_EU),
+    "dayplan:ledger": JSON.stringify([ledgerRow(1, "TP"), ledgerRow(2, "neactivat")]),
+  });
+  const cookie = await sessionCookie(env);
+  const res = await pages(env, "/api/dayplan", { headers: { Cookie: cookie } });
+  assert.equal(res.status, 200);
+  assertJsonHeaders(res);
+  assertSecurityHeaders(res);
+  assert.deepEqual(await res.json(), { eu: PLAN_EU, us: null, recent: [ledgerRow(1, "TP")] });
+  assert.equal(env.TRADER_KV.gets.length, 3);
+
+  // the module exports a GET handler only, so the Pages router sends every other method on to the app shell
+  assert.deepEqual(Object.keys(dayplanRoute), ["onRequestGet"]);
+  for (const method of ["POST", "PUT", "PATCH", "DELETE"]) {
+    const other = await pages(env, "/api/dayplan", { method, headers: { Cookie: cookie, Origin: BASE }, body: "{}" });
+    assert.match(other.headers.get("content-type"), /^text\/html/, method);
+    assert.match(await other.text(), /app shell/, method);
+  }
+  assert.equal(env.TRADER_KV.gets.length, 3, "no other method read KV");
+  assert.deepEqual([env.TRADER_KV.puts, env.TRADER_KV.deletes], [[], []]);
 });
 
 test("e2e: log in, read and save state with the concurrency header, log out", async (t) => {

@@ -1,0 +1,14 @@
+# The Cloudflare Worker that starts the GitHub Actions jobs (see worker.js). It has no URL: only its cron triggers run.
+# Deploy: npx wrangler@4 deploy --config cron/wrangler.toml
+# Two secrets, set with `npx wrangler@4 secret put NAME --config cron/wrangler.toml`; neither belongs in this file, the repository
+# is public:
+#   GH_TOKEN  a GitHub token that may dispatch workflows
+#   GH_REPO   the repository the workflows live in, as owner/name (for example owner/repo); without it the worker throws
+#             "GH_REPO missing" and dispatches nothing
+name = "trader-cron"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+[triggers]
+crons = ["7,22,37,52 * * * *", "20 21 * * *", "5 */4 * * *"]

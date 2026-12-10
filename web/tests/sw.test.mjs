@@ -234,7 +234,7 @@ test("requests that must never be cached are not intercepted", () => {
     get("/api/state"), get("/api/state", { method: "PUT", body: "{}" }),
     get("/api/login", { method: "POST", body: "{}" }), get("/api/logout", { method: "POST" }),
     get("/api/scan"), get("/api/intra?s=AAPL"), get("/sw.js"), get("/login.html"), get("/ghid.pdf"),
-    get("/api/inst/3"), new Request("https://cdn.example/lib.js"),
+    get("/api/inst/3"), get("/api/dayplan"), new Request("https://cdn.example/lib.js"),
     nav("/login.html"), nav("/login"), nav("/dev/chart.html"), nav("/404.html"),
   ];
   for (const r of untouched) assert.equal(dispatch(w, r).handled, false, `${r.method} ${r.url} (${r.mode})`);
@@ -256,12 +256,22 @@ test("live prices are never cached: /api/quote and /api/quotes go straight to th
   assert.deepEqual((await w.cache()).paths(), []);
 });
 
+test("the day plan is never cached: /api/dayplan goes straight to the network, and its card code is precached", async () => {
+  const w = loadWorker({ "/api/dayplan": () => res('{"eu":null,"us":null,"recent":[]}') });
+  assert.ok(w.get("NEVER").includes("/api/dayplan"), "in NEVER");
+  for (const r of [get("/api/dayplan"), get("/api/dayplan?now=1"), get("/api/dayplan/x")]) assert.equal(dispatch(w, r).handled, false, r.url);
+  assert.deepEqual((await w.cache()).paths(), []);
+  assert.ok(w.get("SHELL").includes("/lib/dayplan.js"), "the card's code is part of the shell");
+  assert.equal(dispatch(w, get("/lib/dayplan.js")).handled, true);
+});
+
 test("NEVER wins over the data rules: /api/quote stays out of the cache even if /api/ became a data prefix", () => {
   const src = SW_SRC.replace('const DATA_PREFIXES = ["/data/inst/", "/data/kb/"];', 'const DATA_PREFIXES = ["/data/inst/", "/data/kb/", "/api/"];');
   assert.notEqual(src, SW_SRC, "the DATA_PREFIXES line changed: update this test");
   const w = loadWorker({}, { src });
   assert.equal(dispatch(w, get("/api/quote?s=NVDA&i=1m")).handled, false);
   assert.equal(dispatch(w, get("/api/quotes?s=NVDA")).handled, false);
+  assert.equal(dispatch(w, get("/api/dayplan")).handled, false);
   assert.equal(dispatch(w, get("/api/other")).handled, true, "the modified worker does treat /api/ as data");
 });
 

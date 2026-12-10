@@ -16,6 +16,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import pytest
+from conftest import require_node
 
 from trader import fsutil, output, serve
 from trader.serve import make_server
@@ -2297,3 +2298,90 @@ def test_starting_with_a_state_that_cannot_be_read_does_not_crash_and_leaves_eve
         srv.server_close()
     assert (var / STATE).read_text("utf-8") == "{half a file" and (var / "state.json").exists()
     assert "state:owner cannot be read" in (var / "serve.log").read_text("utf-8")
+
+
+# ---- GET /api/dayplan: Planul zilei, the laptop's twin of functions/api/dayplan.js ---------------------------------------------
+
+DAYPLAN_FILES = {"dayplan:eu": "dayplan__eu.json", "dayplan:us": "dayplan__us.json", "dayplan:ledger": "dayplan__ledger.json"}
+PLAN_EU = {"date": "2026-12-10", "session": "eu", "made_at": "2026-12-10T07:45:11Z", "entries_until": "2026-12-10T12:00:00Z",
+           "close_by": "2026-12-10T16:15:00Z", "skipped": [], "paper": {"days": 7, "since": "2026-12-01", "trades": 9, "eur": 34.2},
+           "items": [{"s": "EURUSD=X", "xtb": "EURUSD", "dir": "buy", "entry": 1.0612, "stop": 1.0588, "target": 1.066, "volume": 0.04,
+                      "risk_eur": 9.37, "gain_eur": 18.74, "margin_eur": 131.2, "stats": {"n": 64, "halves": [0.2, 0.16]}}]}
+PLAN_US = {"date": "2026-12-10", "session": "us", "items": [], "skipped": [], "paper": None}
+
+
+def ledger_row(n: int, status: str) -> dict:
+    return {"date": f"2026-11-{10 + n // 2:02d}", "session": "us" if n % 2 else "eu", "s": f"S{n}", "xtb": f"X{n}", "status": status,
+            "r": {"TP": 2.0, "SL": -1.0}.get(status, 0.0), "eur": {"TP": 18.0, "SL": -9.0}.get(status, 0.0)}
+
+
+def put_dayplan(var: Path, stored: dict) -> None:
+    for key, text in stored.items():
+        (var / "kv" / DAYPLAN_FILES[key]).write_text(text, "utf-8")
+
+
+def test_dayplan_is_empty_but_complete_until_the_job_has_run(server):
+    base, var = server
+    assert send(base, "/api/dayplan", "GET") == (200, {"eu": None, "us": None, "recent": []})
+    status, r, _ = raw(base, "/api/dayplan")
+    assert status == 200 and r.getheader("Content-Type") == "application/json" and r.getheader("Cache-Control") == "no-store"
+    assert raw(base, "/api/dayplan", "POST")[0] == 405 and raw(base, "/api/dayplan", "PUT")[0] == 405
+
+
+def test_dayplan_serves_the_plans_as_stored_and_the_last_ten_traded_rows_newest_first(server):
+    base, var = server
+    statuses = ["neactivat", "TP", "SL", "închis la final", "oprit — regula zilei"]
+    ledger = [ledger_row(n, statuses[n % len(statuses)]) for n in range(24)]
+    put_dayplan(var, {"dayplan:eu": json.dumps(PLAN_EU), "dayplan:us": json.dumps(PLAN_US), "dayplan:ledger": json.dumps(ledger)})
+    status, body = send(base, "/api/dayplan", "GET")
+    traded = [row for row in ledger if row["status"] != "neactivat"]
+    assert status == 200 and body["eu"] == PLAN_EU and body["us"] == PLAN_US and set(body) == {"eu", "us", "recent"}
+    assert len(traded) == 19 and body["recent"] == traded[-10:][::-1] and body["recent"][0]["s"] == "S23"
+    assert all(row["status"] != "neactivat" for row in body["recent"])
+    (var / "kv" / DAYPLAN_FILES["dayplan:ledger"]).write_text(json.dumps([ledger_row(0, "neactivat"), ledger_row(1, "neactivat")]), "utf-8")
+    assert send(base, "/api/dayplan", "GET")[1]["recent"] == []                       # only orders that never triggered: nothing to show
+    (var / "kv" / DAYPLAN_FILES["dayplan:ledger"]).write_text(json.dumps([ledger_row(0, "neactivat"), ledger_row(1, "TP"), ledger_row(2, "SL")]), "utf-8")
+    assert [row["s"] for row in send(base, "/api/dayplan", "GET")[1]["recent"]] == ["S2", "S1"]
+
+
+def test_dayplan_leaves_out_a_damaged_value_logs_its_key_and_still_serves_the_others(server):
+    base, var = server
+    put_dayplan(var, {"dayplan:eu": '{"date": "SECRET-TEXT", broken', "dayplan:us": json.dumps(PLAN_US), "dayplan:ledger": "SECRET-TEXT"})
+    assert send(base, "/api/dayplan", "GET") == (200, {"eu": None, "us": PLAN_US, "recent": []})
+    log = (var / "serve.log").read_text("utf-8")
+    assert "dayplan:eu is not valid JSON" in log and "dayplan:ledger is not valid JSON" in log and "SECRET-TEXT" not in log
+    put_dayplan(var, {"dayplan:eu": "[1, 2]", "dayplan:us": "null", "dayplan:ledger": '{"rows": []}'})        # valid JSON of the wrong kind
+    assert send(base, "/api/dayplan", "GET") == (200, {"eu": None, "us": None, "recent": []})
+    log = (var / "serve.log").read_text("utf-8")
+    assert "dayplan:eu is not a JSON object" in log and "dayplan:ledger is not a list" in log
+    put_dayplan(var, {"dayplan:eu": '{"a": NaN}', "dayplan:us": "", "dayplan:ledger": json.dumps([None, 5, "x", [1], ledger_row(1, "TP"), None])})
+    assert send(base, "/api/dayplan", "GET") == (200, {"eu": None, "us": None, "recent": [ledger_row(1, "TP")]})    # NaN is no JSON; rows that are no objects go
+
+
+def test_dayplan_answers_what_the_cloud_function_answers(server):
+    node = require_node()
+    base, var = server
+    ledger = [ledger_row(n, ["neactivat", "TP", "SL", "închis la final", "oprit — regula zilei"][n % 5]) for n in range(24)]
+    cases = [
+        {},
+        {"dayplan:eu": json.dumps(PLAN_EU), "dayplan:us": json.dumps(PLAN_US), "dayplan:ledger": json.dumps(ledger)},
+        {"dayplan:ledger": json.dumps(ledger[:3])},
+        {"dayplan:ledger": json.dumps([ledger_row(0, "neactivat"), ledger_row(2, "neactivat")]), "dayplan:us": json.dumps(PLAN_US)},
+        {"dayplan:eu": '{"date": "x", broken', "dayplan:us": json.dumps(PLAN_US), "dayplan:ledger": "not json"},
+        {"dayplan:eu": "[1, 2]", "dayplan:us": "null", "dayplan:ledger": "{}"},
+        {"dayplan:eu": "42", "dayplan:us": '"text"', "dayplan:ledger": "7"},
+        {"dayplan:ledger": json.dumps([None, 5, "x", [1], ledger_row(1, "TP"), None, {"status": "SL", "eur": -1}])},
+        {"dayplan:eu": "", "dayplan:us": "{}", "dayplan:ledger": "[]"},
+    ]
+    done = subprocess.run([node, str(Path(__file__).with_name("dayplan_oracle.mjs"))], input=json.dumps(cases), text=True,
+                          encoding="utf-8", capture_output=True, timeout=60, check=True)
+    cloud = json.loads(done.stdout)
+    assert len(cloud) == len(cases)
+    for index, (stored, expected) in enumerate(zip(cases, cloud)):
+        for key, name in DAYPLAN_FILES.items():
+            path = var / "kv" / name
+            if key in stored:
+                path.write_text(stored[key], "utf-8")
+            elif path.exists():
+                path.unlink()
+        assert send(base, "/api/dayplan", "GET") == (200, expected), (index, stored)

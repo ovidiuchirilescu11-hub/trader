@@ -1,5 +1,5 @@
 """Jobs for the command line: ``python -m trader.jobs deep --universe full --out web/data [--no-refresh]``,
-``python -m trader.jobs crypto`` and ``python -m trader.jobs radar``.
+``python -m trader.jobs crypto``, ``python -m trader.jobs radar`` and ``python -m trader.jobs dayplan``.
 
 The local server runs them as subprocesses and shows the last line of their standard output, a JSON summary; the
 cloud workflows run them the same way. The store (``store.from_env``: Cloudflare KV in the cloud, ``var/kv`` on the
@@ -9,7 +9,8 @@ with STORE_FAILED_EXIT before it does anything else. Telegram (``notify.Telegram
 radar loop of ``serve --radar``, sends nothing, so the cloud is the one sender and no alert goes out twice.
 
 ``radar`` runs ``trader.radar.run`` with the fetchers of ``trader.data.live`` and exits 0 whatever its sub-steps did
-(they record their failures in ``meta.errors``); ``crypto`` runs the deep scan on the ``fx_crypto`` universe into a
+(they record their failures in ``meta.errors``); ``dayplan [--session eu|us]`` makes the day's plan (``trader.dayplan``) and the paper ledger, see ``dayplan``;
+``crypto`` runs the deep scan on the ``fx_crypto`` universe into a
 temporary folder (web/data is left alone) and writes ``inst:grp:<n>`` (CRYPTO_GROUPS groups) and ``inst:index`` to the
 store, and the matching rows of ``scan:plans``; see ``deep`` for what the nightly run adds when it has a store (``Live``).
 
@@ -57,6 +58,7 @@ from __future__ import annotations
 
 import argparse
 import errno
+import html
 import importlib
 import json
 import logging
@@ -77,6 +79,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from trader import config, daily, fmt, fsutil, notify, output, paper, pipeline, sessions
+from trader import dayplan as dp
 from trader import store as kv
 from trader.consultant import BUY, NO_ANALYSIS, score_of
 from trader.data import calendar as cal
@@ -347,17 +350,18 @@ def _attempt(errors: dict, key: str, step: Callable, *args):
         return _FAILED
 
 
-def _load(store: kv.Store, key: str, errors: dict):
-    """The JSON object stored under `key`: None when the key is missing, _UNREADABLE (the reason goes to
-    ``errors[key]``) when the read failed or the value is no object. A failed read is not a missing key: a default must
-    never stand in for a value that could not be read, so the caller skips what depends on it and does not write it."""
+def _load(store: kv.Store, key: str, errors: dict, kind: type = dict):
+    """The JSON object (or, with ``kind=list``, the JSON list) stored under `key`: None when the key is missing,
+    _UNREADABLE (the reason goes to ``errors[key]``) when the read failed or the value is not of that kind. A failed read
+    is not a missing key: a default must never stand in for a value that could not be read, so the caller skips what
+    depends on it and does not write it."""
     try:
         doc = store.get_json(key, None)
     except StoreError as exc:
         errors[key] = _problem(exc)
         return _UNREADABLE
-    if doc is not None and not isinstance(doc, dict):
-        errors[key] = "valoarea din magazin nu este un obiect JSON"
+    if doc is not None and not isinstance(doc, kind):
+        errors[key] = "valoarea din magazin nu este un obiect JSON" if kind is dict else "valoarea din magazin nu este o listă JSON"
         return _UNREADABLE
     return doc
 
@@ -950,6 +954,182 @@ def radar(*, now: datetime | None = None, store: kv.Store | None = None, telegra
             "seconds": round(time.perf_counter() - started, 1)}
 
 
+DAYPLAN_NO_DATA = "datele de preț nu s-au putut citi: planul zilei nu s-a putut face"
+
+
+class _NoData(Exception):
+    """Less than half of the plan's instruments have price data: Yahoo (or the network) is down, not a few symbols."""
+
+
+def _dayplan_rows(source, entries: Sequence[dict], ledger: list, now: datetime, errors: dict) -> list[dict]:
+    """The new ledger rows: the entries that are due (``dp.due_entries``: the items of the stored plans and of
+    ``dayplan:pending``, EVAL_DELAY after the exit time of their plan, with no ledger row yet), each plan's day simulated on
+    the real hourly bars. A plan whose bars cannot be read adds no rows and leaves its items waiting in ``dayplan:pending``
+    for a later run (they are parked there before their plan is replaced); an item still without bars NO_DATA_DAYS after
+    its plan's exit time gets a final "fără date" row."""
+    groups: dict[tuple, list[dict]] = {}
+    for entry in dp.due_entries(entries, ledger, now):
+        groups.setdefault((entry["date"], entry["session"]), []).append(entry)
+    rows: list[dict] = []
+    for (day, session), group in sorted(groups.items()):
+        found: list[dict] = []
+        try:
+            first = date.fromisoformat(day) - timedelta(days=1)
+            frames, problems = source.hourly(sorted({e["item"]["s"] for e in group}), first.isoformat())
+            errors.update({f"{session}:{symbol}": why for symbol, why in problems.items()})
+            found = dp.evaluate({"date": day, "session": session}, [e["item"] for e in group], frames)
+        except Exception as exc:                        # one plan's bars must not cost the rows of the others
+            errors[f"{session}:{day}"] = _problem(exc)
+            log.error("dayplan: the plan of %s %s cannot be evaluated: %s", session, day, errors[f"{session}:{day}"])
+        rows += found
+        have = {row["s"] for row in found}
+        rows += dp.no_data_rows([e for e in group if e["item"]["s"] not in have], now)
+    return rows
+
+
+def _dayplan_rates(session: str, source, errors: dict) -> dict:
+    """The daily bars of the EUR rates (``dp.RATE_SYMBOLS``), the only daily bars the plan reads: a rate whose refresh
+    reported an error is left out (it may be days old), and a source that fails leaves the plan with the EUR instruments."""
+    symbols = list(dp.RATE_SYMBOLS.values())
+    try:
+        frames, problems = source.daily(symbols)
+    except Exception as exc:
+        errors[f"{session}:rates"] = _problem(exc)
+        log.error("dayplan: the EUR rates: %s", errors[f"{session}:rates"])
+        return {}
+    errors.update({f"{session}:{symbol}": why for symbol, why in problems.items() if symbol in symbols})
+    return {symbol: frame for symbol, frame in frames.items() if symbol not in problems}
+
+
+def _dayplan_plan(session: str, now: datetime, source, paper, notes: dict, errors: dict) -> dict:
+    """The plan of `session` from the hourly bars of its instruments (the levels, the stats and the price check all come
+    from them) and the daily bars of the EUR rates, with ``dp.make_plan``. A symbol without data is a skipped line; fewer
+    than half of the instruments with hourly bars is _NoData."""
+    instruments = dp.plan_instruments(session)
+    hourly, problems = source.hourly([i.symbol for i in instruments])
+    names = {i.symbol for i in instruments}
+    errors.update({f"{session}:{symbol}": why for symbol, why in problems.items() if symbol in names})
+    if 2 * sum(1 for i in instruments if i.symbol in hourly) < len(instruments):
+        raise _NoData(DAYPLAN_NO_DATA)
+    daily = _dayplan_rates(session, source, errors)
+    today = now.astimezone(ZoneInfo(dp.SESSIONS[session].tz)).date()
+    return dp.make_plan(session, now, daily=daily, hourly=hourly, errors=problems, earnings=source.earnings(today),
+                        paper=paper, notes=notes)
+
+
+def _lost(errors: dict, message: str) -> None:
+    """Items of an old plan that cannot be kept for the paper ledger: a clear entry in errors["parking"] and in the log.
+    Today's plan is published all the same."""
+    errors["parking"] = f"{errors['parking']}; {message}" if "parking" in errors else message
+    log.error("dayplan: %s", message)
+
+
+def dayplan(session: str | None = None, *, now: datetime | None = None, store: kv.Store | None = None,
+            telegram: notify.Telegram | None = None, source=None, force_telegram: bool = False) -> dict:
+    """The day's plan (``trader.dayplan``): before the session opens, 0-2 setups to place at XTB as pending orders.
+
+    In order: (1) what is due is evaluated: the items of the stored plans (``dayplan:eu``, ``dayplan:us``) and of
+    ``dayplan:pending`` that are EVAL_DELAY past the exit time of their plan, simulated on the real hourly bars; (2) the new
+    rows are written to ``dayplan:ledger`` (a ledger that cannot be read is neither used nor written); (3)
+    ``dayplan:pending`` is written: what still waits, plus the items of the plan that today's replaces and that have no
+    ledger row yet, so no item is lost with the old plan; (4) only then is the plan of `session` ("eu", or "us"; by default
+    "eu" before 12:00 in Berlin) built, with the paper score of the last 20 days, and written to ``dayplan:eu`` or
+    ``dayplan:us``; (5) the Telegram message, only in the cloud or with `force_telegram` (_telegram): a run on the laptop
+    sends nothing.
+
+    The plan is published (written and sent) only BEFORE its session opens: a run after the open, late or by hand, still
+    evaluates but writes no plan, sends nothing and logs "plan întârziat, nepublicat" (the summary says `late`, and counts
+    the items the plan would have had). No plan is made at the weekend, and none when the price data is down (_NoData: a
+    short warning goes out instead). When the old plan's items cannot be parked (the pending list or the old plan cannot be
+    read, or the pending list cannot be written) today's plan is published all the same, and the loss is a clear entry in
+    ``errors["parking"]`` and in the log (a failed write also sets `store_failed`). Each step fails alone, its failure goes
+    to ``errors``. Returns ``{"job", "session", "date", "weekend", "late", "published", "items", "skipped", "analysed",
+    "eligible", "candidates", "ledger_added", "ledger_rows", "pending", "parked", "telegram", "data_failed",
+    "store_failed", "errors", "seconds"}``; `source` is ``dp.LiveSource()`` unless a test gives its own."""
+    started = time.perf_counter()
+    now = _utc(now)
+    session = dp.default_session(now) if session is None else session
+    store = kv.from_env() if store is None else store
+    telegram = _telegram(force_telegram) if telegram is None else telegram
+    source = dp.LiveSource() if source is None else source
+    errors: dict[str, str] = {}
+    today = now.astimezone(ZoneInfo(dp.SESSIONS[session].tz)).date()
+    notes: dict = {}
+    writes: list = []
+    ledger = _load(store, dp.LEDGER_KEY, errors, list)
+    pending = _load(store, dp.PENDING_KEY, errors, list)
+    stored = {key: _load(store, dp.plan_key(key), errors) for key in dp.PLAN_ORDER}
+    parked_before = pending if isinstance(pending, list) else []
+    waiting = dp.merge_entries(parked_before, *(dp.entries_of(plan) for plan in stored.values() if isinstance(plan, dict)))
+    added, paper, shown = 0, None, ledger
+    if ledger is not _UNREADABLE:                                               # (1) and (2)
+        ledger = shown = [] if ledger is None else ledger
+        rows = _attempt(errors, "ledger", _dayplan_rows, source, waiting, ledger, now, errors)
+        if rows is not _FAILED and rows:
+            merged = dp.merge_ledger(ledger, rows)
+            wrote = _attempt(errors, dp.LEDGER_KEY, store.put_json, dp.LEDGER_KEY, merged)
+            writes.append(wrote)
+            shown, added = merged, len(rows)
+            if wrote is not _FAILED:
+                ledger = merged                                                 # what the store holds now
+        paper = dp.paper_summary(shown, today)
+    done = set() if ledger is _UNREADABLE else {dp.ledger_key(row) for row in ledger if isinstance(row, Mapping)}
+    weekday = today.weekday() < 5
+    late = weekday and now >= dp.session_open(today, session)
+    plan = None
+    data_failed = False
+    if weekday:
+        try:
+            plan = _dayplan_plan(session, now, source, paper, notes, errors)
+        except _NoData as exc:
+            data_failed, errors["plan"] = True, str(exc)
+        except Exception as exc:
+            data_failed, errors["plan"] = True, _problem(exc)
+            log.error("dayplan: %s", errors["plan"])
+    publish = plan is not None and not late
+    if late:
+        log.warning("dayplan: plan întârziat, nepublicat (sesiunea %s s-a deschis la %s UTC, acum e %s UTC)", session,
+                    dp.session_open(today, session).strftime("%H:%M"), now.strftime("%H:%M"))
+    parked: list[dict] = []                                                     # (3)
+    old = stored[session]
+    if publish:
+        if old is _UNREADABLE:
+            _lost(errors, f"planul vechi {dp.plan_key(session)} nu s-a putut citi: pozițiile lui neevaluate nu se pot păstra")
+        elif isinstance(old, dict) and old.get("date") != today.isoformat():
+            parked = [e for e in dp.entries_of(old) if dp.entry_key(e) not in done]
+    kept = [e for e in dp.merge_entries(parked_before) if dp.entry_key(e) not in done]
+    new_pending = dp.merge_entries(kept, parked)
+    where = f"din planul {old.get('date')} {session}" if isinstance(old, dict) else f"din planul vechi {session}"
+    if pending is _UNREADABLE:
+        if parked:
+            _lost(errors, f"lista {dp.PENDING_KEY} nu s-a putut citi: {len(parked)} poziții {where} nu se pot păstra")
+    elif new_pending != (pending or []):
+        wrote = _attempt(errors, dp.PENDING_KEY, store.put_json, dp.PENDING_KEY, new_pending)
+        writes.append(wrote)
+        if wrote is _FAILED and parked:
+            _lost(errors, f"lista {dp.PENDING_KEY} nu s-a putut scrie: {len(parked)} poziții {where} nu se păstrează")
+    sent = "off"                                                                # (4) and (5)
+    if publish:
+        key = dp.plan_key(session)
+        writes.append(_attempt(errors, key, store.put_json, key, plan))
+        text = dp.format_message(plan)
+    elif data_failed and not late:
+        text = f"{dp.message_head(session, today)}\n{DAYPLAN_NO_DATA[0].upper()}{DAYPLAN_NO_DATA[1:]}."
+    else:
+        text = None                                     # the weekend, or a late run: nothing to say
+    if text is not None and telegram.enabled():
+        delivered = _attempt(errors, "telegram", telegram.send, html.escape(text, quote=False))
+        sent = "sent" if delivered is True else "failed"
+    return {"job": "dayplan", "session": session, "date": today.isoformat(), "weekend": not weekday, "late": late,
+            "published": publish, "items": None if plan is None else len(plan["items"]),
+            "skipped": None if plan is None else len(plan["skipped"]), "analysed": notes.get("analysed", 0),
+            "eligible": notes.get("eligible", []), "candidates": notes.get("candidates"), "ledger_added": added,
+            "ledger_rows": None if shown is _UNREADABLE else len(shown),
+            "pending": None if pending is _UNREADABLE else len(new_pending), "parked": len(parked), "telegram": sent,
+            "data_failed": data_failed, "store_failed": any(w is _FAILED for w in writes), "errors": errors,
+            "seconds": round(time.perf_counter() - started, 1)}
+
+
 TELEGRAM_HELP = ("trimite pe Telegram și de pe acest calculator (doar pentru probe manuale; în cloud merge singur, "
                  "iar local nu se trimite nimic)")
 
@@ -990,15 +1170,21 @@ def _radar_command(args: argparse.Namespace) -> tuple[dict, int]:
     return radar(force_telegram=args.telegram), 0
 
 
+def _dayplan_command(args: argparse.Namespace) -> tuple[dict, int]:
+    summary = dayplan(args.session, force_telegram=args.telegram)
+    return summary, STORE_FAILED_EXIT if summary["store_failed"] else FAILED_EXIT if summary["data_failed"] else 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """``python -m trader.jobs deep [--universe full|mini|fx_crypto] [--out DIR] [--workers N] [--no-refresh]``,
     ``python -m trader.jobs deep --rescore`` (the calibration table of the saved totals: see `rescore`),
-    ``python -m trader.jobs crypto [--workers N] [--no-refresh]`` and ``python -m trader.jobs radar``.
+    ``python -m trader.jobs crypto [--workers N] [--no-refresh]``, ``python -m trader.jobs radar`` and
+    ``python -m trader.jobs dayplan [--session eu|us] [--telegram]``.
     Prints the summary as one JSON line, the last line of standard output. Exits with FAILED_EXIT when more than
     MAX_FAILED_SHARE of the universe failed (the previous analysis was kept, or there was none as good to keep), and with
     STORE_FAILED_EXIT when the store is not configured (GitHub Actions without the Cloudflare secrets: the job does
-    nothing), when the radar's run raises a StoreError, or when the crypto job could not write to it. The radar exits 0
-    otherwise, whatever its sub-steps did."""
+    nothing), when the radar's run raises a StoreError, or when the crypto job or the day's plan could not write to it. The
+    radar exits 0 otherwise, whatever its sub-steps did; the day's plan exits with FAILED_EXIT when the price data is down."""
     for stream in (sys.stdout, sys.stderr):     # Romanian text on a Windows console (cp1252) would crash print()
         reconfigure = getattr(stream, "reconfigure", None)
         if reconfigure is not None:
@@ -1025,12 +1211,17 @@ def main(argv: Sequence[str] | None = None) -> int:
                              help="doar prețurile din cache, fără descărcare")
     radar_args = jobs.add_parser("radar", help="radarul de 15 minute: alerte și datele live")
     radar_args.add_argument("--telegram", action="store_true", help=TELEGRAM_HELP)
+    dayplan_args = jobs.add_parser("dayplan", help="planul zilei: 0-2 ordine de pus la XTB înainte de deschidere, plus jurnalul "
+                                                   "pe hârtie")
+    dayplan_args.add_argument("--session", choices=dp.PLAN_ORDER, default=None,
+                              help="eu sau us (implicit: eu înainte de ora 12:00 la Berlin, altfel us)")
+    dayplan_args.add_argument("--telegram", action="store_true", help=TELEGRAM_HELP)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s", stream=sys.stderr)
     trader_log = logging.getLogger("trader")
     level = trader_log.level
     trader_log.setLevel(logging.INFO)
-    command = {"deep": _deep_command, "crypto": _crypto_command, "radar": _radar_command}[args.job]
+    command = {"deep": _deep_command, "crypto": _crypto_command, "radar": _radar_command, "dayplan": _dayplan_command}[args.job]
     try:
         summary, code = command(args)
     except StoreError as exc:               # no store (or a broken one): nothing saves the job's data, so it fails

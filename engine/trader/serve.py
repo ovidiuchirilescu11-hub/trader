@@ -13,7 +13,9 @@ program, which is left alone.
 The live layer keeps the same keys here as in the cloud, as ``var/kv/<key with ':' spelled '__'>.json`` (trader.store):
 the owner's state is ``state:owner`` (``GET/PUT /api/state``; a ``var/state.json`` from before is moved there once, when
 the server starts, and a state that exists but cannot be read is a 503, never the default state), and ``GET /api/live``
-and ``GET /api/intra`` serve ``live:bundle``, which the radar writes. With --radar a thread starts
+and ``GET /api/intra`` serve ``live:bundle``, which the radar writes, and ``GET /api/dayplan`` serves Planul zilei,
+``{eu, us, recent}`` as in the cloud, from ``dayplan:eu``, ``dayplan:us`` and ``dayplan:ledger``, which the dayplan job
+writes (``python -m trader.jobs dayplan`` on this laptop writes the same keys). With --radar a thread starts
 ``python -m trader.jobs radar`` every 15 minutes (at :01, :16, :31 and :46), one run at a time, as a subprocess like the
 scan, and skips a slot while a scan is running. A job started here sends nothing to Telegram (see trader.jobs).
 """
@@ -57,6 +59,9 @@ PORTS = tuple(range(7862, 7870))
 DEFAULT_PORT = PORTS[0]
 OWNER_KEY = "state:owner"            # var/kv/state__owner.json: where the radar reads the owner's positions and settings
 BUNDLE_KEY = "live:bundle"           # var/kv/live__bundle.json: what the radar writes
+DAYPLAN_KEYS = ("dayplan:eu", "dayplan:us", "dayplan:ledger")      # var/kv/dayplan__eu.json ...: what the dayplan job writes
+DAYPLAN_RECENT = 10                  # rows of the paper ledger in GET /api/dayplan, as functions/api/dayplan.js
+DAYPLAN_NOT_ACTIVATED = "neactivat"  # a ledger row of an order that never triggered: not a result, never in `recent`
 STATE_UNREADABLE = ("Starea ta (pozițiile, stelele și setările) nu poate fi citită acum, așa că nu am schimbat nimic. "
                     "Încearcă din nou peste un minut.")
 INTRA_MAX_SYMBOL = 40                # as functions/api/intra.js
@@ -975,6 +980,42 @@ class _Server(ThreadingHTTPServer):
             return None
 
 
+    def dayplan(self) -> dict:
+        """What GET /api/dayplan answers, the shape of functions/api/dayplan.js: ``{"eu", "us", "recent"}``. eu and us are the
+        plans of the dayplan job (a JSON object each, else None); recent is the last DAYPLAN_RECENT rows of the paper ledger
+        (a list, oldest first) that were not "neactivat", newest first, [] without a ledger. A value that cannot be read, is
+        no valid JSON or is of the wrong kind is logged (the key only) and left out: one bad key never hides the others."""
+        store = LocalStore(self.var_dir / "kv")
+
+        def read(key: str, kind: type, kind_name: str):
+            try:
+                text = store.get(key)
+            except StoreError as exc:
+                _log(self.var_dir, f"GET /api/dayplan: {key} cannot be read ({exc}); it is left out")
+                return None
+            if not text:
+                return None
+            try:
+                value = json.loads(text, parse_constant=_reject_constant)
+            except (ValueError, RecursionError):
+                _log(self.var_dir, f"GET /api/dayplan: {key} is not valid JSON; it is left out")
+                return None
+            if not isinstance(value, kind):
+                _log(self.var_dir, f"GET /api/dayplan: {key} is not {kind_name}; it is left out")
+                return None
+            return value
+
+        eu, us = (read(key, dict, "a JSON object") for key in DAYPLAN_KEYS[:2])
+        ledger = read(DAYPLAN_KEYS[2], list, "a list") or []
+        recent: list = []
+        for row in reversed(ledger):
+            if len(recent) >= DAYPLAN_RECENT:
+                break
+            if isinstance(row, dict) and row.get("status") != DAYPLAN_NOT_ACTIVATED:
+                recent.append(row)
+        return {"eu": eu, "us": us, "recent": recent}
+
+
 class _Handler(BaseHTTPRequestHandler):
     server: _Server
     timeout = 60                     # a client that stalls mid-request must not hold its thread forever
@@ -1082,6 +1123,7 @@ class _Handler(BaseHTTPRequestHandler):
             "/api/state": {"GET": self._get_state, "PUT": self._put_state},
             "/api/live": {"GET": self._get_live},
             "/api/intra": {"GET": self._get_intra},
+            "/api/dayplan": {"GET": self._get_dayplan},
             "/api/login": {"POST": self._ok},      # no login locally: the laptop is the owner
             "/api/logout": {"POST": self._ok},
             "/api/scan": {"GET": self._get_scan, "POST": self._post_scan},
@@ -1155,6 +1197,10 @@ class _Handler(BaseHTTPRequestHandler):
         if not isinstance(bars, dict):
             raise _Reject(404, "fără date")
         self._reply_json(bars)
+
+    def _get_dayplan(self) -> None:
+        """GET /api/dayplan: Planul zilei for Azi, {eu, us, recent} read from the local store (see _Server.dayplan)."""
+        self._reply_json(self.server.dayplan())
 
     def _ok(self) -> None:
         self._reply_json({"ok": True})

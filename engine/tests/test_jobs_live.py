@@ -1022,44 +1022,20 @@ def test_sixteen_groups_keep_a_group_near_500_kb_and_the_route_admits_every_numb
 
 # 1. the radar keeps out of the nightly deep job's window
 
-def cron_triggers(path: Path) -> set[tuple[int, int, int]]:
-    """{(weekday 0=Sunday .. 6, hour, minute)} of every schedule of a workflow (the plain cron forms used here)."""
-    def expand(field, lo, hi):
-        out = set()
-        for part in field.split(","):
-            step = int(part.split("/")[1]) if "/" in part else 1
-            part = part.split("/")[0]
-            first, last = (lo, hi) if part == "*" else map(int, part.split("-")) if "-" in part else (int(part),) * 2
-            out |= set(range(first, last + 1, step))
-        return out
-
-    found = set()
-    for expression in re.findall(r'- cron: "([^"]+)"', path.read_text("utf-8")):
-        minute, hour, day, month, weekday = expression.split()
-        assert day == month == "*", expression
-        found |= {(d % 7, h, m) for d in expand(weekday, 0, 7) for h in expand(hour, 0, 23) for m in expand(minute, 0, 59)}
-    return found
-
-
-def test_the_radar_never_arrives_while_the_nightly_deep_job_is_pending():
-    """The workflows share the concurrency group trader-state: one run goes, ONE waits, and a newer run replaces the one
-    that waits. deep is at 21:20 on weekdays; after the 21:07 radar (12 minutes at most) nothing else may be triggered
-    until 23:07, or a radar run could cancel a deep that is waiting for the 21:07 radar to finish."""
-    root = Path(__file__).resolve().parents[2] / ".github" / "workflows"
-    radar, crypto, deep = (cron_triggers(root / f"{name}.yml") for name in ("radar", "crypto", "deep"))
-    assert deep == {(d, 21, 20) for d in range(1, 6)}
-    window = lambda t: 21 * 60 + 7 < t[1] * 60 + t[2] < 23 * 60 + 7                      # strictly after 21:07, before 23:07
-    for name, triggers in (("radar", radar), ("crypto", crypto)):
-        assert not [t for t in triggers if 1 <= t[0] <= 5 and window(t)], name           # nothing on a weekday night
-    assert {(d, 21, 7) for d in range(1, 6)} <= radar                                    # the last radar before deep
-    # every 15 minutes otherwise: all weekday slots outside the window, and all the weekend's
-    slots = {(d, h, m) for d in range(7) for h in range(24) for m in (7, 22, 37, 52)}
-    assert radar == {t for t in slots if not (1 <= t[0] <= 5 and window(t))}
-    assert crypto == {(d, h, 5) for d in range(7) for h in range(0, 24, 4)}
-    for name in ("radar", "crypto", "deep"):                                             # the premise: one group, no cancelling
-        text = (root / f"{name}.yml").read_text("utf-8")
+def test_the_cloudflare_worker_starts_the_jobs_and_github_schedules_none():
+    """GitHub's scheduler skipped almost every run (2026-12-09/10), so the Cloudflare Worker cron/worker.js dispatches
+    radar, crypto and deep. The workflows share the concurrency group trader-state: one run goes, ONE waits, and a newer
+    run replaces the one that waits. The worker keeps every other trigger out of the weekday window after the 21:07 radar
+    until 23:07, so it can never cancel a deep that waits (tested in cron/worker.test.mjs). A GitHub schedule left in a
+    workflow would bring the race back with GitHub's late runs, so none may remain."""
+    repo = Path(__file__).resolve().parents[2]
+    worker = (repo / "cron" / "worker.js").read_text("utf-8")
+    for name in ("radar", "crypto", "deep"):
+        text = (repo / ".github" / "workflows" / f"{name}.yml").read_text("utf-8")
+        assert "schedule:" not in text and "workflow_dispatch:" in text, name
         assert "group: trader-state" in text and "cancel-in-progress: false" in text, name
-    assert "never be replaced" in (root / "radar.yml").read_text("utf-8")                # and the file says why
+        assert f'"{name}.yml"' in worker, name
+    assert "never be replaced" in (repo / ".github" / "workflows" / "radar.yml").read_text("utf-8")
 
 
 # 2. local jobs send nothing to Telegram

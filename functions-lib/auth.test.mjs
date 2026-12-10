@@ -314,6 +314,7 @@ test("isPublic table", () => {
     "/sw.js": false,
     "/api/state": false,
     "/api/live": false,
+    "/api/dayplan": false,
     "/api/logout": false,
     "/api/login/x": false,
     "/api/login/": false,
