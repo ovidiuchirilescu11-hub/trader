@@ -28,7 +28,9 @@
                 "last": 138.0, "atr": 4.03904, "verdict": "CUMPĂRĂ", "confidence": "ridicată",
                 "plan": {"entry": 138.0, "entry_alt": null, "stop": 129.922, "t1": 151.733, "t2": 166.273, "rr1": 1.7},
                 "flags": [], "earnings": {"date": "2027-01-17", "checked": true}},
-      "expect": {"answer": "NU_E_NEVOIE", "primary": null, "vehicle": "veh_real_stock",
+      "expect": {"answer": "NU_E_NEVOIE", "primary": null, "vehicle": "veh_real_stock", "visible": true, "tone": "info", "fits": true,
+                 "title_ro": "Levier: nu ai nevoie",
+                 "text_ro": "Poziția corectă, ~170,12 € (17% din cont), încape în banii tăi liberi. Un CFD n-ar schimba pierderea la stop (~9,96 €); ar adăuga doar costuri, până la ~1,72 € în 20 de zile de bursă.",
                  "V": 170.12, "pct_acc": 17.01, "loss": 9.96, "verb": "buy", "ideal_qty": 1.34, "qty": 1.34, "value": 170.12,
                  "rec_loss": 9.96, "limited_by": "ideal", "half": null, "fit_qty": 7.87, "free": 1000,
                  "cost_max": 1.72, "fin_exp": 0.56, "fin_max": 1.13, "markup": 0.51, "conv": 0.08, "gain_t1": 16.93, "cost_R": 0.17,
@@ -39,7 +41,7 @@
                 "last": 1469.0, "atr": 81.415, "verdict": "CUMPĂRĂ", "confidence": "ridicată",
                 "plan": {"entry": 1469.0, "entry_alt": null, "stop": 1306.17, "t1": 1745.81, "t2": 2038.91, "rr1": 1.7},
                 "flags": [], "earnings": {"date": null, "checked": false}},
-      "expect": {"answer": "NU", "primary": "crypto", "visible": false, "vehicle": "veh_crypto",
+      "expect": {"answer": "NU", "primary": "crypto", "visible": false, "tone": "warn", "vehicle": "veh_crypto",
                  "verb": "theoretical", "reason": "crypto", "ideal_qty": 0.0667, "qty": 0.0667, "V": 90.14, "value": 90.14}
     },
     "ex3": {
@@ -47,7 +49,7 @@
                 "last": 36.5, "atr": 0.79875, "verdict": "CUMPĂRĂ", "confidence": "ridicată",
                 "plan": {"entry": 36.5, "entry_alt": null, "stop": 34.9025, "t1": 39.2158, "t2": 42.0913, "rr1": 1.7},
                 "flags": [], "earnings": {"date": null, "checked": false}},
-      "expect": {"answer": "NU_E_CAZUL", "primary": "kind", "visible": false, "vehicle": "veh_bvb",
+      "expect": {"answer": "NU_E_CAZUL", "primary": "kind", "visible": false, "tone": "info", "vehicle": "veh_bvb",
                  "verb": "theoretical", "reason": "bvb", "ideal_qty": 33, "qty": 33, "V": 225.27, "value": 225.27}
     },
     "ex4": {
@@ -55,8 +57,10 @@
                 "last": 7297.0, "atr": 120.0, "verdict": "CUMPĂRĂ", "confidence": "ridicată",
                 "plan": {"entry": 7297.0, "entry_alt": null, "stop": 7057.0, "t1": 7705.0, "t2": 8137.0, "rr1": 1.7},
                 "flags": ["not_tradable"], "earnings": {"date": null, "checked": false}},
-      "expect": {"answer": "NU", "primary": "vehicle", "vehicle": "veh_proxy", "size": null,
+      "expect": {"answer": "NU", "primary": "vehicle", "visible": true, "tone": "info", "vehicle": "veh_proxy", "size": null,
                  "proxies": ["CSPX.L", "SXR8.DE", "VUAA.DE", "VUSA.L"], "V": 304.04,
+                 "first_ro": "S&P 500 nu se cumpără direct, iar cel mai mic CFD pe US500 la XTB valorează ~1.678,24 €: la stop ai pierde ~55,20 € (5,5% din cont), nu 1%.",
+                 "text_ro": "S&P 500 nu se cumpără direct, iar cel mai mic CFD pe US500 la XTB valorează ~1.678,24 €: la stop ai pierde ~55,20 € (5,5% din cont), nu 1%. Fără levier: ETF-ul CSPX.L, pe pagina lui vezi verdictul și planul.",
                  "proxy": {"key": "US500", "min_acc": 1678.24, "min_loss": 55.2, "min_pct": 5.52, "x": 5.52}}
     },
     "ex5a": {
@@ -65,7 +69,8 @@
                 "flags": [], "earnings": {"date": null, "checked": false},
                 "sell_note": "Dacă o ai: ieși sau strânge stop-ul la 170,12. Nu o cumpăra acum."},
       "ctx": {"positions": ["p2"]},
-      "expect": {"answer": "NU_E_CAZUL", "primary": "plan", "visible": false, "vehicle": "veh_real_stock", "size": null,
+      "expect": {"answer": "NU_E_CAZUL", "primary": "plan", "visible": false, "tone": "info", "vehicle": "veh_real_stock", "size": null,
+                 "text_ro": "Verdictul e VINDE: nu cumperi și nu deschizi short.",
                  "short": "short_detinut", "short_variant": "iesi", "action": "IEȘI"}
     },
     "ex5b": {
@@ -73,7 +78,8 @@
                 "last": 175.0, "atr": 4.87868, "verdict": "VINDE", "confidence": "medie", "plan": null,
                 "flags": [], "earnings": {"date": null, "checked": false},
                 "sell_note": "Dacă o ai: ieși sau strânge stop-ul la 170,12. Nu o cumpăra acum."},
-      "expect": {"answer": "NU_E_CAZUL", "primary": "plan", "visible": false, "vehicle": "veh_real_stock", "size": null, "short": "short_nu"}
+      "expect": {"answer": "NU_E_CAZUL", "primary": "plan", "visible": false, "tone": "info", "vehicle": "veh_real_stock", "size": null,
+                 "text_ro": "Verdictul e VINDE: nu cumperi și nu deschizi short.", "short": "short_nu"}
     },
     "ex6": {
       "input": {"symbol": "SAP.DE", "name": "SAP", "cls": "stock_eu", "cur": "EUR", "exchange": "XETRA", "tradable": true, "liquid": true,
@@ -83,26 +89,29 @@
       "settings": "settingsOpt",
       "ctx": {"positions": ["p1"], "live": "live", "scorecard": {"trades": 34, "avg_r": 0.12, "by_class": {"stock_eu": {"n": 34, "win_rate": 0.45, "avg_r": 0.12}}},
               "heldBars": "uncorrelated"},
-      "expect": {"answer": "NU", "primary": "events", "failing": ["events", "cost", "margin"], "why_rows": ["events", "cost", "margin"],
-                 "vehicle": "veh_real_stock", "verb": "buy", "ideal_qty": 2.77, "V": 554.0, "loss": 9.97, "free": 400, "fit_qty": 2, "half_qty": 1.38,
+      "expect": {"answer": "NU_E_NEVOIE", "primary": null, "failing": [],
+                 "visible": true, "tone": "info", "fits": true, "vehicle": "veh_real_stock", "verb": "buy",
+                 "text_ro": "Poziția corectă, ~276,00 € (28% din cont), încape în banii tăi liberi. Un CFD n-ar schimba pierderea la stop (~4,97 €); ar adăuga doar costuri, până la ~2,32 € în 20 de zile de bursă.", "ideal_qty": 2.77, "V": 554.0, "loss": 9.97, "free": 400, "fit_qty": 2, "half_qty": 1.38,
                  "qty": 1.38, "half": "rezultate", "limited_by": "half", "value": 276.0, "rec_loss": 4.97,
-                 "cost_max": 4.65, "cost_R": 0.47, "thr": 0.04, "margin_min": 277.0, "exposure": 1.154}
+                 "lev": {"ideal_qty": 1.38, "V": 276.0, "loss": 4.97},
+                 "cost_max": 2.32, "cost_R": 0.47, "thr": 0.04, "margin_min": 138.0, "exposure": 0.876}
     },
     "ex6b": {
       "input": {"symbol": "TSLA", "name": "Tesla", "cls": "stock_us", "cur": "USD", "exchange": "US", "tradable": true, "liquid": true,
                 "last": 410.0, "atr": 10.9235, "verdict": "CUMPĂRĂ", "confidence": "ridicată",
                 "plan": {"entry": 410.0, "entry_alt": null, "stop": 388.153, "t1": 447.14, "t2": 486.465, "rr1": 1.7},
                 "flags": ["earnings"], "earnings": {"date": "2026-12-13", "checked": true}},
-      "expect": {"answer": "NU_E_NEVOIE", "primary": null, "vehicle": "veh_real_stock",
+      "expect": {"answer": "NU_E_NEVOIE", "primary": null, "vehicle": "veh_real_stock", "visible": true, "tone": "info", "fits": true,
                  "ideal_qty": 0.49, "V": 184.82, "pct_acc": 18.48, "qty": 0.24, "half": "rezultate", "limited_by": "half",
-                 "value": 90.52, "rec_loss": 4.82, "cost_max": 1.86}
+                 "lev": {"ideal_qty": 0.24, "V": 90.52, "pct_acc": 9.05},
+                 "value": 90.52, "rec_loss": 4.82, "cost_max": 0.91}
     },
     "ex7": {
       "input": {"symbol": "VOLX", "name": "Exemplu volatil", "cls": "stock_us", "cur": "USD", "exchange": "US", "tradable": true, "liquid": true,
                 "last": 40.0, "atr": 2.8, "verdict": "CUMPĂRĂ", "confidence": "ridicată",
                 "plan": {"entry": 40.0, "entry_alt": null, "stop": 34.4, "t1": 49.52, "t2": 59.6, "rr1": 1.7},
                 "flags": ["volatil"], "earnings": {"date": null, "checked": true}},
-      "expect": {"answer": "NU_E_NEVOIE", "primary": null, "vehicle": "veh_real_stock",
+      "expect": {"answer": "NU_E_NEVOIE", "primary": null, "vehicle": "veh_real_stock", "visible": true, "tone": "info", "fits": true,
                  "ideal_qty": 1.94, "qty": 1.94, "V": 71.39, "pct_acc": 7.14, "loss": 9.99, "gap": 21, "gap_loss": 14.99, "gap_R": 1.5}
     },
     "ex8": {
@@ -110,7 +119,7 @@
                 "last": 372.0, "atr": 9.456, "verdict": "CUMPĂRĂ", "confidence": "medie",
                 "plan": {"entry": 372.0, "entry_alt": 356.87, "stop": 353.088, "t1": 404.15, "t2": 438.192, "rr1": 1.7},
                 "flags": [], "earnings": {"date": null, "checked": false}},
-      "expect": {"answer": "NU_E_NEVOIE", "primary": null, "vehicle": "veh_real_stock",
+      "expect": {"answer": "NU_E_NEVOIE", "primary": null, "vehicle": "veh_real_stock", "visible": true, "tone": "info", "fits": true,
                  "ideal_qty": 0.52, "qty": 0.52, "V": 193.44, "pct_acc": 19.34, "cost_max": 1.63}
     },
     "ex9": {
@@ -118,7 +127,7 @@
                 "last": 24000.0, "atr": 336.0, "verdict": "CUMPĂRĂ", "confidence": "ridicată",
                 "plan": {"entry": 24000.0, "entry_alt": null, "stop": 22992.0, "t1": 25713.6, "t2": 27528.0, "rr1": 1.7},
                 "flags": ["not_tradable"], "earnings": {"date": null, "checked": false}},
-      "expect": {"answer": "NU", "primary": "vehicle", "vehicle": "veh_proxy", "size": null, "proxies": ["EXS1.DE"], "V": 238.1,
+      "expect": {"answer": "NU", "primary": "vehicle", "visible": true, "tone": "info", "vehicle": "veh_proxy", "size": null, "proxies": ["EXS1.DE"], "V": 238.1,
                  "proxy": {"key": "DE40", "min_acc": 1200.0, "min_loss": 50.4, "min_pct": 5.04, "x": 5.04}}
     },
     "ex10": {
@@ -129,7 +138,7 @@
       "settings": "settingsOpt",
       "ctx": {"positions": ["p1"], "live": "live", "scorecard": {"trades": 34, "avg_r": 0.12, "by_class": {"stock_eu": {"n": 34, "win_rate": 0.45, "avg_r": 0.12}}},
               "heldBars": "uncorrelated"},
-      "expect": {"answer": "NU", "primary": "cost", "failing": ["cost", "margin"], "vehicle": "veh_real_stock",
+      "expect": {"answer": "NU", "primary": "cost", "failing": ["cost", "margin"], "visible": true, "tone": "warn", "fits": false, "vehicle": "veh_real_stock",
                  "V": 444.22, "loss": 9.99, "verb": "buy", "ideal_qty": 1.67, "free": 400, "fit_qty": 1.5, "qty": 1.5, "half": null, "limited_by": "cash",
                  "value": 399.0, "rec_loss": 8.98, "cost_max": 3.73, "fin_max": 2.4, "markup": 1.33, "cost_R": 0.37,
                  "thr": 0.04, "margin_min": 222.11, "exposure": 1.0442}
@@ -140,7 +149,9 @@
                 "plan": {"entry": 266.0, "entry_alt": null, "stop": 260.015, "t1": 276.1745, "t2": 283.955, "rr1": 1.7},
                 "flags": [], "earnings": {"date": "2027-02-06", "checked": true}},
       "ctx": {"positions": ["p1"], "live": "live", "heldBars": "uncorrelated"},
-      "expect": {"answer": "NU", "primary": "owner_cfd", "clause": "cost", "why_rows": ["owner_cfd", "cost"], "vehicle": "veh_real_stock",
+      "expect": {"answer": "NU", "primary": "owner_cfd", "clause": "cost", "why_rows": ["owner_cfd", "cost"], "visible": true, "tone": "info",
+                 "text_ro": "Ești la început: CFD-urile sunt oprite, cum e recomandat, iar aici un CFD ar costa ~3,73 €. Fără levier: cumperi cât încape, ~1,5 acțiuni (399,00 €), cu risc ~8,98 €; e în regulă să riști mai puțin.",
+                 "vehicle": "veh_real_stock",
                  "V": 444.22, "qty": 1.5, "limited_by": "cash", "value": 399.0, "rec_loss": 8.98, "cost_max": 3.73, "thr": 0.07}
     },
     "ex11": {
@@ -152,7 +163,7 @@
       "ctx": {"positions": ["p1"], "live": "live", "scorecard": {"trades": 40, "avg_r": 0.3, "by_class": {"stock_eu": {"n": 40, "win_rate": 0.5, "avg_r": 0.3}}},
               "heldBars": "uncorrelated"},
       "kb_patch": {"financing": {"rates": {"stock:EUR": [0.002, 0.00571]}}, "stock_cfd": {"markup_pct": 0.05, "margin_assumed_pct": 20}},
-      "expect": {"answer": "POATE", "primary": null, "failing": [], "vehicle": "veh_real_stock",
+      "expect": {"answer": "POATE", "primary": null, "failing": [], "visible": true, "tone": "strong", "fits": false, "title_ro": "Levier: nu e exclus", "vehicle": "veh_real_stock",
                  "V": 444.22, "qty": 1.5, "limited_by": "cash", "value": 399.0, "rec_loss": 8.98,
                  "cost_max": 0.47, "cost_R": 0.047, "thr": 0.07, "margin_min": 88.84, "exposure": 1.0442,
                  "gap": 10, "gap_loss": 44.42, "gap_loss_fit": 39.9}
@@ -166,7 +177,7 @@
       "ctx": {"positions": ["p1"], "live": "live", "scorecard": {"trades": 40, "avg_r": 0.3, "by_class": {"stock_eu": {"n": 40, "win_rate": 0.5, "avg_r": 0.3}}},
               "heldBars": "uncorrelated", "calc": {"account": 1000, "risk": 1.5}},
       "kb_patch": {"financing": {"rates": {"stock:EUR": [0.002, 0.00571]}}, "stock_cfd": {"markup_pct": 0.05, "margin_assumed_pct": 20}},
-      "expect": {"answer": "NU", "primary": "risk", "ideal_qty": 2.5, "V": 665.0, "qty": 1.5, "limited_by": "cash"}
+      "expect": {"answer": "NU", "primary": "risk", "visible": true, "tone": "info", "ideal_qty": 2.5, "V": 665.0, "qty": 1.5, "limited_by": "cash"}
     },
     "ex12_2": {
       "input": {"symbol": "SIE.DE", "name": "Siemens", "cls": "stock_eu", "cur": "EUR", "exchange": "XETRA", "tradable": true, "liquid": true,
@@ -177,7 +188,7 @@
       "ctx": {"positions": ["p1"], "live": "live", "scorecard": {"trades": 40, "avg_r": 0.3, "by_class": {"stock_eu": {"n": 40, "win_rate": 0.5, "avg_r": 0.3}}},
               "heldBars": "uncorrelated", "calc": {"account": 1000, "risk": 2}},
       "kb_patch": {"financing": {"rates": {"stock:EUR": [0.002, 0.00571]}}, "stock_cfd": {"markup_pct": 0.05, "margin_assumed_pct": 20}},
-      "expect": {"answer": "NU", "primary": "risk", "ideal_qty": 3.34, "V": 888.44, "qty": 1.5, "limited_by": "cash"}
+      "expect": {"answer": "NU", "primary": "risk", "visible": true, "tone": "info", "ideal_qty": 3.34, "V": 888.44, "qty": 1.5, "limited_by": "cash"}
     },
     "ex12_5": {
       "input": {"symbol": "SIE.DE", "name": "Siemens", "cls": "stock_eu", "cur": "EUR", "exchange": "XETRA", "tradable": true, "liquid": true,
@@ -188,7 +199,7 @@
       "ctx": {"positions": ["p1"], "live": "live", "scorecard": {"trades": 40, "avg_r": 0.3, "by_class": {"stock_eu": {"n": 40, "win_rate": 0.5, "avg_r": 0.3}}},
               "heldBars": "uncorrelated", "calc": {"account": 1000, "risk": 5}},
       "kb_patch": {"financing": {"rates": {"stock:EUR": [0.002, 0.00571]}}, "stock_cfd": {"markup_pct": 0.05, "margin_assumed_pct": 20}},
-      "expect": {"answer": "NU", "primary": "risk", "ideal_qty": 8.35, "V": 2221.1, "qty": 1.5, "limited_by": "cash"}
+      "expect": {"answer": "NU", "primary": "risk", "visible": true, "tone": "info", "ideal_qty": 8.35, "V": 2221.1, "qty": 1.5, "limited_by": "cash"}
     }
   }
 }

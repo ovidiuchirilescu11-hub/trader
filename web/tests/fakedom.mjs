@@ -96,6 +96,11 @@ export class FakeElement extends FakeNode {
 
   hasAttribute(k) { return this.attributes.has(k); }
 
+  // like the browser's: setting it replaces the children with one text (none for "")
+  get textContent() { return this.childNodes.map((c) => c.textContent).join(""); }
+
+  set textContent(v) { this.replaceChildren(v == null || v === "" ? null : String(v)); }
+
   get className() { return this.getAttribute("class") ?? ""; }
 
   set className(v) { this.setAttribute("class", v); }

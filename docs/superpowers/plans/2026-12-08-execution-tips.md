@@ -1418,6 +1418,7 @@ function risksBlock(flags, ui, code, actions = {})
 - **T12 / T13:** as in E5.
 - **M2 T9:** this task **brings forward** T9's Azi sizing change (`riskSize` → `tips.sizeLineData`). T9 must not redo it (E0 amendment).
 - **M3 T10:** keep to `ideaCard`, `sizeLine` and `planCard` in `azi.js`; do not touch `changedSection`, `calendarSection` or `pickMood`.
+- **Amendment from review (round 1):** „Pe scurt” counts, and picks „Cea mai bună” from, only ideas whose `tips.vehicle(...).kind` is „real” (the cards of a crypto or a BVB idea say to skip it). A „Portofoliul tău” line that is a warning (orange or red) comes before „Oportunități”. The „Lecția: …” links are hidden (`LESSON_LINKS = false` in `tiprow.js`) until E9 adds the Învață tab „executie”.
 
 **Files:**
 - Modify:
@@ -1730,6 +1731,15 @@ export function cfdUnlockDate(settings, nowMs)      // → "YYYY-MM-DD" = the la
   - the volume and value fields in the CFD order window;
   - the label of the CFD close action;
   - the BVB broker wording.
+
+## Amendments from review (round 1, E4–E7)
+
+- **The halved size is the correct size.** When `size.half` is set, the leverage answer is about `min(ideal_qty, half_qty)` (`wantedSize` in `tips.js`): „no need” when the free cash buys it, else the gates and POATE price the CFD on it (calculation, lines, steps). `numbers.ideal_qty`, `V`, `pct_acc`, `loss` and `fits` of the answer are then the half's; `size.fits` stays the ideal's (the calculator banner and the Azi leverage line read it). `total_risk` and `theme_risk` keep the ideal loss (spec §3.4). The §3.9 fixture carries both (`expect.lev` for ex6 and ex6b); ex6 is „no need” now, and tests that need its gates tie up the cash (`tied`).
+- „No need” is not claimed while `freeCash().missing` is not empty; the `portfolio` gate says so. A quantity of 0 is blamed on its cause: the risk („tiny”), the free cash („nofree”) or the halving (`TXT.size.halfzero`).
+- A held position in the candidate's own symbol counts as ρ = 1 in the theme gate (its risk is added, the symbol named); `recommendedSize` still does not halve for it (`deja_detinut` is the tip).
+- An earnings date before today is ignored (`earningsDate`): the next `live.earnings` entry, else unknown.
+- The calculator keeps its update in `v.recalc` and follows the store and `v.redrawExec`, so it and the card show one size (E6).
+- The size line of Azi is worded „Azi mai bine aștepți…” whenever the market is in PERICOL (`moodOf`), whatever the reason of the halving.
 
 ## Hand-off notes from E1 (binding for E3–E5)
 

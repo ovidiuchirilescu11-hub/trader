@@ -178,3 +178,18 @@ def test_load_universe_does_not_cache_a_snapshot_build(tmp_path, monkeypatch):
     monkeypatch.setattr(U, "build_universe", lambda online=True: built)
     assert len(load_universe("full")) == 2
     assert not (tmp_path / "universe.json").exists()               # the next run retries the network
+
+
+def test_delisted_symbols_never_reach_the_universe(tmp_path):
+    """ECV.DE (Encavis) was taken private: the snapshot still lists it, the built and the cached universe must not."""
+    import json
+    from trader import universe as uni
+
+    assert "ECV.DE" in {i.symbol for i in uni._snapshot()}                 # the premise: the stale snapshot has it
+    assert not uni.DELISTED & {i.symbol for i in uni.build_universe(online=False)}
+    cache = tmp_path / "universe.json"
+    cache.write_text(json.dumps([{"symbol": "ECV.DE", "name": "Encavis", "cls": "stock_eu", "exchange": "XETRA",
+                                  "currency": "EUR", "country": "DE", "tradable": True},
+                                 {"symbol": "SAP.DE", "name": "SAP", "cls": "stock_eu", "exchange": "XETRA",
+                                  "currency": "EUR", "country": "DE", "tradable": True}]), encoding="utf-8")
+    assert [i.symbol for i in uni._cached_full(cache)] == ["SAP.DE"]

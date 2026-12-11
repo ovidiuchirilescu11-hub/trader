@@ -216,8 +216,54 @@ details.how > summary { gap: 8px; color: var(--accent-text); font-size: 13px; fo
 .btn.calc-save { color: var(--accent-text); }
 .calc-save-hint { flex: 1 1 100%; color: var(--warn); }
 .plan-context { margin-top: 16px; }
-.plan-tip { display: flex; gap: 8px; margin-top: 14px; font-size: 12px; line-height: 1.45; color: var(--muted); }
-.plan-tip .ic { flex: none; margin-top: 1px; color: var(--accent-text); }
+.inst-plan > .banner { margin-bottom: 14px; }
+.calc-second { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.pos-cfd { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--text); cursor: pointer; }
+
+/* how to trade it at XTB (execution tips): the card, its rows and the leverage answer */
+.exec-body { display: flex; flex-direction: column; gap: 12px; }
+.tip-row { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); }
+.tip-row > .ic { flex: none; margin-top: 2px; color: var(--accent-text); }
+.tip-row.is-warn { border-color: rgba(245, 166, 35, .32); background: var(--warn-bg); }
+.tip-row.is-warn > .ic { color: var(--warn); }
+.tip-row.is-strong { border-color: var(--warn); background: var(--warn-bg); }
+.tip-row.is-strong > .ic { color: var(--warn); }
+.tip-body { flex: 1 1 auto; min-width: 0; font-size: 13px; line-height: 1.5; color: var(--text); }
+.tip-body p { margin: 0; }
+.tip-title { font-weight: 650; color: var(--strong); }
+.tip-title + .tip-text { margin-top: 2px; }
+.tip-imp { display: inline-block; margin-right: 8px; padding: 1px 6px; border-radius: 6px; background: var(--warn); color: #1a1205; font-size: 11px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; vertical-align: 1px; }
+.tip-lesson { position: relative; display: inline-block; margin-top: 2px; padding: 4px 0; font-size: 13px; font-weight: 600; }
+.tip-lesson::after { content: ""; position: absolute; inset: -8px -6px; }
+.tip-items { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+.tip-items strong { color: var(--strong); font-weight: 650; }
+.exec-proxies { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.exec-proxy .badge { height: 20px; padding: 0 6px; font-size: 11px; }
+.exec-steps { padding: 12px; border: 1px solid var(--border); border-radius: 10px; }
+.exec-steps-title { margin: 0; font-size: 14px; font-weight: 650; color: var(--strong); }
+.exec-steps-list { margin: 8px 0 0; padding-left: 20px; font-size: 13px; line-height: 1.5; color: var(--text); }
+.exec-steps-list li + li { margin-top: 6px; }
+.exec-steps .exec-note { margin-top: 10px; }
+.exec-lev { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); }
+.exec-lev.is-warn { border-color: rgba(245, 166, 35, .32); }
+.exec-lev.is-strong { border-color: rgba(239, 83, 80, .42); }
+.lev-line { margin: 0; font-size: 13px; line-height: 1.6; color: var(--text); }
+.lev-title { margin-right: 2px; vertical-align: 1px; }
+.lev-label { margin-right: 4px; font-size: 12px; font-weight: 650; color: var(--down-text); }
+details.exec-details { margin-top: 4px; border-top: 1px solid var(--border); }
+details.exec-details > summary { color: var(--accent-text); font-size: 13px; font-weight: 650; }
+.exec-more { margin-top: 0; }
+.exec-details-body { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; font-size: 13px; line-height: 1.5; color: var(--text); }
+.exec-details-body p { margin: 0; }
+.exec-sub { font-weight: 650; color: var(--strong); }
+.exec-reasons, .exec-checklist, .exec-lines { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.exec-reasons li, .exec-checklist li, .exec-reason { display: flex; align-items: flex-start; gap: 8px; }
+.exec-reasons .ic, .exec-checklist .ic, .exec-reason .ic { flex: none; margin-top: 2px; color: var(--muted); }
+.exec-checklist li.is-unmet { color: var(--muted); }
+.exec-lines li:last-child { font-size: 12px; color: var(--muted); }
+.exec-cfd-steps { margin: 0; padding-left: 20px; }
+.exec-cfd-steps li + li { margin-top: 6px; }
+.risk-act { margin: 8px 0 0; padding-top: 8px; border-top: 1px dashed rgba(245, 166, 35, .4); font-size: 13px; line-height: 1.45; color: var(--strong); }
 
 /* actions */
 .inst-actions { display: flex; flex-direction: column; gap: 10px; }
@@ -354,7 +400,8 @@ details.fig > summary .chip { flex: none; min-height: 22px; padding: 0 8px; font
     margin: -2px;
     padding: 2px;
   }
-  .inst-side .inst-plan { order: -2; }
+  .inst-side .inst-plan { order: -3; }
+  .inst-side .inst-exec { order: -2; }
   .inst-side .inst-actions { order: -1; }
   .inst-rest { grid-area: rest; }
   .inst-error { grid-column: 1 / -1; grid-row: 2; }

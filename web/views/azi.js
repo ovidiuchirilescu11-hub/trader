@@ -13,13 +13,14 @@ import * as api from "../lib/api.js";
 import { href, hrefQ } from "../lib/router.js";
 import { icon } from "../lib/icons.js";
 import {
-  num, price, pct, money, plural, dateRo, dayTimeRo, timeRo, shortDate, ago, isStale, moodTone, verdictName,
+  num, price, pct, plural, dateRo, dayTimeRo, timeRo, shortDate, ago, isStale, moodTone, verdictName,
   confName, toMs, tone as toneOf,
 } from "../lib/format.js";
 import { badge, conf, scoreRing, spark, chg, symIcon, chip, dot, pageHead, sectionHead, card, banner, empty, toast } from "../lib/ui.js";
-import { riskSize, isoDateRo, qtyText, qtyWithUnits } from "../lib/positions.js";
+import { isoDateRo, qtyText } from "../lib/positions.js";
+import * as tips from "../lib/tips.js";
 import {
-  ensureStyles, kbUi, onStore, instsNow, pending, loadInsts, posInfo, byUrgency, actionBadge, plMoney, px, staleText,
+  ensureStyles, kbUi, kbExec, onStore, instsNow, pending, loadInsts, posInfo, byUrgency, actionBadge, plMoney, px, staleText,
   openPositionSheet, captureFocus, restoreFocus, focusEl, h2Title, positionLive, liveQuotes,
 } from "./pozitii.js";
 import { liveSlot, quoteOf, fillLiveStatus } from "../lib/live.js";
@@ -248,9 +249,16 @@ function positionsTodo(ctx, infos, onSaved) {
   return todo({ ...base, tone, text: parts.join(" "), href: href("pozitii") });
 }
 
-function ideasTodo(latest, mood) {
+/**
+ * An idea that is bought as it is at XTB: a real share or ETF (tips.vehicle kind „real”). Crypto (only a CFD at XTB) and BVB shares (none at XTB)
+ * stay in the list for information, and their own card says to skip them, so „Pe scurt” neither counts them nor names one as the best.
+ */
+const isBuyable = (latest, t, tx) => isTradable(latest, t)
+  && tips.vehicle(tips.fromTop(t, api.findInstrument(latest, t?.s)), tx.ctx, tx.kb).kind === "real";
+
+function ideasTodo(latest, mood, tx) {
   const top = latest.top ?? [];
-  const buyable = top.filter((t) => isTradable(latest, t));
+  const buyable = top.filter((t) => isBuyable(latest, t, tx));
   const level = mood?.level;
   let buy;
   if (level === "PERICOL") {
@@ -271,9 +279,18 @@ function ideasTodo(latest, mood) {
   return todo({ key: "todo-top", ic: "top", title: "Oportunități", ...buy, onClick: () => scrollToId("azi-top") });
 }
 
-function planCard(ctx, { infos, avoid, mood, calendar, onSaved }) {
+/**
+ * The card „Pe scurt”: the lines of what to do today, in the order of importance. The portfolio as a whole (spec §5.2: positions without a stop,
+ * the open risk, the pace, a stale account amount) comes before „Oportunități” when it is a warning (orange or red), since opening new positions is
+ * what it is about; any other tone keeps the order positions, ideas, portfolio. `tx` = {ctx: tips ctx, kb: tips.kbOf(execution)}.
+ */
+export function planCard(ctx, { infos, avoid, mood, calendar, onSaved, tx }) {
   const state = ctx.state;
-  const lines = [positionsTodo(ctx, infos, onSaved), ideasTodo(ctx.latest, mood)];
+  const ideas = ideasTodo(ctx.latest, mood, tx);
+  const portfolio = tips.portfolioTodo(tx.ctx, tx.kb);
+  const port = portfolio ? todo({ key: "todo-port", ic: "warning", tone: portfolio.tone, title: "Portofoliul tău", text: portfolio.text_ro }) : null;
+  const warns = portfolio?.tone === "warn" || portfolio?.tone === "down";
+  const lines = [positionsTodo(ctx, infos, onSaved), ...(warns ? [port, ideas] : [ideas, port])].filter(Boolean);
 
   // avoid
   if (state.positions.length || state.stars.length) {
@@ -360,28 +377,24 @@ function planCell(label, value, { sub, tone } = {}) {
     sub ? h("span", { class: "azi-cell-sub num" }, sub) : null);
 }
 
-// "Cumperi ~x (risc y)" from the risk settings. A non-tradable instrument never gets a size;
-// in PERICOL the size comes after "Azi mai bine aștepți", as on the mood card.
-function sizeLine(t, settings, fx, { danger, tradable }) {
-  if (!tradable) {
-    return h("p", { class: "azi-size muted" }, icon("info", { size: 16 }), h("span", null, "Doar pentru context: nu se cumpără direct"));
-  }
-  const plan = t.plan ?? {};
-  const r = riskSize(settings, { entry: plan.e, stop: plan.s, cur: t.cur }, fx);
-  if (!r) return null;
-  if (r.qty < 0.01) {
-    return h("p", { class: "azi-size muted" }, icon("info", { size: 16 }),
-      h("span", null, "Cu riscul tău, cantitatea ar fi sub 0,01: prea mică pentru acest instrument."));
-  }
-  const qty = h("strong", null, qtyWithUnits(r.qty, t.c));
-  const risk = money(r.capped ? r.lossAcc : r.riskAcc, settings.currency);
-  const attrs = { class: ["azi-size", danger && "is-warn"], title: r.valueAcc != null ? `Valoare ≈ ${money(r.valueAcc, settings.currency)}` : null };
-  if (danger) {
-    return h("p", attrs, icon("warning", { size: 16 }),
-      h("span", null, "Azi mai bine aștepți. Dacă totuși cumperi: ~", qty, ` (risc ${risk}${r.capped ? ", limitat de mărimea contului" : ""}).`));
-  }
-  return h("p", attrs, icon("pozitii", { size: 16 }),
-    h("span", null, "Cumperi ~", qty, ` (risc ${risk})`, r.capped ? h("span", { class: "muted" }, " · limitat de mărimea contului") : null));
+// The size line of an idea (spec §5.2): the one recommended quantity of tips.sizeLineData, never a "Cumperi" for crypto, BVB or an
+// instrument that is only context; in PERICOL the size comes after "Azi mai bine aștepți". `tx` = {ctx: tips ctx, kb: tips.kbOf(execution)}.
+function sizeLine(t, tx) {
+  const d = tips.sizeLineData(t, api.findInstrument(tx.ctx.latest, t.s), tx.ctx, tx.kb);
+  if (!d) return null;
+  const quiet = d.verb === "context" || d.verb === "tiny" || d.verb === "nofree";
+  return h("p", { class: ["azi-size", quiet && "muted", d.icon === "warning" && "is-warn"] },
+    icon(d.icon, { size: 16 }),
+    h("span", null, d.text_ro, d.note_ro ? h("span", { class: "muted" }, d.note_ro) : null));
+}
+
+// One tip line under the size (spec §5.2). Text only: the card is a link, so a link inside it would be a link in a link.
+function tipLine(t, tx) {
+  const tip = tips.ideaTip(t, api.findInstrument(tx.ctx.latest, t.s), tx.ctx, tx.kb);
+  if (!tip) return null;
+  const strong = tip.severity !== "info";
+  return h("p", { class: ["azi-tip", strong && "is-warn"], "data-tip": tip.id },
+    icon(strong ? "warning" : "info", { size: 16 }), h("span", null, tip.text_ro));
 }
 
 /**
@@ -400,14 +413,13 @@ function ideaLive(t, ctx) {
 }
 
 /** An idea card with its live line at the end (attached here: ideaCard belongs to the execution-tips tasks). */
-function ideaWithLive(t, ctx, ui, danger) {
-  const el = ideaCard(t, ctx, ui, danger);
+function ideaWithLive(t, ctx, ui, tx) {
+  const el = ideaCard(t, ctx, ui, tx);
   el.append(ideaLive(t, ctx));
   return el;
 }
 
-function ideaCard(t, ctx, ui, danger) {
-  const latest = ctx.latest;
+function ideaCard(t, ctx, ui, tx) {
   const plan = t.plan ?? {};
   const rel = (x) => (isNum(x) && isNum(plan.e) && plan.e > 0 ? pct((x / plan.e - 1) * 100) : null);
   const flags = (Array.isArray(t.flags) ? t.flags : []).filter((f) => Object.hasOwn(FLAG_SHORT, f));
@@ -431,10 +443,11 @@ function ideaCard(t, ctx, ui, danger) {
       planCell("Stop", px(plan.s, t.cur, t.c), { sub: rel(plan.s), tone: "down" }),
       planCell("Țintă 1", px(plan.t1, t.cur, t.c), { sub: rel(plan.t1), tone: "up" }),
       planCell("Risc/câștig", isNum(t.rr) ? `1:${num(t.rr, 1)}` : "—", { tone: "accent" })),
-    sizeLine(t, ctx.state.settings, latest.fx, { danger, tradable: isTradable(latest, t) }));
+    sizeLine(t, tx),
+    tipLine(t, tx));
 }
 
-function topSection(ctx, mood, ui) {
+function topSection(ctx, mood, ui, tx) {
   const latest = ctx.latest;
   const top = (latest.top ?? []).slice(0, 5);
   const danger = mood?.level === "PERICOL";
@@ -446,7 +459,7 @@ function topSection(ctx, mood, ui) {
     ? banner("warn", ui.moods?.PERICOL ?? "Cumpărările noi sunt riscante. Protejează pozițiile existente și ai răbdare.", { title: "Piața e în PERICOL." })
     : null;
   const body = top.length
-    ? h("div", { class: "azi-ideas" }, top.map((t) => ideaWithLive(t, ctx, ui, danger)))
+    ? h("div", { class: "azi-ideas" }, top.map((t) => ideaWithLive(t, ctx, ui, tx)))
     : card({}, empty({
       icon: "top", title: "Nicio oportunitate azi",
       text: "Analiza n-a găsit idei de cumpărare cu un plan bun. Nu forța o intrare: revino după analiza de mâine seară.",
@@ -586,8 +599,10 @@ export function arrange(s, wide) {
     : [s.dayplan, s.mood, s.plan, s.mkts, s.changed, s.top, s.pos, s.avoid, s.cal];
 }
 
-function page(ctx, { ui, insts, redraw, wide, onSaved, dayplan, plan }) {
+function page(ctx, { ui, kbx, insts, redraw, wide, onSaved, dayplan, plan }) {
   const latest = ctx.latest;
+  // what the execution tips read: the owner state, the analysis, the live data, the files of the positions and starred symbols
+  const tx = { ctx: tips.viewCtx(ctx, { heldInsts: insts }), kb: kbx };
   const live = ctx.live;
   const state = ctx.state;
   const mood = pickMood(latest, live);
@@ -598,10 +613,10 @@ function page(ctx, { ui, insts, redraw, wide, onSaved, dayplan, plan }) {
     // top-level cards get an h2 title (card() makes h3), so the heading order is valid
     dayplan: h2Title(dayPlanCard(dayplan)), // never throws: a plan it cannot show becomes its own short note
     mood: h2Title(moodCard(mood, ui)),
-    plan: h2Title(planCard(ctx, { infos, avoid, mood, calendar, onSaved })),
+    plan: h2Title(planCard(ctx, { infos, avoid, mood, calendar, onSaved, tx })),
     mkts: marketsSection(latest),
     changed: changedSection(live),
-    top: topSection(ctx, mood, ui),
+    top: topSection(ctx, mood, ui, tx),
     pos: positionsSection(ctx, infos, onSaved),
     avoid: avoidSection(avoid),
     cal: calendarSection(calendar),
@@ -613,14 +628,14 @@ export async function render(container, route, ctx) {
   ensureStyles();
   const gen = ctx.latest.generated_at ?? null;
   // dayplan: undefined while Planul zilei loads (its card shows a placeholder), null when it cannot be loaded
-  const view = { ui: {}, insts: new Map(), seq: 0, dayplan: api.lastDayPlan(), drawn: false };
+  const view = { ui: {}, kbx: tips.kbOf({}), insts: new Map(), seq: 0, dayplan: api.lastDayPlan(), drawn: false };
   const mq = window.matchMedia?.(WIDE) ?? null;
   // after the sheet: the page may have been swapped by an app re-render meanwhile
   const root = () => (container.isConnected ? container : document.getElementById("view") ?? container);
   const onSaved = (pid) => focusEl(root().querySelector(`[data-key="pos-${CSS.escape(pid)}"]`));
   const draw = () => {
     const keep = captureFocus(container);
-    mount(container, page(ctx, { ui: view.ui, insts: view.insts, redraw: draw, wide: !!mq?.matches, onSaved, dayplan: view.dayplan, plan }));
+    mount(container, page(ctx, { ui: view.ui, kbx: view.kbx, insts: view.insts, redraw: draw, wide: !!mq?.matches, onSaved, dayplan: view.dayplan, plan }));
     restoreFocus(container, keep);
     view.drawn = true;
   };
@@ -656,10 +671,16 @@ export async function render(container, route, ctx) {
     draw();
   }
 
-  view.ui = await kbUi(ctx, (u) => {
-    view.ui = u;
-    draw();
-  });
+  [view.ui, view.kbx] = await Promise.all([
+    kbUi(ctx, (u) => {
+      view.ui = u;
+      draw();
+    }),
+    kbExec(ctx, (x) => {
+      view.kbx = x;
+      draw();
+    }),
+  ]);
   if (ctx.signal.aborted) return;
   mq?.addEventListener?.("change", draw, { signal: ctx.signal });
   onStore(ctx, sync);

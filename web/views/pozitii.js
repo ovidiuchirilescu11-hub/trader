@@ -17,10 +17,15 @@ import {
 } from "../lib/positions.js";
 import { liveSlot, refreshLive, quoteOf, watchQuotes, fillLiveStatus } from "../lib/live.js";
 import { planStatus, statusOpts } from "../lib/planstatus.js";
+import * as tips from "../lib/tips.js";
+import { tipRow } from "../lib/tiprow.js";
 
 export const selfManaged = true;
 
 const isNum = (x) => typeof x === "number" && Number.isFinite(x);
+/** The classes whose positions can be saved as a CFD (the sheets of Pozițiile mele and of the instrument page offer the box for these). */
+export const CFD_CLASSES = new Set(["stock_us", "stock_eu", "etf"]);
+const ADVICE_HOWTO = new Set(["poz_iesi", "poz_partial", "poz_muta_stop"]); // the rows that carry out the advised action
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const pctText = (x) => `${num(x, 2).replace(/,?0+$/, "")}%`;
 
@@ -45,6 +50,20 @@ export async function kbUi(ctx, onLate, wait = 1500) {
     if (v && Object.keys(v).length && !ctx.signal.aborted) onLate?.(v);
   });
   return {};
+}
+
+/**
+ * execution.json (tips.kbOf) without letting a slow network block the page: waits up to `wait` ms, then gives the defaults (the numbers
+ * only, no texts) and calls onLate(kbx) once the file arrives (the view redraws itself). The execution tips show nothing until then.
+ */
+export async function kbExec(ctx, onLate, wait = 1500) {
+  const p = Promise.resolve(ctx.kb.execution?.()).catch(() => null);
+  const x = await Promise.race([p, new Promise((r) => setTimeout(() => r(null), wait))]);
+  if (x) return tips.kbOf(x);
+  p.then((v) => {
+    if (v && Object.keys(v).length && !ctx.signal.aborted) onLate?.(tips.kbOf(v));
+  });
+  return tips.kbOf({});
 }
 
 /** Run fn(reason) on every store change until the view is left (a save error changes nothing). */
@@ -214,6 +233,17 @@ export function staleText(info) {
   return `Date vechi pentru ${info.p.symbol}${when}: sfatul poate fi depășit. Verifică în XTB.`;
 }
 
+/**
+ * What to do at XTB for the advice of a position (spec §5.3), as row models {id, severity, title_ro, text_ro, lesson}: at most 2 (the
+ * advised action's own how-to first, under IEȘI only that one), from tips.positionTips. Pure: no DOM. `info` is posInfo(), `ctx` the
+ * tips ctx (tips.viewCtx) and `kbx` tips.kbOf(execution.json).
+ */
+export function positionExecTips(info, ctx, kbx) {
+  // advice that may be out of date has no one-tap action (quickAction), and no how-to to carry it out either
+  const rows = tips.positionTips(info, ctx, kbx).filter((t) => !(info?.stale && ADVICE_HOWTO.has(t.id)));
+  return rows.map(({ id, severity, title_ro, text_ro, lesson }) => ({ id, severity, title_ro, text_ro, lesson }));
+}
+
 /** Most urgent first: IEȘI … PĂSTREAZĂ, then old data, then no data (or still loading). */
 export function byUrgency(a, b) {
   const r = (x) => (!x.adv ? ACTIONS.length + 1 : x.stale ? ACTIONS.length : ACTIONS.indexOf(x.adv.action));
@@ -352,6 +382,12 @@ export function openPositionSheet(ctx, { pos = null, preset = null, intro = null
   }), { id: `${id}-stop`, suffix: curSign(pick?.cur), help: "Stop-ul pus la XTB." });
   const preview = h("p", { class: "pz-preview", "aria-live": "polite", hidden: true });
   const formErr = h("div", { class: "banner err", role: "alert", hidden: true });
+  // With CFDs on in Setări, a share or ETF can have been bought as a CFD: the position then keeps vehicle "cfd" (spec §5.3). The box
+  // shows for these classes only, so it follows the picked instrument.
+  const cfdOn = tips.execSettings(settings).cfd_ok;
+  const cfdBox = cfdOn ? h("input", { class: "check", id: `${id}-cfd`, type: "checkbox", checked: pos?.vehicle === "cfd" }) : null;
+  const cfdRow = cfdOn ? h("label", { class: "pz-cfd", for: `${id}-cfd`, hidden: true }, cfdBox, "E un CFD (nu acțiunea reală)") : null;
+  const cfdShown = () => cfdOn && CFD_CLASSES.has(cls());
 
   // instrument picker
   const pickErr = h("p", { class: "pz-err", id: `${id}-sym-err`, hidden: true });
@@ -494,6 +530,7 @@ export function openPositionSheet(ctx, { pos = null, preset = null, intro = null
     const v = readForm();
     const c = cls();
     const cur = pick?.cur;
+    if (cfdRow) cfdRow.hidden = !cfdShown();
     entryF.warn(isNum(v.entry) && v.entry > 0 && isNum(v.last) && Math.abs(v.entry / v.last - 1) > 0.5
       ? `Prețul pare greșit: e foarte departe de prețul actual (${px(v.last, cur, c)}). Verifică cifrele și moneda.`
       : null);
@@ -579,14 +616,22 @@ export function openPositionSheet(ctx, { pos = null, preset = null, intro = null
       if (!inst && instP) await Promise.race([instP, sleep(5000)]);
       const stop = v.stop ?? autoStop(v.entry);
       const rec = { symbol: v.symbol, entry: v.entry, qty: v.qty, date: v.date, stop: stop ?? null, t1: targetFor(v.entry, stop) ?? null };
+      // ticked: the key is set; unticked: the key goes; a box that is not offered (CFDs off, another class) leaves it as it is
+      const asCfd = cfdShown() ? cfdBox.checked : null;
+      if (asCfd) rec.vehicle = "cfd";
       if (!editing) pid = store.newId();
       await commit((d) => {
-        if (!editing) {
-          d.positions.push({ id: pid, ...rec });
-          return;
+        if (!editing) d.positions.push({ id: pid, ...rec });
+        else {
+          const p = d.positions.find((x) => x.id === pos.id);
+          if (p) {
+            Object.assign(p, rec);
+            if (asCfd === false) delete p.vehicle;
+          }
         }
-        const p = d.positions.find((x) => x.id === pos.id);
-        if (p) Object.assign(p, rec);
+        // the first position fixes the date the CFD rules count their 3 months from (settings.first_trade)
+        const first = tips.firstTradeUpdate(d.settings, d.positions);
+        if (first != null) d.settings.first_trade = first;
       });
     } catch (e) {
       console.error(e);
@@ -615,6 +660,7 @@ export function openPositionSheet(ctx, { pos = null, preset = null, intro = null
     pickBox,
     h("div", { class: "pz-grid" }, entryF.el, qtyF.el),
     h("div", { class: "pz-grid" }, dateF.el, stopF.el),
+    cfdRow,
     preview,
     formErr,
     h("button", { type: "submit", hidden: true, tabindex: "-1", "aria-hidden": "true" })),
@@ -752,7 +798,7 @@ function stopCell(info) {
   }
 }
 
-function positionCard(ctx, info, ui, hooks) {
+function positionCard(ctx, info, ui, hooks, tx) {
   const { p, adv, cur, cls } = info;
   if (info.loading) return h("div", { class: "skeleton sk-card pz-sk", "data-pz": p.id }, h("span", { class: "sr-only" }, `Se încarcă ${p.symbol}`));
   const tone = info.plPct == null ? "flat" : toneOf(info.plPct);
@@ -766,6 +812,7 @@ function positionCard(ctx, info, ui, hooks) {
   else if (p.t1 === null) targetSub = "profit parțial luat";
   else if (adv) targetSub = "fără țintă calculată";
   const k = (x) => `${p.id}-${x}`;
+  const execRows = positionExecTips(info, tx.ctx, tx.kb);
   return h("article", { class: "card pz-card", id: `pz-${p.id}`, "data-pz": p.id, "aria-label": `Poziția ${p.symbol}` },
     h("div", { class: "pz-head" },
       h("a", { class: "pz-id", href: href("i", p.symbol), "data-k": "open", "data-key": k("open") },
@@ -785,6 +832,8 @@ function positionCard(ctx, info, ui, hooks) {
       : h("div", { class: "pz-advice is-warn" },
         h("strong", { class: "pz-reason" }, "Nu am date pentru acest instrument."),
         h("p", { class: "pz-explain" }, "Lipsește analiza detaliată pentru acest instrument, așa că nu pot calcula stop-ul și ținta. Verifică poziția direct în XTB.")),
+    // how to carry the advice out at XTB (spec §5.3), under the advice
+    execRows.length ? h("div", { class: "pz-exec" }, execRows.map((row) => tipRow(row, tx.kb))) : null,
     positionLive(info),
     h("div", { class: "stats pz-stats" },
       stat("Cantitate × intrare", `${qtyText(p.qty)} × ${px(p.entry, cur, cls)}`, { sub: p.date ? `cumpărat pe ${shortDate(p.date, true)}` : null }),
@@ -812,7 +861,8 @@ function legendCard(ui, open) {
   return h("details", { class: "card disclosure pz-legend", open: open || null },
     h("summary", { class: "pz-legend-sum", "data-key": "pz-legend" }, icon("help", { size: 18 }), "Ce înseamnă fiecare sfat"),
     h("dl", { class: "pz-legend-list" }, ACTIONS.filter((a) => acts[a]).map((a) => [
-      h("dt", null, actionBadge(a)), h("dd", null, acts[a])])));
+      h("dt", null, actionBadge(a)), h("dd", null, acts[a])])),
+    h("p", { class: "pz-legend-note" }, "Cum execuți la XTB: vânzările și stop-urile le faci în xStation; aplicația nu trimite ordine."));
 }
 
 function focusDeepLink(container, route) {
@@ -829,7 +879,7 @@ export async function render(container, route, ctx) {
   ensureStyles();
   const latest = ctx.latest;
   const gen = latest?.generated_at ?? null;
-  const view = { ui: {}, insts: new Map(), seq: 0 };
+  const view = { ui: {}, kbx: tips.kbOf({}), insts: new Map(), seq: 0 };
   // after a sheet or dialog: the page may have been swapped by an app re-render meanwhile
   const root = () => (container.isConnected ? container : document.getElementById("view") ?? container);
   const hooks = {
@@ -845,6 +895,9 @@ export async function render(container, route, ctx) {
   const add = () => openPositionSheet(ctx, { onSaved: hooks.saved });
   const live = liveQuotes(ctx, root);           // live lines of the cards (M3 T10a)
 
+  // what the tips read: the owner state, the analysis, the files of the positions (view.insts) and the execution knowledge base
+  let tx = { ctx: null, kb: tips.kbOf({}) };
+
   function listSection(positions, infos) {
     const head = sectionHead(plural(positions.length, "poziție", "poziții"), { sub: "Cele la care ai ceva de făcut sunt primele." });
     const title = head.querySelector("h2");
@@ -853,7 +906,7 @@ export async function render(container, route, ctx) {
       title.setAttribute("tabindex", "-1");
     }
     return h("section", { class: "section", "aria-labelledby": "pz-list-h" },
-      head, h("div", { class: "pz-list" }, infos.map((x) => positionCard(ctx, x, view.ui, hooks))));
+      head, h("div", { class: "pz-list" }, infos.map((x) => positionCard(ctx, x, view.ui, hooks, tx))));
   }
 
   function emptyCard() {
@@ -871,6 +924,8 @@ export async function render(container, route, ctx) {
     const state = ctx.state;
     const positions = state.positions;
     const infos = positions.map((p) => posInfo(p, latest, view.insts.get(p.symbol), state.settings)).sort(byUrgency);
+    tx = { ctx: tips.viewCtx(ctx, { heldInsts: view.insts }), kb: view.kbx };
+    const risk = positions.length ? tips.positionsSummary(infos, tx.ctx, tx.kb) : null;
     const keep = captureFocus(container);
     mount(container,
       pageHead("Pozițiile mele", {
@@ -879,7 +934,9 @@ export async function render(container, route, ctx) {
           ? h("button", { class: "btn primary", type: "button", "data-key": "pz-add", onClick: add }, icon("plus"), h("span", null, "Adaugă"))
           : null,
       }),
-      positions.length ? [totalsCard(infos, state.settings), listSection(positions, infos)] : emptyCard(),
+      positions.length
+        ? [totalsCard(infos, state.settings), risk ? h("p", { class: ["pz-risk", risk.tone !== "flat" && `is-${risk.tone}`] }, risk.text_ro) : null, listSection(positions, infos)]
+        : emptyCard(),
       legendCard(view.ui, !positions.length));
     restoreFocus(container, keep);
   }
@@ -897,10 +954,16 @@ export async function render(container, route, ctx) {
     draw();
   }
 
-  view.ui = await kbUi(ctx, (u) => {
-    view.ui = u;
-    draw();
-  });
+  [view.ui, view.kbx] = await Promise.all([
+    kbUi(ctx, (u) => {
+      view.ui = u;
+      draw();
+    }),
+    kbExec(ctx, (x) => {
+      view.kbx = x;
+      draw();
+    }),
+  ]);
   if (ctx.signal.aborted) return;
   onStore(ctx, sync);
   await sync();
@@ -1033,6 +1096,10 @@ a.azi-todo:active, button.azi-todo:active { background: var(--pressed); }
 .azi-size > .ic { flex: none; margin-top: 1px; color: var(--muted); }
 .azi-size strong { color: var(--strong); }
 .azi-size.is-warn > .ic { color: var(--warn); }
+.azi-tip { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+.azi-tip > .ic { flex: none; margin-top: 1px; color: var(--accent-text); }
+.azi-tip.is-warn { color: var(--text); }
+.azi-tip.is-warn > .ic { color: var(--warn); }
 
 /* positions & avoid rows */
 .azi-posrow, .azi-avoid { align-items: flex-start; }
@@ -1075,6 +1142,25 @@ a.azi-todo:active, button.azi-todo:active { background: var(--pressed); }
 .pz-stale { display: flex; align-items: flex-start; gap: 6px; font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--warn); }
 .pz-stale > .ic { flex: none; margin-top: 1px; }
 .pz-advice > .btn { margin-top: 2px; }
+/* how to carry the advice out at XTB: the rows of lib/tiprow.js (the same look as on the instrument page, until the styles are merged) */
+.pz-exec { display: flex; flex-direction: column; gap: 8px; }
+.pz-exec .tip-row { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); }
+.pz-exec .tip-row > .ic { flex: none; margin-top: 2px; color: var(--accent-text); }
+.pz-exec .tip-row.is-warn { border-color: rgba(245, 166, 35, .32); background: var(--warn-bg); }
+.pz-exec .tip-row.is-warn > .ic, .pz-exec .tip-row.is-strong > .ic { color: var(--warn); }
+.pz-exec .tip-row.is-strong { border-color: var(--warn); background: var(--warn-bg); }
+.pz-exec .tip-body { flex: 1 1 auto; min-width: 0; font-size: 13px; line-height: 1.5; color: var(--text); }
+.pz-exec .tip-body p { margin: 0; }
+.pz-exec .tip-title { font-weight: 650; color: var(--strong); }
+.pz-exec .tip-title + .tip-text { margin-top: 2px; }
+.pz-exec .tip-imp { display: inline-block; margin-right: 8px; padding: 1px 6px; border-radius: 6px; background: var(--warn); color: #1a1205; font-size: 11px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; vertical-align: 1px; }
+.pz-exec .tip-lesson { position: relative; display: inline-block; margin-top: 2px; padding: 4px 0; font-size: 13px; font-weight: 600; }
+.pz-exec .tip-lesson::after { content: ""; position: absolute; inset: -8px -6px; }
+.pz-risk { margin: 0; padding: 10px 12px; border-left: 3px solid var(--border-strong); border-radius: 0 8px 8px 0; background: var(--panel-2); font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--text); }
+.pz-risk.is-warn { border-left-color: var(--warn); color: var(--warn); }
+.pz-risk.is-down { border-left-color: var(--down); color: var(--down-text); }
+.pz-cfd { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--text); cursor: pointer; }
+.pz-cfd[hidden] { display: none; }
 .stats.pz-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 @container (min-width: 480px) { .stats.pz-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .pz-foot { display: flex; align-items: center; gap: 4px; margin: 0 -8px -8px; padding-top: 8px; border-top: 1px solid var(--border); }
@@ -1089,6 +1175,7 @@ a.azi-todo:active, button.azi-todo:active { background: var(--pressed); }
 .pz-legend-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px 16px; margin: 4px 0 16px; align-items: start; }
 .pz-legend-list > dt { padding-top: 1px; }
 .pz-legend-list > dd { margin: 0; font-size: 13px; line-height: 1.5; color: var(--text); }
+.pz-legend-note { margin: 0 0 16px; padding-top: 12px; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.5; color: var(--muted); }
 @media (max-width: 599.98px) {
   .pz-legend-list { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .pz-legend-list > dd + dt { margin-top: 10px; }

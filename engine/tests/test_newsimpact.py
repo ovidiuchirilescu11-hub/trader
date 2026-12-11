@@ -1693,7 +1693,7 @@ BARE_NAMES = """
     costar costco coty covista crocs crowdstrike cubesmart cummins cytokinetics danaher danone datadog dauch
     davita deere dexcom diageo digi digitalocean diodes disney docusign dolby domino doordash doubleverify
     doximity dropbox duolingo dupont dynatrace easyjet ebay echostar ecolab eiffage elanco elevance emcor enagas
-    encavis endesa enel energizer enersys engie enovis entegris entergy envista epiroc eplus equifax equinix
+    endesa enel energizer enersys engie enovis entegris entergy envista epiroc eplus equifax equinix
     ericsson esab essent essilorluxottica essity etsy euronext evercore everforth evergy everpure evertec evonik
     evotec exelixis exelon exor expedia experian exxon exxonmobil ezcorp fabrinet facebook factset fastenal
     fedex ferrari ferrovial fincantieri finecobank firstcash firstenergy fiserv five9 flowserve fluidra fluor

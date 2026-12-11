@@ -32,6 +32,10 @@ CLASSES = ("stock_us", "stock_eu", "stock_ro", "etf", "index", "commodity", "for
 _HERE = Path(__file__).resolve().parent
 _STATIC_PATH = _HERE / "universe_static.json"
 _FALLBACK_PATH = _HERE / "universe_fallback.json"
+
+# Symbols that no longer trade (taken private or delisted) but can still sit on a stale Wikipedia page, in the
+# committed snapshot or in a cached build. They are dropped everywhere the universe is built or read.
+DELISTED = frozenset({"ECV.DE"})        # Encavis: taken private, no prices any more
 MAX_AGE_DAYS = 30                      # var/universe.json is rebuilt when older than this
 _FX_CRYPTO = ("crypto", "forex", "commodity")
 
@@ -327,7 +331,7 @@ def _dedupe(items) -> list[Instrument]:
     seen: set[str] = set()
     out = []
     for inst in items:
-        if inst.symbol not in seen:
+        if inst.symbol not in seen and inst.symbol not in DELISTED:
             seen.add(inst.symbol)
             out.append(inst)
     return out
@@ -379,7 +383,7 @@ def _cached_full(path: Path) -> list[Instrument] | None:
     try:
         if time.time() - path.stat().st_mtime > MAX_AGE_DAYS * 86400:
             return None
-        return _read_instruments(path) or None
+        return [i for i in _read_instruments(path) if i.symbol not in DELISTED] or None
     except (OSError, ValueError, KeyError, TypeError):
         return None
 

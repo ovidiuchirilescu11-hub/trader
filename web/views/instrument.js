@@ -12,12 +12,12 @@ import * as api from "../lib/api.js";
 import * as store from "../lib/store.js";
 import { href, hrefQ, go } from "../lib/router.js";
 import {
-  num, pct, plural, shortDate, className, confName, verdictCode, verdictName, trendName, trendArrow, partsRo, toMs,
+  num, pct, plural, shortDate, className, confName, verdictCode, verdictName, trendName, trendArrow, partsRo, toMs, money,
 } from "../lib/format.js";
 import { badge, conf, scoreRing, chg, symIcon, chip, dot, card, stat, banner, empty, seg, openSheet, toast } from "../lib/ui.js";
 import { createInstrumentChart } from "../lib/chart.js";
 import {
-  positionSize, convert, amountText, parseNum, unitOf, qtyStep, qtyDecimals, defaultStop, positionRecord,
+  convert, amountText, parseNum, unitOf, qtyDecimals, defaultStop, positionRecord,
 } from "../lib/sizing.js";
 import { buildPrompt, pricer, qtyText, stepText, boughtText, trimNum, nearestZones } from "../lib/claude.js";
 import {
@@ -25,6 +25,9 @@ import {
   ensureLiveStyles, XSTATION_NOTE, LIVE_DOWN, provisionalFor, provisionalText, PROV_SYNC_MS,
 } from "../lib/live.js";
 import { planStatus, statusOpts } from "../lib/planstatus.js";
+import * as tips from "../lib/tips.js";
+import { tipRow, tipGroup, textNodes } from "../lib/tiprow.js";
+import { captureFocus, restoreFocus, loadInsts, instsNow, CFD_CLASSES } from "./pozitii.js";
 
 // The view follows the store itself (stars, positions, settings: see watchStore), so the shell
 // must not re-render it on store load or merge (that would rebuild the chart and lose the zoom).
@@ -78,11 +81,14 @@ const LIVE_SOON = "Disponibil după publicarea online (radar).";
 
 const PRICE_WARN = 0.5; // an entry more than 50% away from the last price is probably a typo
 const RISK_SAVE = { min: 0.25, max: 2 }; // risk % that can be saved in the settings
-const NOT_DIRECT = "Acest instrument nu se cumpără direct: la broker ar fi un CFD, cu levier. Folosește planul doar ca să înțelegi piața; dacă vrei expunere, caută un ETF care îl urmărește.";
+const NOT_DIRECT = (name) => `Planul e doar pentru context. Cum ai putea urmări ${name} fără CFD vezi în cardul «Cum se tranzacționează la XTB».`;
+const CALC_DEBOUNCE_MS = 150; // the execution card follows the calculator after this pause (spec §5.1)
+const SIZED_KINDS = new Set(["real", "cfd_only", "none_at_broker"]); // the vehicle kinds that get a recommended quantity
 const CSS_HREF = new URL("./instrument.css", import.meta.url).href;
 
 const fin = (x) => typeof x === "number" && Number.isFinite(x);
 const arr = (x) => (Array.isArray(x) ? x : []);
+const isObjOf = (x) => (x != null && typeof x === "object" && !Array.isArray(x) ? x : {}); // a kb section, {} when it is missing
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
 // ---- stylesheet ------------------------------------------------------------------------------
@@ -571,19 +577,33 @@ function reasonsBlock(title, list, kind, v) {
       : h("p", { class: "rs-none" }, kind === "for" ? "Niciun semnal puternic." : "Niciun semnal important împotrivă."));
 }
 
-function risksBlock(flags, ui, code) {
+// The line under a risk row that says what to do at XTB (spec §5.1): `actions` is instrumentTips().risk_actions, by flag code.
+const riskAct = (text) => (text ? h("p", { class: "risk-act" }, textNodes(text)) : null);
+
+function risksBlock(flags, ui, code, actions = {}) {
   const list = arr(flags).filter((f) => f && (f.text_ro || f.code));
   return h("section", { class: "rs risks" },
     h("h4", { class: "rs-title" }, "Riscuri", list.length ? h("span", { class: "rs-count warn" }, String(list.length)) : null),
     list.length
-      ? h("ul", { class: "risk-list" }, list.map((f) => h("li", { class: "risk" },
+      ? h("ul", { class: "risk-list" }, list.map((f) => h("li", { class: "risk", "data-code": f.code ?? null },
         icon("warning", { size: 18 }),
         h("div", { class: "risk-text" },
           h("strong", null, f.text_ro || f.code),
-          ui.risk_flags?.[f.code] ? h("p", { class: "risk-why" }, ui.risk_flags[f.code]) : null))))
+          ui.risk_flags?.[f.code] ? h("p", { class: "risk-why" }, ui.risk_flags[f.code]) : null,
+          riskAct(Object.hasOwn(actions, f.code) ? actions[f.code] : null)))))
       : h("p", { class: "rs-none" }, code === "N"
         ? "Riscurile nu au fost evaluate: nu există analiză pentru acest instrument."
         : "Niciun risc special semnalat."));
+}
+
+// The action lines follow the calculator and the owner's positions: set them again under the rows that are already on the page.
+function syncRiskActions(root, actions) {
+  for (const li of root?.querySelectorAll?.("li.risk[data-code]") ?? []) {
+    li.querySelector(".risk-act")?.remove();
+    const code = li.getAttribute("data-code");
+    const line = riskAct(Object.hasOwn(actions ?? {}, code) ? actions[code] : null);
+    if (line) li.querySelector(".risk-text")?.append(line);
+  }
 }
 
 function howToRead(v) {
@@ -617,12 +637,74 @@ function consultantCard(v) {
     body.push(reasonsBlock("De ce", a.reasons_for, "for", v));
     body.push(reasonsBlock("Împotrivă", a.reasons_against, "against", v));
   }
-  body.push(risksBlock(a.risk_flags, ui, code));
+  body.push(risksBlock(a.risk_flags, ui, code, v.tips?.risk_actions));
   if (code !== "N") body.push(howToRead(v));
-  return card({ title: "Ce spune consultantul", icon: "activity", tone, cls: "inst-consult" }, body);
+  const el = card({ title: "Ce spune consultantul", icon: "activity", tone, cls: "inst-consult" }, body);
+  v.consultEl = el; // the execution card sets the action lines under its risk rows again (syncRiskActions)
+  return el;
 }
 
 // ---- plan + calculator ---------------------------------------------------------------------------
+
+const SUBTITLE = Object.freeze({
+  real: "Vezi mai jos cum îl execuți la XTB",
+  cfd_only: "La XTB e doar CFD: doar ca informație",
+  none_at_broker: "Nu se poate la XTB: doar ca informație",
+  context: "Doar pentru context: nu se cumpără direct",
+});
+
+/** The plan card's sub-line by the vehicle kind (tips.vehicle().kind) and the tradable flag (spec §5.1). */
+export function planSubtitle(kind, tradable) {
+  return tradable !== false && Object.hasOwn(SUBTITLE, kind) ? SUBTITLE[kind] : SUBTITLE.context;
+}
+
+// "jumătate, pentru că …": why the recommended quantity is half of the ideal one
+function halfReason(size) {
+  if (size.half === "pericol") return "jumătate, pentru că piața e în PERICOL";
+  if (size.half === "corelatie") return `jumătate, pentru că seamănă cu ${size.half_sym}`;
+  return `jumătate, pentru că raportul e ${fin(size.ed) && size.ed >= 0 ? tips.whenText(size.ed) : "în curând"}`;
+}
+
+/**
+ * The calculator's lines for one recommended size (tips.recommendedSize, a quantity above 0), spec §5.1:
+ * -> {main, secondary|null (why it is less than the ideal one), loss, banner|null (the ideal size does not fit the free cash)}.
+ * The value shows the quote currency too when it differs from the account's. A theoretical size (crypto, BVB) never says "cumperi".
+ */
+export function calcText(size, instCcy, accCcy, cls) {
+  const qty = `~${qtyText(size.qty, cls)}`;
+  let main;
+  if (size.reason === "crypto") main = `Mărime teoretică ${qty} (la XTB: doar CFD).`;
+  else if (size.reason === "bvb") main = `Mărime teoretică ${qty} (nu se poate la XTB).`;
+  else {
+    const value = instCcy === accCcy || !fin(size.value_inst)
+      ? amountText(size.value, accCcy)
+      : `${amountText(size.value_inst, instCcy)} / ${amountText(size.value, accCcy)}`;
+    main = `Cumperi ${qty} (≈ ${value}).`;
+  }
+  const ideal = `Ideal ar fi ~${qtyText(size.ideal_qty, cls)}`;
+  let secondary = null;
+  if (size.limited_by === "cash") secondary = `${ideal}; încap ~${qtyText(size.fit_qty, cls)} în banii liberi (${money(size.free, accCcy)}).`;
+  else if (size.limited_by === "half") secondary = `${ideal}; ${halfReason(size)}.`;
+  // the quantity is the screen's one number: it is fit_qty unless a halving makes it smaller
+  const banner = size.fits || size.verb === "theoretical"
+    ? null
+    : `Nu încape toată mărimea ideală în banii tăi liberi (${money(size.free, accCcy)}): cumperi ${qty}. Nu e nevoie de levier: e în regulă să riști mai puțin.`;
+  return { main, secondary, loss: `Dacă se atinge stop-ul pierzi ~${amountText(size.rec_loss, accCcy)}.`, banner };
+}
+
+/** Why there is no quantity to show (null when there is one): the risk buys less than a step, or the free cash (or half of it) does not. */
+export function calcBlocked(size, cls) {
+  const step = stepText(cls);
+  if (!(size.ideal_qty > 0)) return `La riscul ales, cantitatea ar ieși sub ${step}, prea puțin ca să poți cumpăra. Nu mări riscul doar ca să intri; alege alt instrument.`;
+  if (size.qty > 0) return null;
+  return size.fit_qty > 0 ? `Jumătate din mărime ar ieși sub ${step}: prea puțin ca să intri acum.` : `Banii liberi nu ajung nici pentru ${step}: sari peste.`;
+}
+
+// A text with one figure in bold ("~1,34 acțiuni"): the text is data, so it is built as text nodes.
+function emph(text, figure) {
+  const at = text.indexOf(figure);
+  return at < 0 ? text : [text.slice(0, at), h("strong", null, figure), text.slice(at + figure.length)];
+}
 
 function rrView(plan, P) {
   const e = plan.entry;
@@ -644,6 +726,11 @@ function rrView(plan, P) {
       r2 > 0 ? [" ", h("span", { class: "nw" }, "(ținta 1)"), " sau ", h("strong", { class: "up" }, p(plan.t2).replace("+", "")), " ", h("span", { class: "nw" }, "(ținta 2).")] : "."));
 }
 
+// The tips ctx of the view as the owner is now: his state, the account and the risk of the calculator (the values it works with, else the last
+// valid ones) and the files of the other positions held. The calculator, the pre-fill of „Am cumpărat” and the card all build theirs here, so the
+// recommended size (tips.recommendedSize) is one and the same wherever it is read.
+const tipsCtx = (v, calc = { account: v.calc.account, risk: v.calc.risk }) => tips.viewCtx(v.ctx, { calc, heldInsts: v.heldInsts });
+
 function calcResult(v, acc, risk) {
   const plan = v.a.plan;
   const settings = v.ctx.state.settings;
@@ -655,33 +742,30 @@ function calcResult(v, acc, risk) {
   if (!(rpu > 0) || !(plan.entry > 0)) return h("p", { class: "calc-hint" }, "Planul nu are un stop valid, așa că nu pot calcula mărimea.");
   if (!(acc > 0)) return h("p", { class: "calc-hint" }, "Scrie cât ai în cont ca să vezi cât să cumperi.");
   if (!(risk > 0 && risk <= 100)) return h("p", { class: "calc-hint" }, "Alege riscul pe tranzacție, de exemplu 1%.");
-  const r = positionSize({
-    account: acc, accountCcy: accCcy, riskPct: risk, riskPerUnit: rpu, entry: plan.entry, instCcy,
-    fx: v.ctx.latest?.fx, step: qtyStep(cls),
-  });
+  // The one recommended quantity, as the steps and Azi show it: the ideal size, the free cash, a halving (tips.recommendedSize).
+  const size = tips.recommendedSize(v.input, tipsCtx(v, { account: acc, risk }), v.kbx);
   // The inputs are valid at this point, so no result means a missing exchange rate.
-  if (!r) return h("p", { class: "calc-hint" }, `Nu am cursul de schimb pentru ${unitOf(instCcy).base || "moneda instrumentului"}, așa că nu pot calcula mărimea.`);
-  v.calc.size = r;
+  if (!size) return h("p", { class: "calc-hint" }, `Nu am cursul de schimb pentru ${unitOf(instCcy).base || "moneda instrumentului"}, așa că nu pot calcula mărimea.`);
+  v.calc.size = { qty: size.qty };
   const tooMuch = risk > 2 ? h("p", { class: "note warn" }, "Peste 2% pe tranzacție e mult pentru un începător: câteva pierderi la rând pot scădea repede contul.") : null;
-  if (!(r.qty > 0)) {
-    return [
-      h("p", { class: "note warn" },
-        `La riscul ales, cantitatea ar ieși sub ${stepText(cls)}, prea puțin ca să poți cumpăra. Nu mări riscul doar ca să intri; alege alt instrument.`),
-      tooMuch,
-    ];
-  }
-  const value = instCcy === accCcy || !fin(r.valueInst)
-    ? amountText(r.valueAcc, accCcy)
-    : `${amountText(r.valueInst, instCcy)} / ${amountText(r.valueAcc, accCcy)}`;
+  const blocked = calcBlocked(size, cls);
+  if (blocked) return [h("p", { class: "note warn" }, blocked), tooMuch];
+  const t = calcText(size, instCcy, accCcy, cls);
   return [
-    h("p", { class: "calc-main" }, "Cumperi ", h("strong", null, `~${qtyText(r.qty, cls)}`), ` (≈ ${value}).`),
-    h("p", { class: "calc-loss" }, "Dacă se atinge stop-ul pierzi ", h("strong", null, `~${amountText(r.lossAcc, accCcy)}`), "."),
-    r.capped ? banner("warn", `Nu ai destui bani pentru mărimea ideală (${qtyText(r.idealQty, cls)}); maxim ${qtyText(r.maxQty, cls)}. Așa riști mai puțin decât ${trimNum(risk)}%.`) : null,
+    h("p", { class: "calc-main" }, emph(t.main, `~${qtyText(size.qty, cls)}`)),
+    t.secondary ? h("p", { class: "calc-second" }, t.secondary) : null,
+    h("p", { class: "calc-loss" }, emph(t.loss, `~${amountText(size.rec_loss, accCcy)}`)),
+    t.banner ? banner("warn", t.banner) : null,
     tooMuch,
   ];
 }
 
-function calculator(v) {
+/**
+ * The calculator „Cât să cumperi”. It works out the same recommended size as the card „Cum se tranzacționează la XTB”, so it follows the same
+ * triggers: the owner's typing, the store (v.syncers) and the files of the held positions (v.redrawExec calls v.recalc before the card is drawn).
+ * `v.calc.size` (the pre-fill of „Am cumpărat”) is the quantity it shows.
+ */
+export function calculator(v) {
   const s = v.ctx.state.settings;
   const accCcy = s.currency || "EUR";
   const suffix = { EUR: "€", RON: "lei", USD: "$" }[accCcy] ?? accCcy;
@@ -727,8 +811,14 @@ function calculator(v) {
     });
     toast(`Salvat în setări: cont ${trimNum(account, 2)} ${suffix}, risc ${trimNum(risk, 2)}%.`, { kind: "ok" });
   });
-  accIn.addEventListener("input", update);
-  riskIn.addEventListener("input", update);
+  const onInput = () => {
+    update();
+    notifyCalc(v);
+  };
+  accIn.addEventListener("input", onInput);
+  riskIn.addEventListener("input", onInput);
+  v.recalc = update;
+  v.syncers.push(update);
   update();
 
   return h("section", { class: "calc", "aria-labelledby": "calc-title" },
@@ -751,13 +841,18 @@ function planCard(v) {
   const { a, P } = v;
   const plan = a.plan;
   const e = plan.entry;
-  const direct = v.inst.tradable !== false; // indices, forex and futures are context only
+  const kind = tips.vehicle(v.input, tips.viewCtx(v.ctx), v.kbx).kind;
+  // a quantity can be worked out for a real share or ETF, and for crypto and BVB as a theoretical one; the rest is context only
+  const direct = v.inst.tradable !== false && SIZED_KINDS.has(kind);
+  // at XTB crypto is only a CFD and BVB shares do not exist: the plan starts with that, as a warning
+  const warnTitle = kind === "cfd_only" || kind === "none_at_broker" ? v.tips?.vehicle?.title_ro : null;
   const d = (x) => (fin(x) && fin(e) && e !== 0 ? pct((x / e - 1) * 100) : undefined);
   const notes = arr(plan.notes_ro).filter((n) => typeof n === "string" && n.trim());
   return card({
     title: "Planul de tranzacționare", icon: "target", cls: "inst-plan",
-    sub: direct ? "Pentru cumpărare, fără levier" : "Doar pentru context: nu se cumpără direct",
+    sub: planSubtitle(kind, v.inst.tradable),
   },
+    warnTitle ? banner("warn", warnTitle) : null,
     rrView(plan, P),
     h("div", { class: "stats boxed plan-stats" },
       stat("Intrare", P.money(e), {
@@ -770,8 +865,175 @@ function planCard(v) {
         tone: "accent", sub: fin(plan.rr2) ? `1:${num(plan.rr2, 1)} la ținta 2` : "la ținta 1",
       })),
     notes.length ? h("ul", { class: "plan-notes" }, notes.map((n) => h("li", null, n))) : null,
-    direct ? calculator(v) : h("p", { class: "note warn plan-context" }, NOT_DIRECT),
-    direct ? h("p", { class: "plan-tip" }, icon("info", { size: 16 }), "În XTB, pune stop-loss-ul chiar în momentul în care cumperi, la nivelul din plan.") : null);
+    direct ? calculator(v) : h("p", { class: "note warn plan-context" }, NOT_DIRECT(v.inst.name || v.inst.symbol)));
+}
+
+// ---- how to trade it at XTB (spec §2.14, §5.1) ----------------------------------------------------------
+
+const EXEC = Object.freeze({
+  title: "Cum se tranzacționează la XTB",
+  why: "De ce?",
+  calc: "Calculul",
+  more: "Mai multe sfaturi",
+  unavailable: "Sfaturile de execuție nu s-au putut încărca acum. Reîncarcă pagina peste câteva minute.",
+});
+// the badge colour of the leverage answer's title: grey (info), orange (warn), red (strong: the one answer that is not a plain no)
+const LEV_BADGE = Object.freeze({ info: "grey", warn: "warn", strong: "down" });
+
+// The tips for the owner as he is now: settings, positions, the calculator's account and risk, the files of the other positions held.
+function refreshTips(v) {
+  v.tips = tips.instrumentTips(v.input, tipsCtx(v), v.kbx);
+  return v.tips;
+}
+
+// The execution card follows the calculator: its lines depend on the account and the risk typed there (after a pause, not per key).
+function notifyCalc(v) {
+  clearTimeout(v.calcTimer);
+  v.calcTimer = setTimeout(() => v.onCalc.forEach((fn) => fn()), CALC_DEBOUNCE_MS);
+}
+
+/**
+ * The files of the other positions the owner holds (v.heldInsts, memoized per analysis by pozitii.js), for the correlation of this
+ * idea with them: what is loaded already is used now, the rest is fetched without blocking, and the card is drawn again when it arrives.
+ */
+function syncHeldInsts(v) {
+  const gen = v.ctx.latest?.generated_at ?? null;
+  const symbols = [...new Set(v.ctx.state.positions.map((p) => p.symbol))].filter((s) => s !== v.symbol).sort();
+  const key = symbols.join(",");
+  v.heldInsts = instsNow(symbols, gen);
+  if (key === v.heldKey) return;
+  v.heldKey = key;
+  if (!symbols.length) return;
+  loadInsts(symbols, gen).then(() => {
+    if (v.ctx.signal?.aborted || v.heldKey !== key) return;
+    v.heldInsts = instsNow(symbols, gen);
+    v.redrawExec?.();
+  }).catch(() => {});
+}
+
+// A <details> whose open state survives the card's redraws (v.execOpen, by key). The key is on the summary: that is where the focus is.
+function execDetails(v, key, label, ...body) {
+  const el = h("details", { class: ["disclosure", "exec-details", key], open: v.execOpen.has(key) || null },
+    h("summary", { "data-key": key }, label),
+    h("div", { class: "exec-details-body" }, body));
+  el.addEventListener("toggle", () => {
+    if (el.open) v.execOpen.add(key);
+    else v.execOpen.delete(key);
+  });
+  return el;
+}
+
+// One chip per proxy of an index or a commodity, with its verdict of today.
+function proxyChips(veh) {
+  const list = arr(veh.proxies);
+  if (!list.length) return null;
+  return h("div", { class: "exec-proxies" }, list.map((p) => h("a", {
+    class: "chip exec-proxy", href: href("i", p.yahoo), "data-key": `proxy:${p.yahoo}`,
+  }, p.yahoo, p.v ? badge(p.v) : null)));
+}
+
+// „De ce?”: the owner-side reasons (spec §3.7), with the checklist of the 15 conditions when CFDs are on.
+function whyBlock(v, lev, L) {
+  const w = lev.why;
+  const W = isObjOf(L.why);
+  const parts = [];
+  const rows = arr(w.rows).filter((r) => r?.label_ro); // without the knowledge base the texts are empty: no empty rows
+  if (w.kind === "fits") {
+    for (const r of rows) {
+      parts.push(h("p", { class: "exec-reason is-ok" }, icon("check", { size: 16 }), h("span", { class: "sr-only" }, W.fits_label_ro ?? "motiv"), h("span", null, textNodes(r.label_ro))));
+    }
+  } else {
+    if (w.rest_ro) parts.push(h("p", null, textNodes(w.rest_ro)));
+    if (rows.length) {
+      parts.push(
+        h("p", { class: "exec-sub" }, W.reasons_title_ro ?? "Motive să nu folosești levier:"),
+        h("ul", { class: "exec-reasons" }, rows.map((r) => h("li", { "data-gate": r.id }, icon("info", { size: 16 }), h("span", null, textNodes(r.label_ro))))));
+    }
+    for (const t of arr(w.extra_ro).filter(Boolean)) parts.push(h("p", null, textNodes(t)));
+  }
+  if (arr(lev.checklist).length) {
+    // neutral on purpose: a condition that is not met is information, not an error
+    parts.push(
+      h("p", { class: "exec-sub" }, W.checklist_title_ro ?? "Ce ar trebui să fie adevărat ca levierul să aibă sens"),
+      h("ul", { class: "exec-checklist" }, lev.checklist.map((c) => h("li", { class: c.ok ? "is-met" : "is-unmet", "data-gate": c.id },
+        icon(c.ok ? "check" : "close", { size: 16 }),
+        h("span", { class: "sr-only" }, c.ok ? W.met_ro ?? "îndeplinit" : W.unmet_ro ?? "nu"),
+        h("span", null, textNodes(c.cond_ro))))));
+  }
+  return parts.length ? execDetails(v, "exec-why", EXEC.why, parts) : null;
+}
+
+// The leverage answer (spec §3.5): its title as a badge in the answer's tone, the first sentence, then the disclosures.
+function leverageBlock(v, lev) {
+  const L = isObjOf(v.kbx.levier);
+  const calc = arr(lev.calc_ro).filter(Boolean);
+  const cfd = lev.cfd_ro;
+  return h("div", { class: ["exec-lev", `is-${lev.tone}`], "data-answer": lev.answer },
+    h("p", { class: "lev-line" },
+      lev.title_ro ? h("span", { class: ["badge", "lev-title", LEV_BADGE[lev.tone] ?? "grey"] }, lev.title_ro) : null,
+      lev.answer === "POATE" && L.poate_label_ro ? h("span", { class: "lev-label" }, L.poate_label_ro) : null,
+      lev.title_ro ? " " : null,
+      textNodes(lev.first_ro)),
+    whyBlock(v, lev, L),
+    calc.length ? execDetails(v, "exec-calc", EXEC.calc, h("ul", { class: "exec-lines" }, calc.map((line) => h("li", null, textNodes(line))))) : null,
+    cfd ? execDetails(v, "exec-cfd", L.cfd_title_ro ?? "Dacă alegi totuși CFD-ul",
+      arr(cfd.lines).map((t) => h("p", null, textNodes(t))),
+      h("ol", { class: "exec-cfd-steps" }, arr(cfd.steps).map((t) => h("li", null, textNodes(t))))) : null);
+}
+
+// The five steps of a real buy and the note about the target alert.
+function stepsBlock(v, steps) {
+  return h("div", { class: "exec-steps" },
+    h("p", { class: "exec-steps-title" }, textNodes(steps.title_ro)),
+    h("ol", { class: "exec-steps-list" }, arr(steps.steps_ro).map((s) => h("li", null, textNodes(s)))),
+    steps.note ? tipRow(steps.note, v.kbx, { cls: "exec-note" }) : null);
+}
+
+// The rows of the card in the order of spec §2.14: the warnings first, the vehicle, the leverage answer, the short row, the steps, the
+// portfolio row, two tips, and the rest behind „Mai multe sfaturi”.
+function execRows(v) {
+  const r = v.tips;
+  const kb = v.kbx;
+  const warn = r.portfolio?.severity === "avertisment";
+  const rows = [
+    ...r.pinned.map((t) => tipRow(t, kb)),
+    warn ? tipGroup(r.portfolio, kb) : null,
+    r.vehicle ? tipRow(r.vehicle, kb, { cls: "exec-vehicle", extra: proxyChips(r.vehicle) }) : null,
+    r.leverage?.visible && r.leverage.first_ro ? leverageBlock(v, r.leverage) : null, // no text without the knowledge base
+    r.short ? tipRow(r.short, kb, { cls: "exec-short" }) : null,
+    r.steps ? stepsBlock(v, r.steps) : null,
+    !warn && r.portfolio ? tipGroup(r.portfolio, kb) : null,
+    ...r.tips.map((t) => tipRow(t, kb)),
+    r.more.length ? execDetails(v, "exec-more", `${EXEC.more} (${r.more.length})`, r.more.map((t) => tipRow(t, kb))) : null,
+  ].filter(Boolean);
+  return rows.length ? rows : [h("p", { class: "note" }, EXEC.unavailable)];
+}
+
+/**
+ * The card „Cum se tranzacționează la XTB” (every verdict, every kind of instrument): drawn again when the owner's state changes
+ * (v.syncers), when the calculator is used (v.onCalc) and when the files of the held positions arrive (v.redrawExec, which has the calculator
+ * work out its size again first: it and the card never show two sizes). A redraw keeps the open „details” (v.execOpen) and the focus, and
+ * sets the action lines under the consultant's risk rows again.
+ */
+export function execCard(v) {
+  const body = h("div", { class: "exec-body" });
+  const el = card({ title: EXEC.title, icon: "tool", cls: "inst-exec" }, body);
+  const draw = () => {
+    const keep = captureFocus(el);
+    refreshTips(v);
+    mount(body, execRows(v));
+    syncRiskActions(v.consultEl, v.tips.risk_actions);
+    restoreFocus(el, keep);
+  };
+  draw();
+  v.syncers.push(draw);
+  v.onCalc.push(draw);
+  // the held files arrived: the calculator (and the pre-fill) are worked out again before the card, so none shows another size
+  v.redrawExec = () => {
+    v.recalc?.();
+    draw();
+  };
+  return el;
 }
 
 // ---- actions ----------------------------------------------------------------------------------------
@@ -869,6 +1131,10 @@ function openAddPosition(v) {
     plan?.stop ? "Din plan; îl poți schimba." : null,
     autoStop ? `Dacă îl lași gol, aplicația pune un stop calculat din volatilitate (${atr2}) sub prețul de intrare.` : null,
   ].filter(Boolean).join(" ") || "Opțional.";
+  // With CFDs on in Setări, a share or ETF can have been bought as a CFD: the position then keeps vehicle "cfd" (spec §5.1).
+  const fCfd = tips.execSettings(settings).cfd_ok && CFD_CLASSES.has(inst.class)
+    ? h("input", { class: "check", id: "pos-cfd", type: "checkbox" })
+    : null;
   const err = h("p", { class: "form-err", role: "alert" });
   const preview = h("p", { class: "note pos-preview" });
   const entryWarn = h("p", { class: "field-warn", id: "pos-entry-warn", hidden: true });
@@ -934,12 +1200,18 @@ function openAddPosition(v) {
       id: store.newId(), symbol: inst.symbol, entry: f.entry, qty: f.qty, date: f.date, stop: f.stop,
       plan, atr: inst.atr, cls: inst.class,
     });
+    if (fCfd?.checked) pos.vehicle = "cfd";
     saving = true;
     addBtn.disabled = true;
     mount(addBtn, "Se salvează…");
     try {
-      // The store validates the position as well and rejects with an Error ("poziție invalidă").
-      await store.update((d) => { d.positions.push(pos); });
+      // The store validates the position as well and rejects with an Error ("poziție invalidă"). The first position fixes the
+      // date the CFD rules count their 3 months from (settings.first_trade).
+      await store.update((d) => {
+        d.positions.push(pos);
+        const first = tips.firstTradeUpdate(d.settings, d.positions);
+        if (first != null) d.settings.first_trade = first;
+      });
     } catch (e) {
       err.textContent = `Poziția nu a fost salvată: ${e?.message || "eroare necunoscută"}.`;
       saving = false;
@@ -965,6 +1237,7 @@ function openAddPosition(v) {
         field("pos-qty", "Cantitate", fQty, qty0 ? "Calculată pentru riscul tău." : null),
         field("pos-date", "Data cumpărării", fDate),
         field("pos-stop", "Stop-loss", fStop, stopHelp)),
+      fCfd ? h("label", { class: "pos-cfd", for: "pos-cfd" }, fCfd, "E un CFD (nu acțiunea reală)") : null,
       preview,
       err,
       h("button", { type: "submit", hidden: true, tabindex: "-1", "aria-hidden": "true" })),
@@ -1368,12 +1641,12 @@ export async function render(container, route, ctx) {
   const tf = tfOf(route.query?.tf);
   const row = api.findInstrument(ctx.latest, symbol);
   const layout = typeof matchMedia === "function" && matchMedia(PHONE_MQ).matches ? "phone" : "desktop";
-  const data = Promise.all([api.getInst(symbol), ctx.kb.ui(), ctx.kb.signals(), ctx.kb.patterns()]);
+  const data = Promise.all([api.getInst(symbol), ctx.kb.ui(), ctx.kb.signals(), ctx.kb.patterns(), ctx.kb.execution()]);
   await within(ensureStyles(), 2000);
   if (ctx.signal.aborted) return undefined;
   mount(container, loadingView(symbol, row));
 
-  const [inst, ui, signals, patterns] = await data;
+  const [inst, ui, signals, patterns, execution] = await data;
   if (ctx.signal.aborted) return undefined;
 
   const settings = ctx.state.settings;
@@ -1381,6 +1654,9 @@ export async function render(container, route, ctx) {
     ctx, symbol, tf, layout, ui: ui ?? {}, kb: { signals: signals ?? {}, patterns: patterns ?? {} },
     flags: loadFlags(layout), chart: null, syncers: [], refreshList: null, initChart: null, live: null, onQuote: null,
     calc: { account: settings.account, risk: settings.risk_pct, size: null },
+    // execution tips: the kb over its defaults, the redraw hooks of the calculator, the open disclosures, the held files
+    kbx: tips.kbOf(execution), onCalc: [], execOpen: new Set(), heldInsts: new Map(), heldKey: null, calcTimer: null,
+    tips: null, consultEl: null, redrawExec: null, recalc: null,
   };
   if (!inst) {
     mount(container, errorView(symbol, row, ctx, v));
@@ -1394,6 +1670,13 @@ export async function render(container, route, ctx) {
   v.lastT = lastBarTime(inst, row);
   ctx.setTitle(`${inst.symbol}${inst.name && inst.name !== inst.symbol ? ` · ${inst.name}` : ""}`);
 
+  // The execution tips (spec §5.1): the instrument as tips.js reads it, the files of the other positions held (what is loaded
+  // already is used now, the rest arrives later and draws the card again), then the tips the consultant and plan cards use.
+  v.input = tips.fromInst(inst);
+  syncHeldInsts(v);
+  v.syncers.push(() => syncHeldInsts(v)); // before execCard's own redraw
+  refreshTips(v);
+
   // The live status line (M3 T10a) goes under the plan card's title; without a plan, above the actions (it shows
   // while the owner holds the symbol). Attached here: planCard belongs to the execution-tips tasks.
   const live = planLive(v);
@@ -1401,12 +1684,13 @@ export async function render(container, route, ctx) {
   const head = plan?.querySelector(":scope > .card-head");
   if (head) head.after(live);
   else plan?.prepend(live);
-  // DOM order is the phone reading order (consultant, plan, actions); from 900px the CSS puts
-  // the plan and the actions first in the right column.
+  // DOM order is the phone reading order (consultant, plan, how to trade it, actions); from 900px the CSS puts
+  // the plan, the execution card and the actions first in the right column.
   const side = h("div", { class: "inst-side" },
     consultantCard(v),
     plan,
     plan ? null : live,
+    execCard(v),
     actionsCard(v));
   mount(container,
     h("div", { class: ["inst", `v-${v.code.toLowerCase()}`] },
@@ -1433,5 +1717,6 @@ export async function render(container, route, ctx) {
     v.live?.stop();
     v.chart?.destroy();
     v.chart = null;
+    clearTimeout(v.calcTimer);
   });
 }

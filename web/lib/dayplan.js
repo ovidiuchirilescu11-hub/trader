@@ -39,8 +39,8 @@ export const SESSION_ENDED = "Sesiunea s-a încheiat.";
 // The sessions in display order. `at` is when the cloud job starts, as the clock on the wall of its own city
 // (cron/worker.js: 08:37 Berlin, 09:07 New York); the job needs a few minutes before the plan is in KV.
 const SESSIONS = [
-  { key: "eu", label: "Europa", zone: "Europe/Berlin", at: [8, 37] },
-  { key: "us", label: "SUA", zone: "America/New_York", at: [9, 7] },
+  { key: "eu", label: "Europa", zone: "Europe/Berlin", at: [8, 37], open: [9, 0] },
+  { key: "us", label: "SUA", zone: "America/New_York", at: [9, 7], open: [9, 30] },
 ];
 const MADE_AFTER_MIN = 8;
 const LATE_AFTER_MIN = 30; // a plan still missing this long after its time "has not appeared yet"
@@ -248,7 +248,9 @@ export function expectedAt(key, now = Date.now()) {
 /**
  * What to say for the sessions (keys) that have no plan for today yet: "Planul pentru Europa apare pe la 09:45, cel pentru
  * SUA pe la 16:15." The times are the job's start in Berlin and New York turned into Bucharest time (daylight saving
- * included). A plan that is that late is "not here yet"; at the weekend no plans are made.
+ * included). A plan that is that late is "not here yet". Once its market has opened, it will not come that day (the job
+ * publishes nothing after the open), so the card says so and warns against orders without a plan. At the weekend no
+ * plans are made.
  */
 export function waitingText(missing, now = Date.now()) {
   const p = partsRo(now);
@@ -256,14 +258,17 @@ export function waitingText(missing, now = Date.now()) {
     return `Azi e weekend și nu se face plan. Următorul plan apare luni, pe la ${timeRo(expectedAt("eu", now))}.`;
   }
   const info = missing.map((key) => {
-    const at = expectedAt(key, now);
-    return { label: SESSIONS.find((s) => s.key === key).label, time: timeRo(at), late: now > at + LATE_AFTER_MIN * 60_000 };
+    const s = SESSIONS.find((x) => x.key === key), at = expectedAt(key, now);
+    const opened = now >= zonedMs(s.zone, p.year, p.month, p.day, s.open[0], s.open[1]);
+    return { label: s.label, time: timeRo(at), gone: opened, late: opened || now > at + LATE_AFTER_MIN * 60_000 };
   });
-  const says = (x) => (x.late ? "încă nu a apărut" : `apare pe la ${x.time}`);
-  if (info.length === 1) return `Planul pentru ${info[0].label} ${says(info[0])}.`;
-  if (info.every((x) => x.late)) return "Planurile de azi încă nu au apărut.";
+  const says = (x) => (x.gone ? "nu a venit azi" : x.late ? "încă nu a apărut" : `apare pe la ${x.time}`);
+  const warn = info.some((x) => x.gone) ? " Fără plan, nu pune ordine." : "";
+  if (info.length === 1) return `Planul pentru ${info[0].label} ${says(info[0])}.${warn}`;
+  if (info.every((x) => x.gone)) return `Planurile de azi nu au venit.${warn}`;
+  if (info.every((x) => x.late && !x.gone)) return "Planurile de azi încă nu au apărut.";
   if (info.every((x) => !x.late)) return `Planul pentru ${info[0].label} apare pe la ${info[0].time}, cel pentru ${info[1].label} pe la ${info[1].time}.`;
-  return `Planul pentru ${info[0].label} ${says(info[0])}, cel pentru ${info[1].label} ${says(info[1])}.`;
+  return `Planul pentru ${info[0].label} ${says(info[0])}, cel pentru ${info[1].label} ${says(info[1])}.${warn}`;
 }
 
 const REFETCH_AFTER_MS = 60_000; // one look at the API this long after a missing plan was due

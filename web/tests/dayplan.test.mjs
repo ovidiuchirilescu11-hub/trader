@@ -222,14 +222,16 @@ test("no plan yet: 'Planul pentru Europa apare pe la 09:45, cel pentru SUA pe la
   assert.equal(waitingText(["eu"], MORNING), "Planul pentru Europa apare pe la 09:45.");
 });
 
-test("a plan that is late is 'not here yet', and at the weekend no plan is made", () => {
-  // 30 minutes of grace after 09:45; 12:00 and 20:00 in Bucharest
+test("a plan missing at its market's open did not come today (no orders without a plan); none at the weekend", () => {
+  // 09:30 and 09:50 are before the 10:00 Xetra open; 12:00 and 20:00 in Bucharest are after the opens
   assert.equal(waitingText(["eu", "us"], Date.parse("2026-12-10T07:30:00Z")), "Planul pentru Europa apare pe la 09:45, cel pentru SUA pe la 16:15.", "09:30: not late yet");
   assert.equal(waitingText(["eu", "us"], Date.parse("2026-12-10T07:50:00Z")), "Planul pentru Europa apare pe la 09:45, cel pentru SUA pe la 16:15.", "09:50: within the grace");
-  assert.equal(waitingText(["eu", "us"], Date.parse("2026-12-10T10:00:00Z")), "Planul pentru Europa încă nu a apărut, cel pentru SUA apare pe la 16:15.");
-  assert.equal(waitingText(["eu"], Date.parse("2026-12-10T10:00:00Z")), "Planul pentru Europa încă nu a apărut.");
-  assert.equal(waitingText(["eu", "us"], Date.parse("2026-12-10T18:00:00Z")), "Planurile de azi încă nu au apărut.");
-  assert.equal(waitingText(["us"], Date.parse("2026-12-10T18:00:00Z")), "Planul pentru SUA încă nu a apărut.");
+  assert.equal(waitingText(["eu", "us"], Date.parse("2026-12-10T10:00:00Z")), "Planul pentru Europa nu a venit azi, cel pentru SUA apare pe la 16:15. Fără plan, nu pune ordine.");
+  assert.equal(waitingText(["eu"], Date.parse("2026-12-10T10:00:00Z")), "Planul pentru Europa nu a venit azi. Fără plan, nu pune ordine.");
+  assert.equal(waitingText(["eu", "us"], Date.parse("2026-12-10T18:00:00Z")), "Planurile de azi nu au venit. Fără plan, nu pune ordine.");
+  assert.equal(waitingText(["us"], Date.parse("2026-12-10T18:00:00Z")), "Planul pentru SUA nu a venit azi. Fără plan, nu pune ordine.");
+  assert.equal(waitingText(["us"], Date.parse("2026-12-10T14:25:00Z")), "Planul pentru SUA apare pe la 16:15.", "16:25: not open yet, within the grace");
+  assert.equal(waitingText(["us"], Date.parse("2026-12-10T14:31:00Z")), "Planul pentru SUA nu a venit azi. Fără plan, nu pune ordine.", "16:31: New York is open");
   for (const day of ["2026-12-12T09:00:00Z", "2026-12-13T09:00:00Z", "2026-12-12T22:30:00Z"]) {
     assert.equal(waitingText(["eu", "us"], Date.parse(day)), "Azi e weekend și nu se face plan. Următorul plan apare luni, pe la 09:45.", day);
   }

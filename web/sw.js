@@ -51,6 +51,7 @@ const SHELL = [
   "/lib/sizing.js",
   "/lib/statecheck.js",
   "/lib/store.js",
+  "/lib/tiprow.js",
   "/lib/tips.js",
   "/lib/ui.js",
   "/views/azi.js",
