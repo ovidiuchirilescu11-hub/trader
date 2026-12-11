@@ -1394,7 +1394,7 @@
     "seg_disabled": "Pornește întâi «Accept CFD-uri».",
     "seg_toast": "Aplicația îți arată un CFD doar ca variantă, când trec toate verificările; de cele mai multe ori răspunsul rămâne «nu»."
   },
-  "summary_ro": "Pe scurt: pentru stilul tău (tranzacții de câteva zile până la câteva săptămâni) și costurile de azi ale XTB, levierul nu merită: la contul tău, regulile aplicației nu ajung niciodată la «da». Aplicația îți arată totuși, la fiecare instrument, de ce.",
+  "summary_ro": "Pe scurt: pentru stilul tău (tranzacții de câteva zile până la câteva săptămâni) și costurile de azi ale XTB, levierul aproape niciodată nu merită: la contul tău, regulile aplicației ajung foarte rar la «da». Aplicația îți arată totuși, la fiecare instrument, de ce.",
   "lessons": [
     {
       "id": "levier",
@@ -1423,7 +1423,7 @@
         },
         {
           "h_ro": "Când ar avea sens",
-          "p_ro": "Doar ca să încapă în cont o poziție calculată corect, cu riscul tău de 1%, și doar dacă trec toate verificările aplicației: încredere ridicată, fără rezultate financiare apropiate, volatilitate mică, cost mic și cel puțin 3 luni de la prima poziție. La contul tău de azi și la costurile XTB, regulile aplicației nu ajung la «da»: de exemplu, cel mai mic CFD pe DAX valorează în jur de 1.200 €, de câteva ori mărimea potrivită."
+          "p_ro": "Doar ca să încapă în cont o poziție calculată corect, cu riscul tău de 1%, și doar dacă trec toate verificările aplicației: încredere ridicată, fără rezultate financiare apropiate, volatilitate mică, cost mic și cel puțin 3 luni de la prima poziție. La contul tău de azi și la costurile XTB, regulile aplicației ajung rar la «da», iar pe indici niciodată: cel mai mic CFD pe DAX valorează în jur de 1.200 €, de câteva ori mărimea potrivită."
         },
         {
           "h_ro": "Ce să nu faci",

@@ -407,7 +407,7 @@ The tone is honest and conservative, with no promise of gains. Leverage is "no" 
     "entry_cfd_only": "{name} a ajuns la prețul de intrare din plan. La XTB, crypto e doar CFD: pentru tine, la început, sari peste.",
     "entry_none_at_broker": "{name} a ajuns la prețul de intrare din plan. La XTB nu există acțiuni BVB: îl poți cumpăra doar la un broker român."
   },
-  "summary_ro": "Pe scurt: pentru stilul tău (tranzacții de câteva zile până la câteva săptămâni) și costurile de azi ale XTB, levierul nu merită: la contul tău, regulile aplicației nu ajung niciodată la «da». Aplicația îți arată totuși, la fiecare instrument, de ce."
+  "summary_ro": "Pe scurt: pentru stilul tău (tranzacții de câteva zile până la câteva săptămâni) și costurile de azi ale XTB, levierul aproape niciodată nu merită: la contul tău, regulile aplicației ajung foarte rar la «da». Aplicația îți arată totuși, la fiecare instrument, de ce."
 }
 ```
 
@@ -557,7 +557,7 @@ The tone is honest and conservative, with no promise of gains. Leverage is "no" 
    {"h_ro": "Calculul care contează", "p_ro": "Mărimea poziției vine din stop, nu din levier. Exemplu: cont de 1.000 €, risc de 1% (10 €), stop la 4% sub intrare. Cumperi de 250 €, cu sau fără levier, iar la stop pierzi 10 € în ambele cazuri. Cu levier 1:5 ai bloca doar 50 € ca garanție; restul rămâne la fel."},
    {"h_ro": "Ce adaugă levierul", "p_ro": "Finanțare în fiecare noapte, pe toată valoarea poziției. Un salt de preț mai scump pe partea care nu încăpea în banii tăi: la un salt de 20%, o poziție de 250 € pierde 50 €, iar una de 1.000 € (stop la 1%) pierde 200 €. Și închiderea automată: sub 50% nivel de marjă, XTB îți închide pozițiile, începând cu cea mai mare pierdere."},
    {"h_ro": "Ce spun cifrele", "p_ro": "La XTB, 79% dintre conturile de retail pierd bani pe CFD-uri (cifra afișată în decembrie 2026). Studiile autorităților europene au găsit 74–89%. Experiența nu a schimbat rezultatul: în Franța, dintre cei care au tranzacționat patru ani la rând, procentul celor pe pierdere a crescut de la 82% la 88%."},
-   {"h_ro": "Când ar avea sens", "p_ro": "Doar ca să încapă în cont o poziție calculată corect, cu riscul tău de 1%, și doar dacă trec toate verificările aplicației: încredere ridicată, fără rezultate financiare apropiate, volatilitate mică, cost mic și cel puțin 3 luni de la prima poziție. La contul tău de azi și la costurile XTB, regulile aplicației nu ajung la «da»: de exemplu, cel mai mic CFD pe DAX valorează în jur de 1.200 €, de câteva ori mărimea potrivită."},
+   {"h_ro": "Când ar avea sens", "p_ro": "Doar ca să încapă în cont o poziție calculată corect, cu riscul tău de 1%, și doar dacă trec toate verificările aplicației: încredere ridicată, fără rezultate financiare apropiate, volatilitate mică, cost mic și cel puțin 3 luni de la prima poziție. La contul tău de azi și la costurile XTB, regulile aplicației ajung rar la «da», iar pe indici niciodată: cel mai mic CFD pe DAX valorează în jur de 1.200 €, de câteva ori mărimea potrivită."},
    {"h_ro": "Ce să nu faci", "p_ro": "Nu cere statut de client profesional ca să primești levier mai mare: levierul de 1:200 vine fără protecțiile pentru clienții de retail."}],
   "terms": ["Levier (leverage)", "CFD", "Marjă"]},
  {"id": "cfd-sau-real", "title_ro": "Acțiune reală, ETF sau CFD",
@@ -1480,7 +1480,7 @@ function risksBlock(flags, ui, code, actions = {})
 ```js
 // web/views/setari.js (new pure exports)
 export function ccyChips(settings, kbx)             // → [{code, on, locked}] in kbx.acc_ccy_choices order; settings.currency locked and on
-export function toggleCcy(list, code, mainCcy, kbx) // → new ordered list | null (null = refused: the locked main or the last one)
+export function toggleCcy(list, code, mainCcy, kbx) // → new ordered list | null (null = refused: the locked main; when no other sub-account is left the list is [main])
 export function cfdUnlockDate(settings, nowMs)      // → "YYYY-MM-DD" = the later of first_trade + 90 days and today + 7 days (Bucharest); null without first_trade
 ```
 
@@ -1488,7 +1488,7 @@ export function cfdUnlockDate(settings, nowMs)      // → "YYYY-MM-DD" = the la
 - **„Cont” card:**
   - after the currency segment, a field „Subconturile tale la XTB” with `chip()` toggles (`aria-pressed`);
   - the main currency chip is locked and labelled „contul principal”;
-  - a refused toggle shows `toast("Păstrează cel puțin un subcont.")`;
+  - tapping the locked main chip does nothing and shows no toast; unticking the last sub-account saves `[main]` (`["RON"]` = only the main account);
   - a change saves `st.acc_ccys = list` through `saver(ctx)`.
 - **The new card** (`cls: "st-card st-o-cfd"`, title „CFD-uri și levier”, icon `sliders`):
   - **`switchRow("st-cfd", …)`:**
@@ -1515,7 +1515,8 @@ export function cfdUnlockDate(settings, nowMs)      // → "YYYY-MM-DD" = the la
     - `(["EUR", "USD"], "USD", "EUR")` → `["EUR"]`;
     - `(["EUR"], "GBP", "EUR")` → `["EUR", "GBP"]`;
     - `(["EUR"], "EUR", "EUR")` → null;
-    - `(["USD"], "USD", "EUR")` → null (the last one).
+    - `(["USD"], "USD", "EUR")` → `["EUR"]` (the last sub-account gives way to the main account);
+    - `(["EUR"], "EUR", "RON")` → `["RON"]` (a RON-only client).
   - **`cfdUnlockDate`:**
     - `({first_trade: "2026-11-01"}, Date.parse("2026-12-08T09:00:00Z"))` → „2027-01-30”;
     - `({first_trade: "2026-08-01"}, same)` → „2026-12-15”;

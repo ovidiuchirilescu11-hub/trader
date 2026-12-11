@@ -1082,7 +1082,8 @@ Every key is **optional** inside `settings`. Absent means the default, which onl
 - Help text: „Valoarea totală a contului tău XTB: banii plus acțiunile și ETF-urile reale, la prețul de acum.”
 - New field „Subconturile tale la XTB”: multi-select chips EUR USD RON GBP CHF PLN SEK NOK.
   - The `settings.currency` chip is locked and labelled „contul principal”.
-  - Tapping the last remaining chip shows the toast „Păstrează cel puțin un subcont.”
+  - Tapping the locked chip does nothing and shows no toast: the lock icon and „contul principal” already say why.
+  - Unticking the last sub-account saves the main currency alone (`acc_ccys: ["RON"]` for a RON account = „doar contul principal”), so a client with no other sub-account can say so and the tips count the conversion. `settings_ro.ccy_last` („Păstrează cel puțin un subcont.”) stays in the file only as the fallback toast for a main currency the file does not offer.
   - Help: „Pentru acțiunile în altă monedă decât subconturile tale, XTB ia 0,5% la schimb, la cumpărare și la vânzare.”
 
 **New card „CFD-uri și levier”** (`card({cls: "st-card st-o-cfd", title: "CFD-uri și levier", icon: "sliders", sub: "La început: fără CFD-uri și fără levier"})`)
@@ -1118,7 +1119,7 @@ Every key is **optional** inside `settings`. Absent means the default, which onl
 - `PANELS.executie` renders the summary card, then `kb.execution().lessons` with `item()`/`sections()`, with deep links `#/invata/executie/<id>` (`revealItem`).
 - `panelGhid` gains `topicCard("executie", "tool", "Cum tranzacționezi", "14 lecții", "Acțiune reală sau CFD, levier, ordine, ore, valută și taxe la XTB.")`.
 
-**Summary card:** „Pe scurt: pentru stilul tău (tranzacții de câteva zile până la câteva săptămâni) și costurile de azi ale XTB, levierul nu merită: la contul tău, regulile aplicației nu ajung niciodată la «da». Aplicația îți arată totuși, la fiecare instrument, de ce.”
+**Summary card:** „Pe scurt: pentru stilul tău (tranzacții de câteva zile până la câteva săptămâni) și costurile de azi ale XTB, levierul aproape niciodată nu merită: la contul tău, regulile aplicației ajung foarte rar la «da». Aplicația îți arată totuși, la fiecare instrument, de ce.”
 
 The full lesson texts are in plan E1.
 
@@ -1186,8 +1187,8 @@ Cum aș executa-o la XTB (sfaturile aplicației):
 
 - **Checklist marks:** icons `check`/`close` with the sr-only words „îndeplinit”/„nu”. Status never relies on a glyph or a colour alone.
 - **Avertisment:** a visible label „Important” and an sr-only prefix „Important:”.
-- **Lesson links:** specific text („Lecția: Ordinele în xStation”), never several identical „Află mai mult” links.
-- **English terms:** in `<span lang="en">` (from `tips.segments()`).
+- **Lesson links:** specific text („Lecția: Ordinele în xStation”), never several identical „Află mai mult” links. And never the same lesson twice on one card: the first row that has a lesson, in display order, keeps its link (one `Set` per card and per drawing, passed as `{ seen }` to `tipRow` and `tipGroup`).
+- **English terms:** in `<span lang="en">` (from `tips.segments()`), also in the headings and the glossary chips of the lessons in Învață.
 - **Re-renders:** keep each `details` element's open state and the focus. The exec card is not `aria-live`.
 - **Disabled controls:** `aria-disabled` plus `aria-describedby` explaining why. They are never silently unfocusable.
 - **Tap targets:** ≥ 44 px. M2 T9's screenshot pass checks all of the above.

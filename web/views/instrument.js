@@ -981,30 +981,32 @@ function leverageBlock(v, lev) {
       h("ol", { class: "exec-cfd-steps" }, arr(cfd.steps).map((t) => h("li", null, textNodes(t))))) : null);
 }
 
-// The five steps of a real buy and the note about the target alert.
-function stepsBlock(v, steps) {
+// The five steps of a real buy and the note about the target alert (`seen`: the lessons the card already links, see tiprow.js).
+function stepsBlock(v, steps, seen) {
   return h("div", { class: "exec-steps" },
     h("p", { class: "exec-steps-title" }, textNodes(steps.title_ro)),
     h("ol", { class: "exec-steps-list" }, arr(steps.steps_ro).map((s) => h("li", null, textNodes(s)))),
-    steps.note ? tipRow(steps.note, v.kbx, { cls: "exec-note" }) : null);
+    steps.note ? tipRow(steps.note, v.kbx, { cls: "exec-note", seen }) : null);
 }
 
 // The rows of the card in the order of spec §2.14: the warnings first, the vehicle, the leverage answer, the short row, the steps, the
-// portfolio row, two tips, and the rest behind „Mai multe sfaturi”.
+// portfolio row, two tips, and the rest behind „Mai multe sfaturi”. One Set of lessons for the whole card, new at every drawing and filled
+// in this order (the array below is built left to right): each lesson has one „Lecția: …” link, on the first row that has it.
 function execRows(v) {
   const r = v.tips;
   const kb = v.kbx;
   const warn = r.portfolio?.severity === "avertisment";
+  const seen = new Set();
   const rows = [
-    ...r.pinned.map((t) => tipRow(t, kb)),
-    warn ? tipGroup(r.portfolio, kb) : null,
-    r.vehicle ? tipRow(r.vehicle, kb, { cls: "exec-vehicle", extra: proxyChips(r.vehicle) }) : null,
+    ...r.pinned.map((t) => tipRow(t, kb, { seen })),
+    warn ? tipGroup(r.portfolio, kb, { seen }) : null,
+    r.vehicle ? tipRow(r.vehicle, kb, { cls: "exec-vehicle", extra: proxyChips(r.vehicle), seen }) : null,
     r.leverage?.visible && r.leverage.first_ro ? leverageBlock(v, r.leverage) : null, // no text without the knowledge base
-    r.short ? tipRow(r.short, kb, { cls: "exec-short" }) : null,
-    r.steps ? stepsBlock(v, r.steps) : null,
-    !warn && r.portfolio ? tipGroup(r.portfolio, kb) : null,
-    ...r.tips.map((t) => tipRow(t, kb)),
-    r.more.length ? execDetails(v, "exec-more", `${EXEC.more} (${r.more.length})`, r.more.map((t) => tipRow(t, kb))) : null,
+    r.short ? tipRow(r.short, kb, { cls: "exec-short", seen }) : null,
+    r.steps ? stepsBlock(v, r.steps, seen) : null,
+    !warn && r.portfolio ? tipGroup(r.portfolio, kb, { seen }) : null,
+    ...r.tips.map((t) => tipRow(t, kb, { seen })),
+    r.more.length ? execDetails(v, "exec-more", `${EXEC.more} (${r.more.length})`, r.more.map((t) => tipRow(t, kb, { seen }))) : null,
   ].filter(Boolean);
   return rows.length ? rows : [h("p", { class: "note" }, EXEC.unavailable)];
 }

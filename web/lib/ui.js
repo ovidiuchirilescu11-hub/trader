@@ -188,10 +188,16 @@ export function skeleton(kind = "card", { rows = 4 } = {}) {
   return h("div", { class: "card stack gap-12", "aria-hidden": "true" }, line("40%", "sk-title"), line("90%"), line("80%"), line("55%"));
 }
 
-/** Segmented control (radio group). options: [{value, label}] or strings. */
-export function seg(options, value, onChange, { label, block = false } = {}) {
+/**
+ * Segmented control (radio group). options: [{value, label}] or strings.
+ * `disabled`: the group and every button get aria-disabled="true" (not `disabled`, so the checked button stays focusable and a screen
+ * reader can say why), clicks and arrow keys do nothing, and `describedBy` (an element id) is set as aria-describedby on the group
+ * and on every button. Without `disabled`, `describedBy` is ignored.
+ */
+export function seg(options, value, onChange, { label, block = false, disabled = false, describedBy } = {}) {
   const opts = options.map((o) => (typeof o === "object" ? o : { value: o, label: String(o) }));
   const buttons = [];
+  const why = disabled && describedBy ? describedBy : null;
   const select = (i, focus) => {
     buttons.forEach((b, k) => {
       b.setAttribute("aria-checked", k === i ? "true" : "false");
@@ -204,8 +210,10 @@ export function seg(options, value, onChange, { label, block = false } = {}) {
     const on = o.value === value;
     buttons.push(h("button", {
       type: "button", role: "radio", "aria-checked": on ? "true" : "false", tabindex: on ? 0 : -1,
-      onClick: () => { if (buttons[i].getAttribute("aria-checked") !== "true") select(i, false); },
+      "aria-disabled": disabled ? "true" : null, "aria-describedby": why,
+      onClick: () => { if (!disabled && buttons[i].getAttribute("aria-checked") !== "true") select(i, false); },
       onKeyDown: (e) => {
+        if (disabled) return;
         const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
         if (!d) return;
         e.preventDefault();
@@ -214,7 +222,10 @@ export function seg(options, value, onChange, { label, block = false } = {}) {
     }, o.label));
   });
   if (!opts.some((o) => o.value === value) && buttons[0]) buttons[0].tabIndex = 0;
-  return h("div", { class: ["seg", block && "block"], role: "radiogroup", "aria-label": label }, buttons);
+  return h("div", {
+    class: ["seg", block && "block"], role: "radiogroup", "aria-label": label,
+    "aria-disabled": disabled ? "true" : null, "aria-describedby": why,
+  }, buttons);
 }
 
 /**

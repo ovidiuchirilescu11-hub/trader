@@ -160,10 +160,66 @@ test("execCard, ex1: the vehicle, the leverage answer with its reasons and figur
     // the English terms of xStation are marked for a screen reader
     const en = all(card, "span[lang=\"en\"]").map((s) => s.textContent);
     assert.ok(en.includes("Buy Limit") && en.includes("Sell Stop"), en.join(" | "));
-    // no lesson link until the Învață tab has the lessons (E9): it would open a page that is not there
-    assert.equal(all(card, "a.tip-lesson").length, 0);
-    assert.doesNotMatch(textOf(card), /Lecția:/);
+    // a lesson link says which lesson it is and opens it in Învață → Cum tranzacționezi
+    const link = all(card, "a.tip-lesson")[0];
+    assert.match(link.textContent, /^Lecția: /);
+    assert.match(link.getAttribute("href"), /^#\/invata\/executie\//);
     assert.deepEqual([v.syncers.length, v.onCalc.length, typeof v.redrawExec], [1, 1, "function"], "it follows the store, the calculator and the held files");
+  });
+});
+
+// The „Lecția: …” links (E9 review): five order tips used to say „Lecția: Ordinele în xStation” one under the other.
+const lessonLinks = (card) => all(card, "a.tip-lesson").filter((a) => a.getAttribute("data-key").startsWith("lesson:"));
+
+test("execCard: no lesson is linked twice on a card, on every case of the fixture, and every lesson of a shown tip is still linked", () => {
+  onFakeDom(() => {
+    let repeated = 0;
+    for (const id of Object.keys(F.cases)) {
+      const v = viewOf(id);
+      const card = execCard(v);
+      const hrefs = lessonLinks(card).map((a) => a.getAttribute("href"));
+      assert.deepEqual(hrefs, [...new Set(hrefs)], `${id}: ${hrefs.join(" ")}`);
+      // the tips the card shows (the model of refreshTips) and the lessons they carry
+      const t = v.tips;
+      const lessons = [...t.pinned, t.vehicle, t.short, t.steps?.note, ...(t.portfolio?.items ?? []), ...t.tips, ...t.more].filter(Boolean).map((x) => x.lesson).filter(Boolean);
+      if (lessons.length > new Set(lessons).size) repeated += 1;
+      assert.deepEqual([...hrefs].sort(), [...new Set(lessons)].map((l) => `#/invata/executie/${l}`).sort(), `${id}: one link for each lesson`);
+    }
+    assert.ok(repeated >= 5, `${repeated} cases of the fixture have rows that share a lesson: the check is not empty`);
+  });
+});
+
+test("execCard, ex1: „Ordinele în xStation” is linked from the first row that has it; the rows after it keep their text and lose the link; a redraw gives the same", () => {
+  onFakeDom(() => {
+    const v = viewOf("ex1");
+    const card = execCard(v);
+    const links = () => lessonLinks(card).map((a) => [a.getAttribute("data-key"), a.getAttribute("href")]);
+    const expected = [
+      ["lesson:veh_real_stock", "#/invata/executie/cfd-sau-real"],
+      ["lesson:alerta_tinta", "#/invata/executie/ordine"], // the note under the five steps comes before the order tips
+      ["lesson:valuta_subcont", "#/invata/executie/valuta"],
+      ["lesson:deschidere", "#/invata/executie/momentul"],
+      ["lesson:impozit", "#/invata/executie/impozit"],
+    ];
+    assert.deepEqual(links(), expected);
+    assert.match(textOf(one(card, "[data-tip=\"alerta_tinta\"]", "a.tip-lesson")), /^Lecția: /);
+    for (const id of ["ordin_stop", "ordin_limita", "ordin_program", "fara_trailing", "ore_extinse"]) {
+      const row = one(card, `[data-tip="${id}"]`);
+      assert.ok(row && textOf(one(row, ".tip-text")), `${id} is still a row with its text`);
+      assert.equal(find(row, "a.tip-lesson").length, 0, `${id} has no second link`);
+    }
+    // a redraw (the owner changes a setting, the calculator moves) builds a new Set: the same links, on the same rows
+    v.redrawExec();
+    assert.deepEqual(links(), expected);
+    v.redrawExec();
+    assert.deepEqual(links(), expected);
+  });
+});
+
+test("execCard, TLV.RO: the two rows about the BVB share one link to „bvb”", () => {
+  onFakeDom(() => {
+    const links = lessonLinks(execCard(viewOf("ex3"))).map((a) => [a.getAttribute("data-key"), a.getAttribute("href")]);
+    assert.deepEqual(links, [["lesson:veh_bvb", "#/invata/executie/bvb"]]);
   });
 });
 

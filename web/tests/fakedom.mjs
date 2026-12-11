@@ -2,7 +2,7 @@
 // lines of web/lib/live.js and the live slots of the views. installFakeDom() puts `document` and `Node` on
 // globalThis and returns restore(), which takes them away again (the test files may share one process).
 //
-// Selectors: one compound selector ("p", ".a.b", "[data-live]", "[data-live=\"NVDA\"]", "p.live-st"), optionally
+// Selectors: one compound selector ("p", ".a.b", "#id", "[data-live]", "[data-live=\"NVDA\"]", "p.live-st"), optionally
 // after ":scope > " (direct children only).
 //
 // <template> is there for web/lib/icons.js icon(): setting its innerHTML to ONE element ("<svg ...>...</svg>") puts that
@@ -121,6 +121,34 @@ export class FakeElement extends FakeNode {
     this.html = String(html);
   }
 
+  // the few Element methods the views under test call: classList, focus (the last one focused is document.activeElement) and contains
+  get classList() {
+    const el = this;
+    const set = (list) => el.setAttribute("class", list.join(" "));
+    return {
+      contains: (c) => el.classes.includes(c),
+      add: (...cs) => set([...new Set([...el.classes, ...cs])]),
+      remove: (...cs) => set(el.classes.filter((c) => !cs.includes(c))),
+      toggle(c, force) {
+        const on = force ?? !el.classes.includes(c);
+        if (on) this.add(c);
+        else this.remove(c);
+        return on;
+      },
+    };
+  }
+
+  focus() {
+    if (globalThis.document) globalThis.document.activeElement = this;
+  }
+
+  scrollIntoView(options) { this.scrolledTo = options ?? true; }
+
+  contains(node) {
+    for (let n = node; n; n = n.parentNode) if (n === this) return true;
+    return false;
+  }
+
   addEventListener(type, fn) { this.listeners.push([type, fn]); }
 
   removeEventListener(type, fn) { this.listeners = this.listeners.filter(([t, f]) => t !== type || f !== fn); }
@@ -203,14 +231,18 @@ function flatten(nodes) {
   return out;
 }
 
-/** A compound selector -> element test: tag, .class (several), [attr] and [attr="value"]. */
+/** A compound selector -> element test: tag, #id, .class (several), [attr] and [attr="value"]. */
 function compile(selector) {
+  // an attribute value may hold dots and hashes ("[id=\"kb-a.b\"]"): cut the [...] parts out before looking for .class and #id
   const s = selector.trim();
-  const tag = /^[a-z][a-z0-9-]*/i.exec(s)?.[0]?.toLowerCase() ?? null;
-  const classes = [...s.matchAll(/\.([\w-]+)/g)].map((m) => m[1]);
+  const bare = s.replace(/\[[^\]]*\]/g, "");
+  const tag = /^[a-z][a-z0-9-]*/i.exec(bare)?.[0]?.toLowerCase() ?? null;
+  const id = /#([\w-]+)/.exec(bare)?.[1] ?? null;
+  const classes = [...bare.matchAll(/\.([\w-]+)/g)].map((m) => m[1]);
   const attrs = [...s.matchAll(/\[([\w-]+)(?:="([^"]*)")?\]/g)].map((m) => [m[1], m[2]]);
   return (el) => el instanceof FakeElement
     && (!tag || el.localName === tag)
+    && (id === null || el.getAttribute("id") === id)
     && classes.every((c) => el.classes.includes(c))
     && attrs.every(([k, v]) => (v === undefined ? el.hasAttribute(k) : el.getAttribute(k) === v));
 }
@@ -222,7 +254,7 @@ export function installFakeDom() {
   const head = new FakeElement("head");
   const body = new FakeElement("body");
   const document = {
-    head, body, visibilityState: "visible",
+    head, body, visibilityState: "visible", activeElement: null,
     createElement: (tag) => (String(tag).toLowerCase() === "template" ? new FakeTemplate() : new FakeElement(tag)),
     createElementNS: (_ns, tag) => new FakeElement(tag),
     createTextNode: (text) => new FakeText(text),

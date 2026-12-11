@@ -1,9 +1,11 @@
 // Învață: the knowledge-base browser. Route #/invata/<tab>[/<item>][?q=…&f=…].
-// Tabs: ghid · lumanari · indicatori · semnale · evenimente · stiri · glosar.
+// Tabs: ghid · executie · lumanari · indicatori · semnale · evenimente · stiri · glosar.
 // Every explanation comes from /data/kb/*.json (lib/kb.js); this file only adds headings, the
 // grouping and the signal titles (the engine registry's label_ro, plan M1 Task 10).
 //
 // Deep links other views can use:
+//   #/invata/executie/<lesson id>      opens that lesson of „Cum tranzacționezi” (e.g. #/invata/executie/ordine); the
+//                                      „Lecția: …” links of the execution tips (lib/tiprow.js) use it
 //   #/invata/lumanari/<pattern id>     opens that pattern (e.g. #/invata/lumanari/hammer)
 //   #/invata/indicatori/<key>, #/invata/semnale/<signal id>, #/invata/evenimente/<key>,
 //   #/invata/stiri/<key>               open and scroll to that item
@@ -16,12 +18,14 @@ import { icon } from "../lib/icons.js";
 import { fold, stripDiacritics, plural, moodTone } from "../lib/format.js";
 import { pageHead, sectionHead, card, tabs, chip, empty, skeleton, openSheet, badge, conf } from "../lib/ui.js";
 import { href, hrefQ, go } from "../lib/router.js";
+import { textNodes } from "../lib/tiprow.js";
 import { PATTERN_SHAPES, PATTERN_DIR, renderPatternSvg } from "../lib/patterns-svg.js";
 
 export const needsLatest = false;
 
 const TABS = [
   { key: "ghid", label: "Cum folosești aplicația" },
+  { key: "executie", label: "Cum tranzacționezi" },
   { key: "lumanari", label: "Lumânări" },
   { key: "indicatori", label: "Indicatori" },
   { key: "semnale", label: "Semnale" },
@@ -329,10 +333,11 @@ function labelList(entries, renderLabel) {
     h("div", { class: "learn-label" }, h("dt", null, renderLabel(k)), h("dd", null, text))));
 }
 
-async function panelGhid(ctx) {
-  const [ui, pats, inds, sigs, evs, news, gl] = await Promise.all([
+/** The tab „Cum folosești aplicația” (ghid): the PDF, the routine, the topics (one card per tab) and the meaning of the labels. */
+export async function panelGhid(ctx) {
+  const [ui, pats, inds, sigs, evs, news, gl, exec] = await Promise.all([
     ctx.kb.ui(), ctx.kb.patterns(), ctx.kb.indicators(), ctx.kb.signals(), ctx.kb.events(), ctx.kb.newsCategories(),
-    ctx.kb.glossary(),
+    ctx.kb.glossary(), ctx.kb.execution(),
   ]);
   const steps = asList(ui.onboarding).filter((s) => typeof s === "string" && s);
   const pdfSlot = h("div", { class: "learn-pdf-slot" });
@@ -359,6 +364,7 @@ async function panelGhid(ctx) {
     h("section", { class: "section learn-g-topics" },
       sectionHead("Ce poți învăța aici", { sub: "Lecții scurte, cu exemple, de citit oricând." }),
       h("div", { class: "learn-topics" },
+        topicCard("executie", "tool", "Cum tranzacționezi", executieTopic(exec).count, "Acțiune reală sau CFD, levier, ordine, ore, valută și taxe la XTB."),
         topicCard("lumanari", "candles", "Lumânări", count(Object.keys(pats).length, "model", "modele", ", cu desen"), "Ce spun formele lumânărilor despre cumpărători și vânzători."),
         topicCard("indicatori", "activity", "Indicatori", count(Object.keys(inds).length, "indicator", "indicatori"), "RSI, MACD, mediile mobile și ceilalți indicatori de pe grafic."),
         topicCard("semnale", "zap", "Semnale", nSignals ? `${plural(nSignals, "semnal", "semnale")}${nFigures ? ` și ${plural(nFigures, "figură", "figuri")}` : ""}` : null, "Ce a observat aplicația când îți dă un motiv de cumpărare sau de vânzare."),
@@ -371,6 +377,52 @@ async function panelGhid(ctx) {
         title: [h("span", { class: "kb-title-main" }, title), h("span", { class: "kb-sub" }, sub)],
         body: labelList(Object.entries(obj), renderLabel),
       })))) : null)];
+}
+
+// ---- tab: Cum tranzacționezi -----------------------------------------------------------------
+
+// The lessons of execution.json (kb.execution().lessons), in the file's order: a lesson needs an id and a title.
+const lessonsOf = (exec) => asList(exec?.lessons).filter((l) => l && typeof l === "object" && typeof l.id === "string" && l.id && typeof l.title_ro === "string" && l.title_ro);
+
+/**
+ * What the Ghid tab's topic card and the deep links need from execution.json: {count: "14 lecții" | null, ids: [lesson ids]}, in the
+ * file's order. Every „Lecția: …” link of the execution tips goes to one of these ids (#/invata/executie/<id>).
+ */
+export function executieTopic(kbExecution) {
+  const lessons = lessonsOf(kbExecution);
+  return { count: lessons.length ? plural(lessons.length, "lecție", "lecții") : null, ids: lessons.map((l) => l.id) };
+}
+
+// One lesson: its summary, its sections (a heading and a paragraph each) and its glossary terms as links to the glossary. The English
+// terms of xStation (Buy Limit, Sell Stop…) are marked lang="en" like in the tips, in the summary, the headings, the paragraphs and the
+// glossary chips alike (the link to the glossary keeps the plain term); every text is put in as text.
+function lessonBody(lesson) {
+  const parts = asList(lesson.sections).filter((x) => x && typeof x === "object" && typeof x.p_ro === "string" && x.p_ro);
+  const terms = asList(lesson.terms).filter((t) => typeof t === "string" && t.trim());
+  return [
+    typeof lesson.summary_ro === "string" && lesson.summary_ro ? h("p", { class: "learn-lesson-sum" }, textNodes(lesson.summary_ro)) : null,
+    parts.map((x) => h("div", { class: "kb-block" },
+      typeof x.h_ro === "string" && x.h_ro ? h("h3", { class: "kb-h" }, textNodes(x.h_ro)) : null,
+      h("p", null, textNodes(x.p_ro)))),
+    terms.length ? h("div", { class: "learn-terms", role: "group", "aria-label": "Termeni din glosar pentru această lecție" },
+      h("span", { class: "learn-terms-label", "aria-hidden": "true" }, "În glosar"),
+      terms.map((t) => chip(textNodes(t), { href: hrefQ("invata", ["glosar"], { q: t }) }))) : null,
+  ];
+}
+
+/** #/invata/executie[/<lesson id>]: the summary of the tab, then the lessons; a lesson id in the route opens it and scrolls to it. */
+export async function panelExecutie(ctx, route) {
+  const exec = await ctx.kb.execution();
+  const lessons = lessonsOf(exec);
+  if (!lessons.length) return loadFailed("lecțiile");
+  const summary = typeof exec.summary_ro === "string" ? exec.summary_ro : "";
+  const root = h("div", { class: "learn-stack" },
+    summary ? card({ cls: "learn-exec-sum", tone: "accent" }, h("p", { class: "learn-exec-sum-text" }, textNodes(summary))) : null,
+    sections([{
+      key: "lectii", label: "Lecțiile", desc: "Apasă pe o lecție ca să o citești.", count: executieTopic(exec).count,
+      items: lessons.map((l) => item({ id: l.id, title: l.title_ro, lead: icon("tool", { size: 20, cls: "learn-lesson-ic" }), body: lessonBody(l) })),
+    }], { jump: false }));
+  return { nodes: root, after: () => revealItem(root, route.params[1]) };
 }
 
 // ---- tab: Lumânări ---------------------------------------------------------------------------
@@ -776,7 +828,7 @@ async function panelGlosar(ctx, route) {
 // ---- view ------------------------------------------------------------------------------------
 
 const PANELS = {
-  ghid: panelGhid, lumanari: panelLumanari, indicatori: panelIndicatori, semnale: panelSemnale,
+  ghid: panelGhid, executie: panelExecutie, lumanari: panelLumanari, indicatori: panelIndicatori, semnale: panelSemnale,
   evenimente: panelEvenimente, stiri: panelStiri, glosar: panelGlosar,
 };
 
@@ -995,6 +1047,15 @@ a.card.learn-topic:hover { text-decoration: none; }
   .learn-aside { display: block; position: sticky; top: 24px; }
   .learn-jump { display: none; }
 }
+
+/* Cum tranzacționezi: the summary card, the lead line of a lesson and its glossary links */
+.learn-exec-sum-text { max-width: 75ch; margin: 0; color: var(--strong); font-size: 15px; font-weight: 550; line-height: 1.55; }
+.learn-lesson-sum { max-width: 75ch; margin: 0; color: var(--strong); font-size: 14px; font-weight: 600; line-height: 1.55; }
+.learn-lesson-ic { flex: none; color: var(--accent-text); }
+.learn-terms { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.learn-terms-label { margin-right: 2px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.learn-terms .chip { min-height: 32px; }
+@media (max-width: 899.98px) { .learn-terms .chip { min-height: 40px; } }
 
 /* glossary */
 .gl-letters .chip { justify-content: center; min-width: 44px; }

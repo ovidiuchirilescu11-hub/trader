@@ -35,7 +35,7 @@ const NAV = [
   { name: "scor", label: "Scor", title: "Scorul recomandărilor", icon: "scor", desc: "Cum s-au descurcat recomandările aplicației" },
   { name: "pozitii", label: "Poziții", doc: "Pozițiile mele", title: "Pozițiile mele", icon: "pozitii", desc: "Profit sau pierdere și ce faci cu fiecare" },
   { name: "invata", label: "Învață", title: "Învață", icon: "invata", desc: "Lumânări, indicatori, evenimente, glosar" },
-  { name: "setari", label: "Setări", title: "Setări", icon: "setari", desc: "Cont, risc, alerte, instalare pe telefon" },
+  { name: "setari", label: "Setări", title: "Setări", icon: "setari", desc: "Cont, risc, CFD-uri și levier, alerte, instalare pe telefon" },
 ];
 const BY_NAME = Object.fromEntries(NAV.map((n) => [n.name, n]));
 const MORE = new Set(NAV.filter((n) => !n.tab).map((n) => n.name));

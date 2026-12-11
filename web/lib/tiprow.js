@@ -11,8 +11,6 @@ const TXT = Object.freeze({ important: "Important", lesson: "Lecția: ", setting
 const TONE = Object.freeze({ info: "is-info", "atenție": "is-warn", avertisment: "is-strong" });
 const ICON = Object.freeze({ info: "info", "atenție": "warning", avertisment: "warning" });
 const sevOf = (s) => (Object.hasOwn(TONE, s) ? s : "info");
-// The lessons live in the Învață tab „executie”, which E9 adds: until it exists a lesson link would open nothing, so none is shown (set true with E9).
-const LESSON_LINKS = false;
 
 /** A text as DOM nodes with the English terms of xStation in <span lang="en"> (a screen reader then says them in English). */
 export function textNodes(text) {
@@ -27,9 +25,16 @@ function titleLine(title, sev) {
     textNodes(title));
 }
 
-// The lesson link, with the lesson's own title, or the link a tip carries (Setări); null when the tip has neither.
-function links(tip, kb, lessons) {
-  const lesson = lessons && tip.lesson ? lessonOf(kb, tip.lesson) : null;
+// The lesson link, with the lesson's own title (it opens that lesson in the Învață tab „Cum tranzacționezi”, views/invata.js), or the link
+// a tip carries (Setări); null when the tip has neither. A tip whose lesson the knowledge base does not hold gets no lesson link.
+// `seen` is the Set of the lessons a card already links, one Set per card and per drawing: a lesson in it gets no second link (the first
+// row that has it, in display order, keeps its link) and a new one is added to it. Without a Set every row links its lesson.
+function links(tip, kb, seen) {
+  let lesson = tip.lesson ? lessonOf(kb, tip.lesson) : null;
+  if (lesson && seen) {
+    if (seen.has(lesson.id)) lesson = null;
+    else seen.add(lesson.id);
+  }
   return [
     lesson ? h("a", { class: "tip-lesson", href: href("invata", "executie", lesson.id), "data-key": `lesson:${tip.id}` }, TXT.lesson, lesson.title_ro) : null,
     typeof tip.href === "string" && tip.href ? h("a", { class: "tip-lesson", href: tip.href, "data-key": `link:${tip.id}` }, TXT.settings) : null,
@@ -39,9 +44,9 @@ function links(tip, kb, lessons) {
 /**
  * A tip {id, severity, title_ro, text_ro, lesson, href?} -> div.tip-row.is-info|is-warn|is-strong (info, atenție, avertisment).
  * `kb` is the execution.json (for the lesson titles); `cls` adds a class; `extra` is more content for the end of the body (the proxy
- * chips); `lessons` shows the „Lecția: …” link (not before E9). null without a tip.
+ * chips); `seen` is the card's Set of the lessons already linked (a lesson gets one link per card). null without a tip.
  */
-export function tipRow(tip, kb, { cls, extra, lessons = LESSON_LINKS } = {}) {
+export function tipRow(tip, kb, { cls, extra, seen } = {}) {
   if (tip == null || typeof tip !== "object") return null;
   const sev = sevOf(tip.severity);
   return h("div", { class: ["tip-row", TONE[sev], cls], "data-tip": tip.id },
@@ -49,15 +54,15 @@ export function tipRow(tip, kb, { cls, extra, lessons = LESSON_LINKS } = {}) {
     h("div", { class: "tip-body" },
       titleLine(tip.title_ro, sev),
       tip.text_ro ? h("p", { class: "tip-text" }, textNodes(tip.text_ro)) : null,
-      links(tip, kb, lessons),
+      links(tip, kb, seen),
       extra));
 }
 
 /**
  * The merged „Portofoliul tău” row {severity, title_ro, items: [tip]}: one icon and title (the highest severity of its items), then one
- * paragraph per item with its own title in bold (`lessons` as for tipRow). null without items.
+ * paragraph per item with its own title in bold (`seen` as for tipRow). null without items.
  */
-export function tipGroup(group, kb, { cls, lessons = LESSON_LINKS } = {}) {
+export function tipGroup(group, kb, { cls, seen } = {}) {
   const items = Array.isArray(group?.items) ? group.items.filter((t) => t && typeof t === "object") : [];
   if (!items.length) return null;
   const sev = sevOf(group.severity);
@@ -66,5 +71,5 @@ export function tipGroup(group, kb, { cls, lessons = LESSON_LINKS } = {}) {
     h("div", { class: "tip-body" },
       titleLine(group.title_ro, sev),
       h("ul", { class: "tip-items" }, items.map((t) => h("li", { "data-tip": t.id },
-        h("strong", null, textNodes(t.title_ro)), t.text_ro ? [" ", textNodes(t.text_ro)] : null, links(t, kb, lessons))))));
+        h("strong", null, textNodes(t.title_ro)), t.text_ro ? [" ", textNodes(t.text_ro)] : null, links(t, kb, seen))))));
 }

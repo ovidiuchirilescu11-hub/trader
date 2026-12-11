@@ -1,9 +1,11 @@
-// web/views/pozitii.js, the execution tips of E7: the how-to rows under a position's advice (positionExecTips, pure) and the loading of
-// execution.json without blocking a page (kbExec). The advice itself (advisePosition) and the texts (tips.positionTips) have their own tests.
+// web/views/pozitii.js, the execution tips of E7: the how-to rows under a position's advice (positionExecTips, pure), the „Lecția: …” links of
+// a position's card (positionCard, on a fake DOM) and the loading of execution.json without blocking a page (kbExec). The advice itself
+// (advisePosition) and the texts (tips.positionTips) have their own tests.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { positionExecTips, posInfo, kbExec } from "../views/pozitii.js";
+import { installFakeDom } from "./fakedom.mjs";
+import { positionExecTips, positionCard, posInfo, kbExec } from "../views/pozitii.js";
 import { kbOf, viewCtx } from "../lib/tips.js";
 
 const kbRaw = JSON.parse(readFileSync(new URL("../../engine/trader/knowledge/execution.json", import.meta.url), "utf8"));
@@ -53,6 +55,31 @@ test("positionExecTips: no advice, no knowledge base, no row", () => {
   assert.deepEqual(positionExecTips({ ...infoOf(nvda(), 151), adv: null }, ctx, kbx), []);
   assert.deepEqual(positionExecTips(infoOf(nvda(), 151), ctx, kbOf({})), []);
   assert.deepEqual(positionExecTips(null, ctx, kbx), []);
+});
+
+test("positionCard: a lesson is linked once on a card even when two how-to rows have it, each card and each drawing on its own", () => {
+  const dom = installFakeDom();
+  try {
+    // MUTĂ STOP-UL on a position without a stop: the how-to row and the reminder to put a stop, both about „Ordinele în xStation”
+    const p = nvda({ stop: null, t1: 200 });
+    const tx = { ctx: viewCtx({ latest: LATEST, state: { settings: F.settings0, positions: [p] } }, { now: NOW }), kb: kbx };
+    const execLinks = (card) => card.querySelector(".pz-exec").querySelectorAll(".tip-row").map((r) => [r.getAttribute("data-tip"), r.querySelectorAll("a.tip-lesson").map((a) => a.getAttribute("href"))]);
+    const expected = [["poz_muta_stop", ["#/invata/executie/ordine"]], ["poz_pune_stop", []]];
+    assert.deepEqual(rowsOf(p, 135).map((r) => [r.id, r.lesson]), [["poz_muta_stop", "ordine"], ["poz_pune_stop", "ordine"]], "the case has a lesson twice");
+    // the same position drawn again (the page redraws on every change of the state) gives the same card, not one with no link at all
+    for (let drawing = 1; drawing <= 3; drawing += 1) {
+      assert.deepEqual(execLinks(positionCard({}, infoOf(p, 135), {}, {}, tx)), expected, `drawing ${drawing}`);
+    }
+    // another card has its own lessons: the first row of each card keeps its link
+    const q = { ...nvda({ stop: null, t1: 200 }), id: "p2", symbol: "AMD" };
+    assert.deepEqual(execLinks(positionCard({}, infoOf(q, 135), {}, {}, tx)), expected);
+    // a single row has its link
+    const iesi = nvda({ stop: 140 });
+    const txIesi = { ctx: viewCtx({ latest: LATEST, state: { settings: F.settings0, positions: [iesi] } }, { now: NOW }), kb: kbx };
+    assert.deepEqual(execLinks(positionCard({}, infoOf(iesi, 138), {}, {}, txIesi)), [["poz_iesi", ["#/invata/executie/ordine"]]]);
+  } finally {
+    dom.restore();
+  }
 });
 
 test("kbExec: the file in time gives the knowledge base; late, the defaults first and the file through onLate; broken, the defaults only", async () => {

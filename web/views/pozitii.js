@@ -798,7 +798,8 @@ function stopCell(info) {
   }
 }
 
-function positionCard(ctx, info, ui, hooks, tx) {
+// One position's card (exported for its test); drawn again at every render of the page, with nothing kept from the drawing before.
+export function positionCard(ctx, info, ui, hooks, tx) {
   const { p, adv, cur, cls } = info;
   if (info.loading) return h("div", { class: "skeleton sk-card pz-sk", "data-pz": p.id }, h("span", { class: "sr-only" }, `Se încarcă ${p.symbol}`));
   const tone = info.plPct == null ? "flat" : toneOf(info.plPct);
@@ -813,6 +814,7 @@ function positionCard(ctx, info, ui, hooks, tx) {
   else if (adv) targetSub = "fără țintă calculată";
   const k = (x) => `${p.id}-${x}`;
   const execRows = positionExecTips(info, tx.ctx, tx.kb);
+  const seen = new Set(); // the lessons this card already links: one „Lecția: …” link per lesson, on the first row that has it
   return h("article", { class: "card pz-card", id: `pz-${p.id}`, "data-pz": p.id, "aria-label": `Poziția ${p.symbol}` },
     h("div", { class: "pz-head" },
       h("a", { class: "pz-id", href: href("i", p.symbol), "data-k": "open", "data-key": k("open") },
@@ -833,7 +835,7 @@ function positionCard(ctx, info, ui, hooks, tx) {
         h("strong", { class: "pz-reason" }, "Nu am date pentru acest instrument."),
         h("p", { class: "pz-explain" }, "Lipsește analiza detaliată pentru acest instrument, așa că nu pot calcula stop-ul și ținta. Verifică poziția direct în XTB.")),
     // how to carry the advice out at XTB (spec §5.3), under the advice
-    execRows.length ? h("div", { class: "pz-exec" }, execRows.map((row) => tipRow(row, tx.kb))) : null,
+    execRows.length ? h("div", { class: "pz-exec" }, execRows.map((row) => tipRow(row, tx.kb, { seen }))) : null,
     positionLive(info),
     h("div", { class: "stats pz-stats" },
       stat("Cantitate × intrare", `${qtyText(p.qty)} × ${px(p.entry, cur, cls)}`, { sub: p.date ? `cumpărat pe ${shortDate(p.date, true)}` : null }),

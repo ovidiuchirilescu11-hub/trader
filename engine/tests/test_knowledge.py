@@ -834,6 +834,18 @@ def test_execution_lessons():
         assert les["terms"] and set(les["terms"]) <= terms, (les["id"], set(les["terms"]) - terms)
 
 
+def test_execution_leverage_copy_says_rarely_not_never():
+    """„Pe scurt” and the lesson „Când ar avea sens” say the rules reach «da» rarely, never „niciodată”: on a 1.000 € account the decision
+    does answer POATE (SIE.DE, case ex11 of web/tests/fixtures/tips_cases.json); only an index CFD never fits the right size."""
+    ex = load("execution.json")
+    lesson = next(les for les in ex["lessons"] if les["id"] == "levier")
+    when = next(sec["p_ro"] for sec in lesson["sections"] if sec["h_ro"] == "Când ar avea sens")
+    assert "levierul aproape niciodată nu merită" in ex["summary_ro"] and "ajung foarte rar la «da»" in ex["summary_ro"]
+    assert "ajung rar la «da», iar pe indici niciodată: cel mai mic CFD pe DAX" in when
+    for text in (ex["summary_ro"], when):
+        assert not re.search(r"ajung niciodată la «da»|nu ajung la «da»", text), text
+
+
 def test_execution_screens():
     """The leverage texts, the order steps, the portfolio row and Setări: the keys the web app reads."""
     ex = load("execution.json")
